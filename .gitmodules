@@ -1,0 +1,3 @@
+[submodule "external/g6k"]
+	path = external/g6k
+	url = https://github.com/fplll/g6k.git
