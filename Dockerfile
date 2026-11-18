@@ -35,5 +35,9 @@ RUN printf '#!/bin/bash\nexec /opt/conda/bin/conda run --no-capture-output -n sa
     && chmod +x /usr/local/bin/sage
 RUN sage --version
 
+# Make the g6k package importable from any directory, and check it from outside /opt/g6k
+ENV PYTHONPATH="/opt/g6k"
+RUN cd / && python -c "import fpylll, g6k; print('g6k importable from anywhere')"
+
 WORKDIR /work
 CMD ["bash"]
