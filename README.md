@@ -1,0 +1,100 @@
+# adoptai-quomms
+
+Team Quomms' repository for the Adopt AI Quantum Defense Hackathon (challenge T-2,
+"Breaking Post-Quantum Codes"). It holds the team's code and the shared, reproducible
+environment everyone works in.
+
+## Environment
+
+The Docker image bundles the tools below, pinned to exact versions, so that everyone
+runs the same setup.
+
+| Tool | Provided as |
+|---|---|
+| [lattice-estimator](https://github.com/malb/lattice-estimator) | git submodule in `external/`, pinned commit |
+| [G6K](https://github.com/fplll/g6k) (with fplll / fpylll) | git submodule in `external/`, pinned commit |
+| SageMath | installed in the Docker image |
+
+Other tools are added to the image as the project needs them.
+
+## Requirements
+
+You need Git and Docker. Check whether you already have them:
+
+```bash
+git --version
+docker --version
+docker run --rm hello-world
+```
+
+### Windows
+
+Use WSL2 (a Linux environment inside Windows) and run every command from its terminal.
+
+1. In PowerShell as administrator: `wsl --install`, then restart. Open "Ubuntu" from the
+   Start menu and create a user. Git is already included in Ubuntu
+   (if not: `sudo apt update && sudo apt install -y git`).
+2. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and keep the
+   "Use WSL 2 based engine" option enabled.
+3. In Docker Desktop: Settings > Resources > WSL Integration, enable your Ubuntu distribution.
+4. Keep the repository inside the WSL filesystem (for example `~/adoptai-quomms`),
+   not under `/mnt/c`, which is much slower.
+
+### Linux
+
+- Git: `sudo apt install git` (Debian/Ubuntu) or the equivalent for your distribution.
+- Docker Engine: follow the official guide for your distribution:
+  https://docs.docker.com/engine/install/
+  Then allow your user to run Docker without `sudo`, and log out and back in:
+  ```bash
+  sudo usermod -aG docker $USER
+  ```
+
+### macOS
+
+- Git: run `xcode-select --install` (or `brew install git` if you use Homebrew).
+- Docker: install [Docker Desktop for Mac](https://www.docker.com/products/docker-desktop/)
+  (choose the Apple Silicon or Intel version to match your Mac) and start it.
+
+## Setup
+
+```bash
+git clone --recursive <repository-url>
+cd adoptai-quomms
+docker build -t adoptai-quomms .
+```
+
+`--recursive` is required so the submodules are fetched at their pinned commits.
+The first build takes a long time; later builds reuse Docker's cache.
+
+## Usage
+
+Start a shell in the environment, with the repository mounted at `/work`:
+
+```bash
+docker run --rm -it -v "$PWD":/work adoptai-quomms
+```
+
+Inside the container, `python` is the G6K / fpylll environment and `sage` runs SageMath.
+Files written under `/work` stay on the host.
+
+## Layout
+
+- `external/`: third-party tools, as submodules (do not edit)
+- `Dockerfile`: the environment definition
+- everything else: the team's own code and outputs, organised by topic
+
+## Updating a pinned tool
+
+```bash
+git -C external/<tool> fetch
+git -C external/<tool> checkout <commit>
+git add external/<tool>
+git commit -m "Bump <tool> to <commit>"
+```
+
+Rebuild the image afterwards.
+
+## Contributing
+
+- Do not commit generated environments or large outputs.
