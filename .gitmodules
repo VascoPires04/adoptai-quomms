@@ -1,3 +1,6 @@
 [submodule "external/g6k"]
 	path = external/g6k
 	url = https://github.com/fplll/g6k.git
+[submodule "external/lattice-estimator"]
+	path = external/lattice-estimator
+	url = https://github.com/malb/lattice-estimator.git
