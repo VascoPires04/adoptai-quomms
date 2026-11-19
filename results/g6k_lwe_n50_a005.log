@@ -1,0 +1,37 @@
+/opt/g6k/lwe_challenge.py:159: UserWarning: Dimension of lattice is larger than maximum supported. To fix this warning, change the value of MAX_SIEVING_DIM in siever.h and recompile.
+  g6k = Siever(B, params)
+-------------------------
+Primal attack, LWE challenge n=50, alpha=0.0050
+Chose 147 samples. Predict solution at bkz-40 + svp-53
+
+GSO precision:  double
+Intial Slope = -0.08333
+
+Starting a fpylll BKZ-10 tour.  slope: -0.08028, walltime: 0.482 sec
+Without otf, would expect solution at pump-81. n_max=63 in the given time.
+Starting a fpylll BKZ-11 tour.  slope: -0.07877, walltime: 0.848 sec
+Without otf, would expect solution at pump-79. n_max=65 in the given time.
+Starting a fpylll BKZ-12 tour.  slope: -0.07737, walltime: 1.226 sec
+Without otf, would expect solution at pump-78. n_max=67 in the given time.
+Starting a fpylll BKZ-13 tour.  slope: -0.07622, walltime: 1.615 sec
+Without otf, would expect solution at pump-77. n_max=68 in the given time.
+Starting a fpylll BKZ-14 tour.  slope: -0.07550, walltime: 1.860 sec
+Without otf, would expect solution at pump-76. n_max=69 in the given time.
+Starting a fpylll BKZ-15 tour.  slope: -0.07417, walltime: 2.374 sec
+Without otf, would expect solution at pump-75. n_max=70 in the given time.
+Starting a fpylll BKZ-16 tour.  slope: -0.07319, walltime: 2.710 sec
+Without otf, would expect solution at pump-74. n_max=70 in the given time.
+Starting a fpylll BKZ-17 tour.  slope: -0.07174, walltime: 3.232 sec
+Without otf, would expect solution at pump-73. n_max=71 in the given time.
+Starting a fpylll BKZ-18 tour.  slope: -0.07086, walltime: 3.649 sec
+Without otf, would expect solution at pump-72. n_max=71 in the given time.
+Starting a fpylll BKZ-19 tour.  slope: -0.06953, walltime: 4.216 sec
+Without otf, would expect solution at pump-71. n_max=72 in the given time.
+Starting a fpylll BKZ-20 tour.  slope: -0.06845, walltime: 4.726 sec
+Without otf, would expect solution at pump-69. n_max=72 in the given time.
+Starting svp pump_{58, 90, 17}, n_max = 73, Tmax= 4.73 sec
+  73: ↑ 31         73: ↑ 32         73: ↑ 33         73: ↑ 34         73: ↑ 35         73: ↑ 36         73: ↑ 37         73: ↑ 38         73: ↑ 39         73: ↑ 40         73: ↑ 41         73: ↑ 42         73: ↑ 43         73: ↑ 44         73: ↑ 45         73: ↑ 46         73: ↑ 47         73: ↑ 48         73: ↑ 49         73: ↑ 50         73: ↑ 51         73: ↑ 52         73: ↑ 53         73: ↑ 54         73: ↑ 55         73: ↑ 56         73: ↑ 57         73: ↑ 58         73: ↑ 59         73: ↑ 60         73: ↑ 61         73: ↑ 62         73: ↑ 63         73: ↑ 64         73: ↑ 65         73: ↑ 66         73: ↑ 67         73: ↑ 68         73: ↑ 69       
+ slope: -0.06851, walltime: 6.689 sec
+
+Finished! TT=6.70 sec
+(-2, 3, -2, -23, -11, -5, -12, 7, 25, 12, -19, -25, -3, 2, 20, 21, 4, -1, -18, -9, 7, 9, -3, 4, -7, 12, -26, 4, -6, 6, 8, -9, 16, 0, 6, -3, 9, -19, 36, 13, -15, 0, 8, -5, 1, -15, -18, -2, 3, -22, 6, 11, -7, -1, 14, 33, -6, -5, -7, -13, -16, 8, 7, 3, 8, 8, -8, 1, 17, 19, -7, -25, -18, -12, -21, -4, -11, -13, -9, 1, 1, -4, -15, -34, -8, -11, -7, -16, -7, -8, -24, 2, -6, -14, 2, -22, -6, 7, -23, 2, 13, -11, -12, -8, -15, -6, 5, -1, -17, -19, 11, 3, -7, -10, 7, -11, -1, -12, -6, 5, 11, -10, 4, -6, 2, 0, -11, -1, 1, 19, -25, 6, -3, -25, -4, -11, -3, -3, 1, 2, 1, -12, 17, 2, -9, 29, 8, 1)

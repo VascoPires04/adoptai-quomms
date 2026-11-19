@@ -1,0 +1,85 @@
+/opt/g6k/lwe_challenge.py:159: UserWarning: Dimension of lattice is larger than maximum supported. To fix this warning, change the value of MAX_SIEVING_DIM in siever.h and recompile.
+  g6k = Siever(B, params)
+-------------------------
+Primal attack, LWE challenge n=60, alpha=0.0050
+Chose 198 samples. Predict solution at bkz-52 + svp-81
+
+GSO precision:  long double
+Intial Slope = -0.07423
+
+Starting a fpylll BKZ-10 tour.  slope: -0.07288, walltime: 1.073 sec
+Without otf, would expect solution at pump-116. n_max=66 in the given time.
+Starting a fpylll BKZ-11 tour.  slope: -0.07219, walltime: 2.011 sec
+Without otf, would expect solution at pump-115. n_max=69 in the given time.
+Starting a fpylll BKZ-12 tour.  slope: -0.07161, walltime: 2.828 sec
+Without otf, would expect solution at pump-115. n_max=70 in the given time.
+Starting a fpylll BKZ-13 tour.  slope: -0.07089, walltime: 3.930 sec
+Without otf, would expect solution at pump-114. n_max=72 in the given time.
+Starting a fpylll BKZ-14 tour.  slope: -0.07029, walltime: 4.841 sec
+Without otf, would expect solution at pump-113. n_max=73 in the given time.
+Starting a fpylll BKZ-15 tour.  slope: -0.06940, walltime: 6.216 sec
+Without otf, would expect solution at pump-112. n_max=74 in the given time.
+Starting a fpylll BKZ-16 tour.  slope: -0.06884, walltime: 7.224 sec
+Without otf, would expect solution at pump-111. n_max=74 in the given time.
+Starting a fpylll BKZ-17 tour.  slope: -0.06810, walltime: 8.676 sec
+Without otf, would expect solution at pump-110. n_max=75 in the given time.
+Starting a fpylll BKZ-18 tour.  slope: -0.06749, walltime: 9.819 sec
+Without otf, would expect solution at pump-110. n_max=75 in the given time.
+Starting a fpylll BKZ-19 tour.  slope: -0.06671, walltime: 11.478 sec
+Without otf, would expect solution at pump-109. n_max=76 in the given time.
+Starting a fpylll BKZ-20 tour.  slope: -0.06614, walltime: 12.723 sec
+Without otf, would expect solution at pump-108. n_max=77 in the given time.
+Starting a fpylll BKZ-21 tour.  slope: -0.06544, walltime: 14.513 sec
+Without otf, would expect solution at pump-107. n_max=77 in the given time.
+Starting a fpylll BKZ-22 tour.  slope: -0.06475, walltime: 16.153 sec
+Without otf, would expect solution at pump-106. n_max=77 in the given time.
+Starting a fpylll BKZ-23 tour.  slope: -0.06406, walltime: 18.127 sec
+Without otf, would expect solution at pump-105. n_max=78 in the given time.
+Starting a fpylll BKZ-24 tour.  slope: -0.06357, walltime: 19.570 sec
+Without otf, would expect solution at pump-104. n_max=78 in the given time.
+Starting a fpylll BKZ-25 tour.  slope: -0.06281, walltime: 21.888 sec
+Without otf, would expect solution at pump-103. n_max=79 in the given time.
+Starting a fpylll BKZ-26 tour.  slope: -0.06225, walltime: 23.939 sec
+Without otf, would expect solution at pump-102. n_max=79 in the given time.
+Starting a fpylll BKZ-27 tour.  slope: -0.06154, walltime: 26.525 sec
+Without otf, would expect solution at pump-101. n_max=80 in the given time.
+Starting a fpylll BKZ-28 tour.  slope: -0.06112, walltime: 27.917 sec
+Without otf, would expect solution at pump-100. n_max=80 in the given time.
+Starting a fpylll BKZ-29 tour.  slope: -0.06047, walltime: 30.618 sec
+Without otf, would expect solution at pump-98. n_max=80 in the given time.
+Starting a fpylll BKZ-30 tour.  slope: -0.05986, walltime: 33.273 sec
+Without otf, would expect solution at pump-97. n_max=80 in the given time.
+Starting a fpylll BKZ-31 tour.  slope: -0.05931, walltime: 36.116 sec
+Without otf, would expect solution at pump-96. n_max=81 in the given time.
+Starting a fpylll BKZ-32 tour.  slope: -0.05875, walltime: 38.922 sec
+Without otf, would expect solution at pump-95. n_max=81 in the given time.
+Starting a fpylll BKZ-33 tour.  slope: -0.05822, walltime: 42.295 sec
+Without otf, would expect solution at pump-94. n_max=81 in the given time.
+Starting a fpylll BKZ-34 tour.  slope: -0.05769, walltime: 45.140 sec
+Without otf, would expect solution at pump-93. n_max=82 in the given time.
+Starting a fpylll BKZ-35 tour.  slope: -0.05719, walltime: 48.764 sec
+Without otf, would expect solution at pump-92. n_max=82 in the given time.
+Starting a fpylll BKZ-36 tour.  slope: -0.05664, walltime: 52.239 sec
+Without otf, would expect solution at pump-91. n_max=82 in the given time.
+Starting a fpylll BKZ-37 tour.  slope: -0.05618, walltime: 56.311 sec
+Without otf, would expect solution at pump-90. n_max=83 in the given time.
+Starting a fpylll BKZ-38 tour.  slope: -0.05567, walltime: 60.518 sec
+Without otf, would expect solution at pump-89. n_max=83 in the given time.
+Starting a fpylll BKZ-39 tour.  slope: -0.05523, walltime: 64.958 sec
+Without otf, would expect solution at pump-88. n_max=83 in the given time.
+Starting a fpylll BKZ-40 tour.  slope: -0.05479, walltime: 69.413 sec
+Without otf, would expect solution at pump-87. n_max=83 in the given time.
+Starting a fpylll BKZ-41 tour.  slope: -0.05441, walltime: 74.442 sec
+Without otf, would expect solution at pump-86. n_max=84 in the given time.
+Starting a fpylll BKZ-42 tour.  slope: -0.05404, walltime: 79.551 sec
+Without otf, would expect solution at pump-85. n_max=84 in the given time.
+Starting a fpylll BKZ-43 tour.  slope: -0.05366, walltime: 85.202 sec
+Without otf, would expect solution at pump-84. n_max=84 in the given time.
+Starting a fpylll BKZ-44 tour.  slope: -0.05324, walltime: 91.022 sec
+Without otf, would expect solution at pump-83. n_max=85 in the given time.
+Starting svp pump_{89, 110, 24}, n_max = 86, Tmax= 91.02 sec
+  86: ↑ 31         86: ↑ 32         86: ↑ 33         86: ↑ 34         86: ↑ 35         86: ↑ 36         86: ↑ 37         86: ↑ 38         86: ↑ 39         86: ↑ 40         86: ↑ 41         86: ↑ 42         86: ↑ 43         86: ↑ 44         86: ↑ 45         86: ↑ 46         86: ↑ 47         86: ↑ 48         86: ↑ 49         86: ↑ 50         86: ↑ 51         86: ↑ 52         86: ↑ 53         86: ↑ 54         86: ↑ 55         86: ↑ 56         86: ↑ 57         86: ↑ 58         86: ↑ 59         86: ↑ 60         86: ↑ 61         86: ↑ 62         86: ↑ 63         86: ↑ 64         86: ↑ 65         86: ↑ 66         86: ↑ 67         86: ↑ 68       
+ slope: -0.05324, walltime: 93.010 sec
+
+Finished! TT=93.07 sec
+(-5, -12, -30, -27, -2, -23, -13, 22, -6, -14, -38, -1, -18, -20, 9, 4, -13, 12, 6, 15, 2, 21, 12, 10, 8, 8, 26, 4, 14, 51, -3, 6, -14, 30, 11, -7, -18, -7, -15, 7, 24, -25, 1, 8, 9, 1, 16, 13, 40, 4, -14, -25, -31, -13, 21, 22, 15, 3, -2, -7, 4, 4, 31, -7, -30, -11, -32, 34, 34, 13, 26, -7, 0, 31, 17, -10, -8, 6, -32, 46, -4, 18, 12, -1, -3, 1, 11, 16, -3, 4, -6, 14, 2, -19, -7, 12, -13, -1, -20, 6, -22, -4, -41, -22, -29, -10, -10, -7, 6, -10, 2, 13, 19, -17, 22, -14, 11, -8, -3, 11, 23, -2, -24, -2, 37, 26, -5, 16, -28, -22, -4, 7, -2, 19, 10, 46, 17, 15, 7, 1, 12, -4, -7, -4, 1, 20, -23, 21, -21, 8, -2, 3, -6, 10, 2, -29, 2, 3, -16, 17, -11, -4, 5, 7, -4, 10, 14, -18, 8, 47, 7, -29, 6, -24, 1, -27, -16, 31, 3, -18, 1, 7, -1, -10, 22, 11, 9, -11, 4, 10, 12, -23, 6, -1, -4, -14, -37, -11, -1)

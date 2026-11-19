@@ -1,0 +1,36 @@
+AFS-MLKEM-1 | MATZOV | log2_ops=138.6 |          rop: ≈2^138.6
+         red: ≈2^138.6
+           δ: 1.004074
+           β:      387
+           d:     1006
+         tag:     usvp
+AFS-MLKEM-1 | ADPS16 | log2_ops=113.0 |          rop: ≈2^113.0
+         red: ≈2^113.0
+           δ: 1.004074
+           β:      387
+           d:     1006
+         tag:     usvp
+AFS-MLKEM-3 | MATZOV | log2_ops=202.2 |          rop: ≈2^202.2
+         red: ≈2^202.2
+           δ: 1.002936
+           β:      614
+           d:     1481
+         tag:     usvp
+AFS-MLKEM-3 | ADPS16 | log2_ops=179.3 |          rop: ≈2^179.3
+         red: ≈2^179.3
+           δ: 1.002936
+           β:      614
+           d:     1481
+         tag:     usvp
+AFS-MLKEM-5 | MATZOV | log2_ops=263.2 |          rop: ≈2^263.2
+         red: ≈2^263.2
+           δ: 1.002349
+           β:      831
+           d:     1929
+         tag:     usvp
+AFS-MLKEM-5 | ADPS16 | log2_ops=242.7 |          rop: ≈2^242.7
+         red: ≈2^242.7
+           δ: 1.002349
+           β:      831
+           d:     1929
+         tag:     usvp

@@ -1,5 +1,5 @@
 # Estimate the cost of every classical attack on ML-KEM-512/768/1024
-# with the lattice-estimator, under two reduction cost models.
+# with the lattice-estimator, under five reduction cost models.
 # Run from the repository root:
 #   sage estimator/table_all.sage
 # The CSV is written to results/estimates.csv. The estimator also prints its
@@ -17,7 +17,10 @@ variants = [("ML-KEM-512", schemes.Kyber512),
             ("ML-KEM-1024", schemes.Kyber1024)]
 
 models = [("MATZOV", RC.MATZOV),
-          ("ADPS16", RC.ADPS16)]
+          ("ADPS16", RC.ADPS16),
+          ("BDGL16", RC.BDGL16),
+          ("Kyber", RC.Kyber),
+          ("GJ21", RC.GJ21)]
 
 os.makedirs("results", exist_ok=True)
 with open(OUT, "w") as f:

@@ -39,5 +39,9 @@ RUN sage --version
 ENV PYTHONPATH="/opt/g6k"
 RUN cd / && python -c "import fpylll, g6k; print('g6k importable from anywhere')"
 
+# Dependencies that G6K's scripts import but its requirements do not install
+RUN /opt/g6k/g6k-env/bin/pip install six==1.17.0 requests==2.34.2
+RUN cd / && python -c "import six, requests; from g6k.algorithms.bkz import pump_n_jump_bkz_tour; print('g6k scripts importable')"
+
 WORKDIR /work
 CMD ["bash"]

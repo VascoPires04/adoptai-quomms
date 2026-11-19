@@ -1,0 +1,192 @@
+n=40 q=1601 sigma=8.00 | secret uniform | m free | ADPS16 |          rop: ≈2^11.7
+         red: ≈2^11.7
+           δ: 1.012950
+           β:       40
+           d:       92
+         tag:     usvp
+n=40 q=1601 sigma=8.00 | secret uniform | m free | MATZOV |          rop: ≈2^38.8
+         red: ≈2^38.8
+           δ: 1.012950
+           β:       40
+           d:       92
+         tag:     usvp
+n=40 q=1601 sigma=8.00 | secret uniform | m = G6K's | ADPS16 |          rop: ≈2^12.8
+         red: ≈2^12.8
+           δ: 1.012382
+           β:       44
+           d:       89
+         tag:     usvp
+n=40 q=1601 sigma=8.00 | secret uniform | m = G6K's | MATZOV |          rop: ≈2^39.8
+         red: ≈2^39.8
+           δ: 1.012382
+           β:       44
+           d:       89
+         tag:     usvp
+n=40 q=1601 sigma=8.00 | secret = error (normal form) | m free | ADPS16 |          rop: ≈2^11.7
+         red: ≈2^11.7
+           δ: 1.012950
+           β:       40
+           d:       92
+         tag:     usvp
+n=40 q=1601 sigma=8.00 | secret = error (normal form) | m free | MATZOV |          rop: ≈2^38.8
+         red: ≈2^38.8
+           δ: 1.012950
+           β:       40
+           d:       92
+         tag:     usvp
+n=40 q=1601 sigma=8.00 | secret = error (normal form) | m = G6K's | ADPS16 |          rop: ≈2^11.7
+         red: ≈2^11.7
+           δ: 1.012950
+           β:       40
+           d:       92
+         tag:     usvp
+n=40 q=1601 sigma=8.00 | secret = error (normal form) | m = G6K's | MATZOV |          rop: ≈2^38.8
+         red: ≈2^38.8
+           δ: 1.012950
+           β:       40
+           d:       92
+         tag:     usvp
+n=50 q=2503 sigma=12.52 | secret uniform | m free | ADPS16 |          rop: ≈2^12.0
+         red: ≈2^12.0
+           δ: 1.012505
+           β:       41
+           d:      169
+         tag:     usvp
+n=50 q=2503 sigma=12.52 | secret uniform | m free | MATZOV |          rop: ≈2^40.4
+         red: ≈2^40.4
+           δ: 1.012505
+           β:       41
+           d:      169
+         tag:     usvp
+n=50 q=2503 sigma=12.52 | secret uniform | m = G6K's | ADPS16 |          rop: ≈2^13.4
+         red: ≈2^13.4
+           δ: 1.012285
+           β:       46
+           d:      147
+         tag:     usvp
+n=50 q=2503 sigma=12.52 | secret uniform | m = G6K's | MATZOV |          rop: ≈2^41.6
+         red: ≈2^41.6
+           δ: 1.012285
+           β:       46
+           d:      147
+         tag:     usvp
+n=50 q=2503 sigma=12.52 | secret = error (normal form) | m free | ADPS16 |          rop: ≈2^12.0
+         red: ≈2^12.0
+           δ: 1.012505
+           β:       41
+           d:      169
+         tag:     usvp
+n=50 q=2503 sigma=12.52 | secret = error (normal form) | m free | MATZOV |          rop: ≈2^40.4
+         red: ≈2^40.4
+           δ: 1.012505
+           β:       41
+           d:      169
+         tag:     usvp
+n=50 q=2503 sigma=12.52 | secret = error (normal form) | m = G6K's | ADPS16 |          rop: ≈2^12.0
+         red: ≈2^12.0
+           δ: 1.012505
+           β:       41
+           d:      169
+         tag:     usvp
+n=50 q=2503 sigma=12.52 | secret = error (normal form) | m = G6K's | MATZOV |          rop: ≈2^40.4
+         red: ≈2^40.4
+           δ: 1.012505
+           β:       41
+           d:      169
+         tag:     usvp
+n=60 q=3607 sigma=18.04 | secret uniform | m free | ADPS16 |          rop: ≈2^19.9
+         red: ≈2^19.9
+           δ: 1.010959
+           β:       68
+           d:      203
+         tag:     usvp
+n=60 q=3607 sigma=18.04 | secret uniform | m free | MATZOV |          rop: ≈2^48.3
+         red: ≈2^48.3
+           δ: 1.010959
+           β:       68
+           d:      203
+         tag:     usvp
+n=60 q=3607 sigma=18.04 | secret uniform | m = G6K's | ADPS16 |          rop: ≈2^20.1
+         red: ≈2^20.1
+           δ: 1.010899
+           β:       69
+           d:      193
+         tag:     usvp
+n=60 q=3607 sigma=18.04 | secret uniform | m = G6K's | MATZOV |          rop: ≈2^48.4
+         red: ≈2^48.4
+           δ: 1.010899
+           β:       69
+           d:      193
+         tag:     usvp
+n=60 q=3607 sigma=18.04 | secret = error (normal form) | m free | ADPS16 |          rop: ≈2^19.9
+         red: ≈2^19.9
+           δ: 1.010959
+           β:       68
+           d:      203
+         tag:     usvp
+n=60 q=3607 sigma=18.04 | secret = error (normal form) | m free | MATZOV |          rop: ≈2^48.3
+         red: ≈2^48.3
+           δ: 1.010959
+           β:       68
+           d:      203
+         tag:     usvp
+n=60 q=3607 sigma=18.04 | secret = error (normal form) | m = G6K's | ADPS16 |          rop: ≈2^19.9
+         red: ≈2^19.9
+           δ: 1.010959
+           β:       68
+           d:      203
+         tag:     usvp
+n=60 q=3607 sigma=18.04 | secret = error (normal form) | m = G6K's | MATZOV |          rop: ≈2^48.3
+         red: ≈2^48.3
+           δ: 1.010959
+           β:       68
+           d:      203
+         tag:     usvp
+n=70 q=4903 sigma=24.52 | secret uniform | m free | ADPS16 |          rop: ≈2^27.2
+         red: ≈2^27.2
+           δ: 1.009588
+           β:       93
+           d:      235
+         tag:     usvp
+n=70 q=4903 sigma=24.52 | secret uniform | m free | MATZOV |          rop: ≈2^55.3
+         red: ≈2^55.3
+           δ: 1.009588
+           β:       93
+           d:      235
+         tag:     usvp
+n=70 q=4903 sigma=24.52 | secret uniform | m = G6K's | ADPS16 |          rop: ≈2^27.4
+         red: ≈2^27.4
+           δ: 1.009539
+           β:       94
+           d:      226
+         tag:     usvp
+n=70 q=4903 sigma=24.52 | secret uniform | m = G6K's | MATZOV |          rop: ≈2^55.4
+         red: ≈2^55.4
+           δ: 1.009539
+           β:       94
+           d:      226
+         tag:     usvp
+n=70 q=4903 sigma=24.52 | secret = error (normal form) | m free | ADPS16 |          rop: ≈2^27.2
+         red: ≈2^27.2
+           δ: 1.009588
+           β:       93
+           d:      235
+         tag:     usvp
+n=70 q=4903 sigma=24.52 | secret = error (normal form) | m free | MATZOV |          rop: ≈2^55.3
+         red: ≈2^55.3
+           δ: 1.009588
+           β:       93
+           d:      235
+         tag:     usvp
+n=70 q=4903 sigma=24.52 | secret = error (normal form) | m = G6K's | ADPS16 |          rop: ≈2^27.2
+         red: ≈2^27.2
+           δ: 1.009588
+           β:       93
+           d:      235
+         tag:     usvp
+n=70 q=4903 sigma=24.52 | secret = error (normal form) | m = G6K's | MATZOV |          rop: ≈2^55.3
+         red: ≈2^55.3
+           δ: 1.009588
+           β:       93
+           d:      235
+         tag:     usvp
