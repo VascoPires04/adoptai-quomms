@@ -82,7 +82,11 @@ Files written under `/work` stay on the host.
 
 - `external/`: third-party tools, as submodules (do not edit)
 - `Dockerfile`: the environment definition
-- everything else: the team's own code and outputs, organised by topic
+- `estimator/`: lattice-estimator scripts (security estimates for ML-KEM and for the protocol parameter sets)
+- `results/`: outputs of the estimator scripts and of the G6K runs
+- `toy/`: small attack implementations written to understand the attacks (not used as evidence)
+
+Overview of the results: [Classical Attack Tables](https://claude.ai/artifact/Gp1Qrn72aTsfDiuDiW3gH3).
 
 ## Updating a pinned tool
 
