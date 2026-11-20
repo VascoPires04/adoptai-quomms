@@ -1,0 +1,22 @@
+Kyber-like instance: n=120 m=118 d=239 q=3329 eta=3 seed=3
+planted vector squared norm = 346, threads = 16
+/work/kyberlike/g6k_kyberlike.py:56: UserWarning: Dimension of lattice is larger than maximum supported. To fix this warning, change the value of MAX_SIEVING_DIM in siever.h and recompile.
+  g6k = Siever(B, SieverParams(threads=threads))
+GSO precision: dd
+fpylll BKZ-10 done, r00 = 11082241.0 (target 346.0), walltime 1.5 s
+fpylll BKZ-15 done, r00 = 11082241.0 (target 346.0), walltime 5.0 s
+fpylll BKZ-20 done, r00 = 11082241.0 (target 346.0), walltime 8.2 s
+fpylll BKZ-25 done, r00 = 11082241.0 (target 346.0), walltime 14.2 s
+fpylll BKZ-30 done, r00 = 11082241.0 (target 346.0), walltime 21.7 s
+fpylll BKZ-35 done, r00 = 11082241.0 (target 346.0), walltime 32.1 s
+fpylll BKZ-40 done, r00 = 11082241.0 (target 346.0), walltime 45.5 s
+fpylll BKZ-41 done, r00 = 9027723.0 (target 346.0), walltime 59.3 s
+fpylll BKZ-42 done, r00 = 7612912.0 (target 346.0), walltime 73.1 s
+fpylll BKZ-43 done, r00 = 5207383.0 (target 346.0), walltime 88.0 s
+fpylll BKZ-44 done, r00 = 5007266.0 (target 346.0), walltime 103.0 s
+fpylll BKZ-45 done, r00 = 3226507.0 (target 346.0), walltime 119.0 s
+fpylll BKZ-46 done, r00 = 3226507.0 (target 346.0), walltime 164.6 s
+fpylll BKZ-47 done, r00 = 3031716.0 (target 346.0), walltime 227.0 s
+fpylll BKZ-48 done, r00 = 2356838.0 (target 346.0), walltime 290.2 s
+fpylll BKZ-49 done, r00 = 346.0 (target 346.0), walltime 354.7 s
+Finished! measured beta = 49, TT = 354.7 s, secret recovered = True

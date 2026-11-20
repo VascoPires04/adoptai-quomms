@@ -1,0 +1,30 @@
+Kyber-like instance: n=140 m=135 d=276 q=3329 eta=3 seed=3
+planted vector squared norm = 381, threads = 16
+/work/kyberlike/g6k_kyberlike.py:56: UserWarning: Dimension of lattice is larger than maximum supported. To fix this warning, change the value of MAX_SIEVING_DIM in siever.h and recompile.
+  g6k = Siever(B, SieverParams(threads=threads))
+GSO precision: dd
+fpylll BKZ-10 done, r00 = 11082241.0 (target 381.0), walltime 2.9 s
+fpylll BKZ-15 done, r00 = 11082241.0 (target 381.0), walltime 6.7 s
+fpylll BKZ-20 done, r00 = 11082241.0 (target 381.0), walltime 10.9 s
+fpylll BKZ-25 done, r00 = 11082241.0 (target 381.0), walltime 18.6 s
+fpylll BKZ-30 done, r00 = 11082241.0 (target 381.0), walltime 28.3 s
+fpylll BKZ-35 done, r00 = 11082241.0 (target 381.0), walltime 41.4 s
+fpylll BKZ-40 done, r00 = 11082241.0 (target 381.0), walltime 58.6 s
+fpylll BKZ-41 done, r00 = 11082241.0 (target 381.0), walltime 77.9 s
+fpylll BKZ-42 done, r00 = 11082241.0 (target 381.0), walltime 98.1 s
+fpylll BKZ-43 done, r00 = 11082241.0 (target 381.0), walltime 119.5 s
+fpylll BKZ-44 done, r00 = 11082241.0 (target 381.0), walltime 141.9 s
+fpylll BKZ-45 done, r00 = 10573619.0 (target 381.0), walltime 166.2 s
+fpylll BKZ-46 done, r00 = 9238981.0 (target 381.0), walltime 235.3 s
+fpylll BKZ-47 done, r00 = 8375660.0 (target 381.0), walltime 338.0 s
+fpylll BKZ-48 done, r00 = 6284316.0 (target 381.0), walltime 440.3 s
+fpylll BKZ-49 done, r00 = 5606822.0 (target 381.0), walltime 548.1 s
+fpylll BKZ-50 done, r00 = 5203169.0 (target 381.0), walltime 660.7 s
+pnjBKZ-51 done, r00 = 4279471.0 (target 381.0), walltime 974.3 s
+pnjBKZ-52 done, r00 = 3604134.0 (target 381.0), walltime 1296.1 s
+pnjBKZ-53 done, r00 = 2688304.0 (target 381.0), walltime 1653.4 s
+pnjBKZ-54 done, r00 = 2544562.0 (target 381.0), walltime 2021.6 s
+pnjBKZ-55 done, r00 = 2243660.0 (target 381.0), walltime 2422.3 s
+pnjBKZ-56 done, r00 = 1900027.0 (target 381.0), walltime 2820.0 s
+pnjBKZ-57 done, r00 = 381.0 (target 381.0), walltime 3226.2 s
+Finished! measured beta = 57, TT = 3226.2 s, secret recovered = True
