@@ -1,4 +1,4 @@
-FROM ubuntu:24.04
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -42,6 +42,17 @@ RUN cd / && python -c "import fpylll, g6k; print('g6k importable from anywhere')
 # Dependencies that G6K's scripts import but its requirements do not install
 RUN /opt/g6k/g6k-env/bin/pip install six==1.17.0 requests==2.34.2
 RUN cd / && python -c "import six, requests; from g6k.algorithms.bkz import pump_n_jump_bkz_tour; print('g6k scripts importable')"
+
+# Quantum simulation (Qiskit) in its own virtualenv, so it cannot interfere with the G6K one
+COPY quantum/requirements.txt /tmp/quantum-requirements.txt
+RUN /usr/bin/python3 -m venv /opt/quantum-env \
+    && /opt/quantum-env/bin/pip install --no-cache-dir -r /tmp/quantum-requirements.txt \
+    && rm /tmp/quantum-requirements.txt
+
+# `qpython` runs the quantum environment without touching PATH (python stays the G6K one)
+RUN printf '#!/bin/bash\nexec /opt/quantum-env/bin/python "$@"\n' > /usr/local/bin/qpython \
+    && chmod +x /usr/local/bin/qpython
+RUN cd / && qpython -c "from qiskit import QuantumCircuit; from qiskit_aer import AerSimulator; qc = QuantumCircuit(2, 2); qc.h(0); qc.cx(0, 1); qc.measure([0, 1], [0, 1]); print(AerSimulator().run(qc, shots=100).result().get_counts())"
 
 WORKDIR /work
 CMD ["bash"]
