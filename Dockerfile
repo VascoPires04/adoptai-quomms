@@ -13,6 +13,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # G6K, pinned by the git submodule (external/g6k at a fixed commit)
 COPY external/g6k /opt/g6k
 WORKDIR /opt/g6k
+# G6K includes <immintrin.h> unconditionally, which does not exist on ARM (e.g. Apple
+# Silicon). Its AVX2 code is already behind HAVE_AVX2 with a portable fallback, so only
+# the includes need guarding; this is a no-op on x86.
+RUN sed -i 's|^#include <immintrin.h>|#if defined(__x86_64__) \|\| defined(__i386__)\n#include <immintrin.h>\n#endif|' \
+      kernel/simd.h kernel/bdgl_sieve.cpp \
+    && grep -B1 -A1 'immintrin' kernel/simd.h kernel/bdgl_sieve.cpp
 RUN PYTHON=python3 ./bootstrap.sh
 
 # Use the G6K virtualenv by default and check that the install works
