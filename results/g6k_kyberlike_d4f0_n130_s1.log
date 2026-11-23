@@ -1,0 +1,32 @@
+Kyber-like instance: n=130 m=128 d=259 q=3329 eta=3 seed=1
+planted vector squared norm = 413, threads = 16, extra_dim4free = 0
+/work/kyberlike/g6k_kyberlike.py:56: UserWarning: Dimension of lattice is larger than maximum supported. To fix this warning, change the value of MAX_SIEVING_DIM in siever.h and recompile.
+  g6k = Siever(B, SieverParams(threads=threads))
+GSO precision: dd
+fpylll BKZ-10 done, r00 = 11082241.0 (target 413.0), walltime 2.9 s
+fpylll BKZ-15 done, r00 = 11082241.0 (target 413.0), walltime 9.2 s
+fpylll BKZ-20 done, r00 = 11082241.0 (target 413.0), walltime 14.3 s
+fpylll BKZ-25 done, r00 = 11082241.0 (target 413.0), walltime 22.4 s
+fpylll BKZ-30 done, r00 = 11082241.0 (target 413.0), walltime 32.7 s
+fpylll BKZ-35 done, r00 = 11082241.0 (target 413.0), walltime 47.6 s
+fpylll BKZ-40 done, r00 = 11082241.0 (target 413.0), walltime 67.9 s
+fpylll BKZ-41 done, r00 = 11082241.0 (target 413.0), walltime 89.6 s
+fpylll BKZ-42 done, r00 = 11082241.0 (target 413.0), walltime 111.9 s
+fpylll BKZ-43 done, r00 = 10085726.0 (target 413.0), walltime 135.0 s
+fpylll BKZ-44 done, r00 = 9344428.0 (target 413.0), walltime 158.6 s
+fpylll BKZ-45 done, r00 = 7000753.0 (target 413.0), walltime 183.9 s
+fpylll BKZ-46 done, r00 = 6394244.0 (target 413.0), walltime 254.0 s
+fpylll BKZ-47 done, r00 = 5338131.0 (target 413.0), walltime 355.8 s
+fpylll BKZ-48 done, r00 = 4637871.0 (target 413.0), walltime 467.4 s
+fpylll BKZ-49 done, r00 = 4108221.0 (target 413.0), walltime 585.9 s
+fpylll BKZ-50 done, r00 = 3663182.0 (target 413.0), walltime 699.9 s
+pnjBKZ-51 done, r00 = 2822738.0 (target 413.0), walltime 858.9 s
+pnjBKZ-52 done, r00 = 2567410.0 (target 413.0), walltime 1032.2 s
+pnjBKZ-53 done, r00 = 2412213.0 (target 413.0), walltime 1222.0 s
+pnjBKZ-54 done, r00 = 2281721.0 (target 413.0), walltime 1423.9 s
+pnjBKZ-55 done, r00 = 2076821.0 (target 413.0), walltime 1633.5 s
+pnjBKZ-56 done, r00 = 2033697.0 (target 413.0), walltime 1865.1 s
+pnjBKZ-57 done, r00 = 1550110.0 (target 413.0), walltime 3539.1 s
+pnjBKZ-58 done, r00 = 1550110.0 (target 413.0), walltime 3790.3 s
+pnjBKZ-59 done, r00 = 413.0 (target 413.0), walltime 4093.2 s
+Finished! measured beta = 59, TT = 4093.2 s, secret recovered = True
