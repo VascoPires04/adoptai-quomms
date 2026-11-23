@@ -1,0 +1,14 @@
+root: 'threads': 16, 'alg': bgj1,                        :: n: 50, cputime  2.0090s, walltime:  0.1379s, |db|: 2^12.05
+matplotlib.font_manager: generated new fontManager
+peak memory MB: 106.25390625
+root: 'threads': 16, 'alg': bgj1,                        :: n: 60, cputime 26.3021s, walltime:  1.6814s, |db|: 2^14.13
+matplotlib.font_manager: generated new fontManager
+peak memory MB: 115.68359375
+root: 'threads': 16, 'alg': bgj1,                        :: n: 70, cputime 476.8379s, walltime: 30.1044s, |db|: 2^16.20
+matplotlib.font_manager: generated new fontManager
+peak memory MB: 199.921875
+root: Did not find 'svpchallenge/svpchallenge-dim-080-seed-00.txt', downloading ...
+root: 200 OK
+root: 'threads': 16, 'alg': bgj1,                        :: n: 80, cputime 8704.6327s, walltime: 546.4266s, |db|: 2^18.28
+matplotlib.font_manager: generated new fontManager
+peak memory MB: 494.8671875

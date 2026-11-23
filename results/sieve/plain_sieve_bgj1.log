@@ -1,0 +1,10 @@
+root: Did not find 'svpchallenge/svpchallenge-dim-050-seed-00.txt', downloading ...
+root: 200 OK
+root: Did not find 'svpchallenge/svpchallenge-dim-060-seed-00.txt', downloading ...
+root: 200 OK
+root: Did not find 'svpchallenge/svpchallenge-dim-070-seed-00.txt', downloading ...
+root: 200 OK
+root: 'threads': 16, 'alg': bgj1,                        :: n: 50, cputime  1.9888s, walltime:  0.1410s, |db|: 2^12.05
+root: 'threads': 16, 'alg': bgj1,                        :: n: 60, cputime 26.7431s, walltime:  1.7207s, |db|: 2^14.13
+root: 'threads': 16, 'alg': bgj1,                        :: n: 70, cputime 468.3574s, walltime: 29.5123s, |db|: 2^16.20
+matplotlib.font_manager: generated new fontManager
