@@ -84,15 +84,27 @@ DAKE_TABLE3_TOTAL_WITH_MSG3 = {1: 2586, 3: 3912, 5: 5307}
 DAKE_TABLE3_TOTAL_NO_MSG3 = {1: 2554, 3: 3864, 5: 5243}
 
 # ---------------------------------------------------- AFS-KEM Table 1
-# Setting: post-id (p.17): no party holds the peer's static public key before
-# the protocol. Static-key handling differs per protocol:
-#   MLKEM-AKE, DAKE: static keys sent (fn.1-2, p.6).
-#   pMAKE: no separate static key sent. Each party sends one composite
-#          cpk = pk + pk^e (static + ephemeral, CombK, Fig. 2, p.6); the peer
-#          rebuilds pk from cpk and the decrypted seed and checks it with the
-#          CA (p.9: "omit explicitly transmitting its long-term public key").
-#          cpk is counted at the size of one ML-KEM-style pk (p.5; inferred
-#          from the wording and the totals, not stated as a byte count).
+# Setting: post-id. No party holds the peer's static public key before the
+# protocol. For pMAKE/pUAKE this is stated on p.17. For the baselines it is the
+# AFS authors' post-id adaptation ("post-id DAKE3", "standard ML-KEM-based
+# AKEs", p.5; "Extending Prior ... AKEs to the Post-ID Setting", p.6).
+# Static-key handling differs per protocol:
+#   MLKEM-AKE, DAKE: static keys sent. Inferred from the key counts in fn.1-2,
+#          p.6 (3 ML-KEM pk; 2 Maul pk + 1 ML-KEM pk) plus the post-id setting;
+#          the footnotes do not say "static". This DAKE is the AFS authors'
+#          post-id version, not DAKE Table 3, which pre-distributes static keys
+#          and counts id_A (see the DAKE block above).
+#   pMAKE: no separate static key sent. Primary source: the Fig. 2 message flow,
+#          p.6 (cpkA | cpkB, ctA | idA, ctB, cseedA | idB, cseedB; no pk).
+#          Each cpk combines static and ephemeral keys (CombK, Fig. 2); the
+#          addition cpk := pk + pk_e is defined on p.8 for the ML-KEM
+#          instantiation, the generic CombPK on p.11. Rationale, p.9 (pUAKE;
+#          pMAKE composes two instances, p.5): the peer rebuilds pk from cpk and
+#          the decrypted seed, which lets the initiator "omit explicitly
+#          transmitting its long-term public key".
+#          cpk is an ML-KEM-style pk (p.5; p.8; fn.12, p.8). Its byte count is
+#          not printed; it equals the Table 2 pk size (p.25) and matches the
+#          Table 1 totals.
 # AFS-KEM (eprint 2026/1581), Table 1 footnote 4, p.6: each MAC tag = 32 B.
 AFS_TAG_BYTES = 32
 # AFS-KEM Table 1 footnote 1, p.6: MLKEM-AKE sends two MAC tags; footnote 2:
