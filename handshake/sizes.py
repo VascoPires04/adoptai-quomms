@@ -84,7 +84,15 @@ DAKE_TABLE3_TOTAL_WITH_MSG3 = {1: 2586, 3: 3912, 5: 5307}
 DAKE_TABLE3_TOTAL_NO_MSG3 = {1: 2554, 3: 3864, 5: 5243}
 
 # ---------------------------------------------------- AFS-KEM Table 1
-# Static-key mode: static keys sent (post-id setting, p.5; fn.1-2, p.6).
+# Setting: post-id (p.17): no party holds the peer's static public key before
+# the protocol. Static-key handling differs per protocol:
+#   MLKEM-AKE, DAKE: static keys sent (fn.1-2, p.6).
+#   pMAKE: no separate static key sent. Each party sends one composite
+#          cpk = pk + pk^e (static + ephemeral, CombK, Fig. 2, p.6); the peer
+#          rebuilds pk from cpk and the decrypted seed and checks it with the
+#          CA (p.9: "omit explicitly transmitting its long-term public key").
+#          cpk is counted at the size of one ML-KEM-style pk (p.5; inferred
+#          from the wording and the totals, not stated as a byte count).
 # AFS-KEM (eprint 2026/1581), Table 1 footnote 4, p.6: each MAC tag = 32 B.
 AFS_TAG_BYTES = 32
 # AFS-KEM Table 1 footnote 1, p.6: MLKEM-AKE sends two MAC tags; footnote 2:
@@ -95,7 +103,8 @@ AFS_TAGS_PER_AKE = 2
 AFS_CSEED_BYTES = 32
 AFS_CSEEDS_PER_PMAKE = 2
 
-# Published totals, mutual authentication, static keys sent.
+# Published totals, mutual authentication, post-id setting
+# (static-key handling per protocol, see above).
 # AFS-KEM (eprint 2026/1581), Table 1, p.6.
 AFS_T1_MLKEM_AKE = {1: 4768, 3: 6880, 5: 9472}
 AFS_T1_DAKE = {1: 4180, 3: 6256, 5: 8438}

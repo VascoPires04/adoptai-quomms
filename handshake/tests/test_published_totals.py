@@ -29,8 +29,10 @@ def test_afs_table1_dake(lvl):
 @pytest.mark.parametrize("lvl", LEVELS_AFS)
 def test_afs_table1_pmake_afs_params(lvl):
     # AFS-KEM Fig. 2, p.6 (4 messages): cpkA | cpkB, ctA | idA, ctB, cseedA |
-    # idB, cseedB = 2 pk + 2 ct + 2 cseed (32 B each, fn.4). Identities
-    # omitted (fn.4). The "2 x 32 B" here are seed encryptions, not MAC tags.
+    # idB, cseedB = 2 cpk + 2 ct + 2 cseed (32 B each, fn.4). Each cpk is a
+    # composite static + ephemeral key, counted at pk size; no separate static
+    # key is sent (p.9). Identities omitted (fn.4). The "2 x 32 B" here are
+    # seed encryptions, not MAC tags.
     total = (2 * S.AFS_MLKEM_PK[lvl] + 2 * S.AFS_MLKEM_CT[lvl]
              + S.AFS_CSEEDS_PER_PMAKE * S.AFS_CSEED_BYTES)
     assert total == S.AFS_T1_PMAKE_AFS[lvl]
