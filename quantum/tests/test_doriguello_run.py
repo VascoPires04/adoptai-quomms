@@ -7,6 +7,7 @@ dimensions. Net bits and crossovers are our derivation.
 import ast
 import csv
 import math
+import re
 from pathlib import Path
 
 import pytest
@@ -43,7 +44,13 @@ def test_column_order(tmp_path):
     c = R.COLUMNS
     i = c.index("physical_qubits")
     assert c[i + 1] == "physical_qubits_note"
-    assert c[i + 2] == "net_bits"
+    assert c[i + 2] == "net_bits_vs_same_plain_sieve"
+    assert "net_bits" not in c
+    assert c.index("label") + 1 == c.index("inputs")
+    assert c.index("inputs") + 1 == c.index("source")
+    assert c.index("D") + 1 == c.index("extrapolated")
+    for col in ("core_svp_classical_log2_s_context", "core_svp_context_note"):
+        assert col in c
     assert len(set(c)) == len(c)
     out = R.write_csv(R.build_rows(), tmp_path / "q.csv")
     with open(out, newline="") as fh:
@@ -119,7 +126,10 @@ def test_logical_physical_separated(rows):
 def test_physical_qubit_notes(rows):
     for r in _kind(rows, "whole_run_mlkem"):
         if r["architecture"] == G.AV:
-            assert r["physical_qubits_note"] == R.AV_NOTE
+            expect = R.AV_NOTE
+            if r["qram_mode"] == K.QRAM_UNIT:
+                expect += "; " + R.UNIT_QUBIT_NOTE
+            assert r["physical_qubits_note"] == expect
         elif r["qram_mode"] == K.QRAM_UNIT:
             assert "no Toffoli width without QRAM" in r["physical_qubits_note"]
         else:
@@ -150,7 +160,8 @@ def test_per_search_against_tables(rows):
         assert r["label"] == "estimated"
         for col in ("toffoli", "logical_qubits", "time_s"):
             assert math.isclose(float(r[col]), float(t[col]), rel_tol=0.01)
-        assert r["classical_time_s"] == "" and r["net_bits"] == ""
+        assert r["classical_time_s"] == ""
+        assert r["net_bits_vs_same_plain_sieve"] == ""
 
 
 # --------------------------------------------------------------------------
@@ -179,7 +190,8 @@ def test_crossover_definition(rows):
         nm, gf, at = _params(r)
         args = (r["qram_mode"], r["architecture"], nm, gf, at)
         if r["D"] == "":
-            assert r["physical_qubits_note"] == "no crossover in [50, 1000]"
+            assert r["physical_qubits_note"].startswith(
+                "no crossover in [50, 1000]")
             for D in range(R.SCAN_LO, R.SCAN_HI + 1):
                 q, c = _q_c(r["sieve"], D, *args)
                 assert q >= c
@@ -187,7 +199,8 @@ def test_crossover_definition(rows):
         D = r["D"]
         q, c = _q_c(r["sieve"], D, *args)
         assert q < c
-        assert math.isclose(float(r["net_bits"]), c - q, abs_tol=1e-4)
+        assert math.isclose(float(r["net_bits_vs_same_plain_sieve"]), c - q,
+                            abs_tol=1e-4)
         if D > R.SCAN_LO:
             q1, c1 = _q_c(r["sieve"], D - 1, *args)
             assert q1 >= c1
@@ -201,7 +214,25 @@ def test_crossover_context_row(rows):
     assert len(ctx) == 1
     c = ctx[0]
     assert c["label"] == "sourced" and c["D"] == ""
+    assert c["extrapolated"] == ""
     assert "Sec 8.2 p.43" in c["source"] and "not a test" in c["source"]
+    assert R.CTX_QUOTE in c["source"]
+    text = " ".join(str(v) for v in c.values())
+    assert "unexplained" in c["physical_qubits_note"]
+    assert "hashing" not in text.lower()
+    assert "read off" not in text
+
+
+def test_context_row_ranges_match_crossovers(rows):
+    """The D ranges quoted in the context note are the min and max of the
+    primary-variant crossover rows (all QRAM modes and architectures)."""
+    cx = [r for r in _kind(rows, "crossover") if r["sieve"] != "both"]
+    note = [r for r in _kind(rows, "crossover")
+            if r["sieve"] == "both"][0]["physical_qubits_note"]
+    for sieve, name in ((G.NV, "NV"), (G.GAUSS, "Gauss")):
+        Ds = [r["D"] for r in cx if r["sieve"] == sieve
+              and r["variant"] in R.PRIMARY_VARIANTS and r["D"] != ""]
+        assert f"{name} D = {min(Ds)} to {max(Ds)}" in note
 
 
 # --------------------------------------------------------------------------
@@ -215,7 +246,7 @@ def test_net_bits_sample(rows):
              and x["qram_mode"] == K.QRAM_PRICED
              and x["architecture"] == G.AV
              and x["variant"] == "gauss_fit=0.335;av_time=printed")
-    nb = float(r["net_bits"])
+    nb = float(r["net_bits_vs_same_plain_sieve"])
     assert math.isclose(nb, math.log2(float(r["classical_time_s"])
                                       / float(r["time_s"])), abs_tol=1e-4)
     assert math.isclose(nb, float(r["log2_classical_time_s"])
@@ -226,7 +257,8 @@ def test_net_bits_sample(rows):
 
 
 # --------------------------------------------------------------------------
-# AV time variants (decision 2)
+# AV time variants (printed formula and x1/4 sensitivity, 2024/1692 p.37,
+# p.39: the printed AV circuit times are 1/4 of the printed formula)
 # --------------------------------------------------------------------------
 
 def _pairs(rows):
@@ -263,7 +295,8 @@ def test_av_quarter_changes_nothing(rows):
             continue
         a, b = p["printed"], p["x1/4"]
         assert a["D"] == b["D"], k
-        assert a["net_bits"] == b["net_bits"], k
+        assert a["net_bits_vs_same_plain_sieve"] == \
+            b["net_bits_vs_same_plain_sieve"], k
         assert a["time_s"] == b["time_s"], k
 
 
@@ -282,34 +315,97 @@ def test_fit_ranges_recorded():
         assert R.FIT_RANGES[key]["note"] == "not stated"
 
 
-def test_classical_label_only_sourced_inside(rows):
-    allowed = {"", "sourced", "estimated", "estimated (extrapolated fit)"}
+def test_labels_only_three(rows):
     for r in rows:
-        assert r["classical_label"] in allowed
-        if r["classical_label"] == "sourced":
-            _, gf, _ = _params(r)
-            assert R.inside_fit_ranges(r["sieve"], r["D"], gf)
-        if r["classical_time_s"]:
-            assert r["classical_label"]
-            assert "fit range" in r["classical_source"]
+        assert r["label"] in LABELS, r
+        assert r["classical_label"] in LABELS | {""}, r
+        for v in (r["label"], r["classical_label"]):
+            assert "extrapolated" not in v
 
 
-def test_classical_label_rule_synthetic():
-    fake = {k: dict(v) for k, v in R.FIT_RANGES.items()}
-    for k in ("nv_S", "gauss_L", "gauss_I_0.335"):
-        fake[k]["range"] = (40, 80)
-    assert R.classical_label(G.GAUSS, 60, "sourced", "0.335", fake) \
-        == "sourced"
-    assert R.classical_label(G.GAUSS, 60, "sourced", "0.491", fake) \
-        == "estimated (extrapolated fit)"          # 0.491 range not stated
-    assert R.classical_label(G.GAUSS, 81, "sourced", "0.335", fake) \
-        == "estimated (extrapolated fit)"
-    assert R.classical_label(G.NV, 60, "estimated", ranges=fake) \
-        == "estimated"                             # our NV mult count
-    assert R.classical_label(G.NV, 60, "sourced", ranges=fake) == "sourced"
-    # Real ranges: no fit range is stated, so no row is sourced.
-    assert R.classical_label(G.GAUSS, 60, "sourced") \
-        == "estimated (extrapolated fit)"
+def test_classical_label_estimated(rows):
+    for r in rows:
+        if not r["classical_time_s"]:
+            continue
+        assert r["classical_label"] == "estimated"
+        src = r["classical_source"]
+        assert "Table 5 p.42 as printed" in src or "our count" in src
+        assert "fit range" in src
+        assert ("extrapolated fit" in src) == (int(r["D"]) > 71)
+
+
+def test_extrapolated_column(rows):
+    for r in rows:
+        if r["D"] == "":
+            assert r["extrapolated"] == ""
+            continue
+        assert r["extrapolated"] == ("yes" if int(r["D"]) > 71 else "no"), r
+        assert ("extrapolated fit" in r["inputs"]) == (int(r["D"]) > 71), r
+    # NV with the printed multiplication count crosses over at D = 70.
+    assert any(r["extrapolated"] == "no" for r in rows)
+    assert R.extrapolated(71) == "no" and R.extrapolated(72) == "yes"
+
+
+def test_inputs_column(rows):
+    for r in rows:
+        assert r["inputs"], r
+        assert any(lab in r["inputs"] for lab in LABELS), r
+    for r in _kind(rows, "whole_run_mlkem"):
+        assert "D = round(d) assumed" in r["inputs"]
+        assert "whole run assumed" in r["inputs"]
+
+
+def test_core_svp_context(rows):
+    ml = _kind(rows, "whole_run_mlkem")
+    want = 118 - math.log2(6e9)
+    l1p = [r for r in ml if r["level"] == "1" and r["attack"] == "primal"]
+    assert l1p
+    for r in l1p:
+        assert abs(float(r["core_svp_classical_log2_s_context"]) - want) \
+            <= 1e-9
+        assert r["core_svp_context_note"] == R.CORE_SVP_NOTE
+    assert round(want, 2) == 85.52     # log2(6e9) = 32.4823
+    core = R.read_core_svp()
+    for r in ml:
+        bits = core[(r["level"], r["attack"])]
+        assert float(r["core_svp_classical_log2_s_context"]) == \
+            pytest.approx(bits - math.log2(6e9), abs=1e-9)
+    for r in rows:
+        if r["row_kind"] != "whole_run_mlkem":
+            assert r["core_svp_classical_log2_s_context"] == ""
+            assert r["core_svp_context_note"] == ""
+
+
+def test_unit_cost_notes(rows):
+    for r in rows:
+        if r["qram_mode"] == K.QRAM_UNIT:
+            assert "excludes QRAM memory qubits" in r["physical_qubits_note"]
+            assert "excludes QRAM memory qubits" in r["qram_model"]
+    assert "excludes QRAM memory qubits" in K.QRAM_MODEL_TEXT[K.QRAM_UNIT]
+
+
+FIVE_FILES = [Path(K.__file__), Path(G.__file__), Path(R.__file__),
+              Path(__file__).with_name("test_doriguello.py"), Path(__file__)]
+
+
+def test_no_local_references():
+    bad = ["Ambig" + "uity", "docs/" + "context", "doriguello-" + "expressions"]
+    for path in FIVE_FILES:
+        text = path.read_text()
+        for b in bad:
+            assert b not in text, (path, b)
+
+
+def test_sec83_pages():
+    """Sec 8.3 zeroing text is on p.43; the D = 1000 terms 390 and 932 are
+    on p.45 only (2024/1692)."""
+    for path in FIVE_FILES:
+        text = path.read_text()
+        assert "p.44" + "-45" not in text, path
+        assert not re.search(r"Sec 8\.3[^;\n]{0,40}p\.44", text), path
+        assert not re.search(r"p\.44[^;\n]{0,80}zeroing", text), path
+    assert "Sec 8.3 p.43" in K.QRAM_MODEL_TEXT[K.QRAM_UNIT]
+    assert K.SEC83_SOURCE == "2024/1692 Sec 8.3 p.45"
 
 
 # --------------------------------------------------------------------------

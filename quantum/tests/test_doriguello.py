@@ -2,8 +2,9 @@
 
 Targets at D = 400 are Table 3 (p.38, NVSieve) and Table 4 (p.40,
 GaussSieve loop 1), one Grover search with M = 1, QRAM priced, plus the
-Sec 8.1 prose (p.36-39) and Sec 8.3 (p.44-45). Tolerance 1% unless stated.
-AV circuit times are not tested (decision 2, Ambiguity 2).
+Sec 8.1 prose (p.36-39) and Sec 8.3 (p.45, D = 1000 depth terms).
+Tolerance 1% unless stated. AV circuit times are not tested: the printed AV
+times (p.37, p.39) are 1/4 of the printed formula, unexplained.
 """
 import inspect
 import math
@@ -23,7 +24,7 @@ def close(x, target, rel=REL):
 
 
 # --------------------------------------------------------------------------
-# NVSieve, D = 400, Table 3 input |S| = 2.15e29 (sourced input, decision 1)
+# NVSieve, D = 400, Table 3 input |S| = 2.15e29 (sourced test input, p.38)
 # --------------------------------------------------------------------------
 
 @pytest.fixture(scope="module")
@@ -48,7 +49,8 @@ def test_nv_baseline_table3(nv):
     assert close(b["phys_qubits"], t["baseline_phys_qubits"])
     assert b["phys_qubits_complete"]
     assert close(b["final_time_s"] / HOUR, t["baseline_final_time_h"])
-    # Factory count 8.54e28 with period 4d = 136 (Ambiguity 3), p.37.
+    # Factory count 8.54e28 with period 4d = 136, p.37 (the page prints
+    # "4d = 132" at d = 34; only 136 reproduces 8.54e28).
     assert close(b["factory_count"], 8.54e28)
 
 
@@ -63,9 +65,9 @@ def test_nv_reaction_limit_and_av_final(nv):
 
 
 def test_nv_av_distance_expected_deviation(nv):
-    """Expected deviation, sourced value kept in the CSV (decision 3).
-    The paper's rule 2 AV d p_L(d) <= 1e-3 gives d = 33; the paper
-    reports 34 (Ambiguity 4). Our AV qubits are about 6% below 9.95e32."""
+    """Expected deviation, sourced value kept in the table-as-printed CSV
+    rows. The rule 2 AV d p_L(d) <= 1e-3 (Sec 8.1.1 p.37) gives d = 33;
+    Table 3 p.38 reports 34. Our AV qubits are about 6% below 9.95e32."""
     _, _, a = nv
     assert a["distance"] == 33
     gap = 1 - a["phys_qubits"] / K.TABLE3_NV_AV_PHYS_QUBITS
@@ -75,8 +77,9 @@ def test_nv_av_distance_expected_deviation(nv):
 
 
 def test_nv_formula_list_size_gap():
-    """Formula |S| = 2.108e29 gives a Toffoli count about 2.9% below the
-    Table 3 value (2% list-size gap, Ambiguity 1, decision 1)."""
+    """Formula |S| = 2.108e29 (Sec 8.2 item 4 p.41) gives a Toffoli count
+    about 2.9% below the Table 3 value, which uses |S| = 2.15e29 (p.38);
+    2% list-size gap, so 2.15e29 is used only as a test input."""
     S = G.search_list_size(G.NV, 400)
     assert close(S, 2.108e29, rel=0.001)
     ps = G.per_search(G.NV, 400)
@@ -249,7 +252,22 @@ def test_classical_nv_mult_ratio():
         ours = G.classical_time(G.NV, D, nv_mult="ours")
         pr = G.classical_time(G.NV, D, nv_mult="printed")
         assert 2 ** (pr["log2_mults"] - ours["log2_mults"]) == pytest.approx(D)
-        assert ours["label"] == "estimated" and pr["label"] == "sourced"
+        assert ours["label"] == "estimated" and pr["label"] == "estimated"
+        assert "our count" in ours["source"]
+        assert "Table 5 p.42 as printed" in pr["source"]
+
+
+def test_classical_label_and_fit_range():
+    """classical_time always returns "estimated" (no fit range is stated
+    in 2024/1692); D > 71 is flagged as an extrapolated fit."""
+    for sieve in (G.NV, G.GAUSS):
+        for D in (60, 71, 72, 400):
+            c = G.classical_time(sieve, D)
+            assert c["label"] == "estimated"
+            assert "Table 5 p.42 as printed" in c["source"]
+            assert c["extrapolated"] == (D > 71)
+            assert ("extrapolated fit" in c["source"]) == (D > 71)
+    assert K.FIT_D_MAX == 71
 
 
 def test_classical_gauss_formula():

@@ -2,9 +2,7 @@
 
 Paper: Doriguello, Giapitzakis, Luongo, Morolia, "On the practicality of
 quantum sieving algorithms for the shortest vector problem", eprint
-2024/1692 (arXiv:2410.13759v2). PDF: docs/papers/2024-1692_Doriguello.pdf.
-Page convention: printed page = PDF page.
-Working extract: docs/context/doriguello-expressions.md (local).
+2024/1692 (arXiv:2410.13759v2). Page convention: printed page = PDF page.
 
 Every constant has one label:
   sourced  = printed in the paper (section, page, equation or table given),
@@ -89,9 +87,9 @@ AV_PHYS_PER_LOGICAL_D2 = 1
 AV_SPACETIME_FACTOR = 2
 EC_SOURCE = "2024/1692 Sec 3.2-3.3 p.14-15; Sec 8.1 p.36-39"
 
-# Baseline Toffoli-layer period in code cycles = 4 d. The paper prints
-# "4d = 132" at d = 34 (p.37); 4*34 = 136, and only 136 reproduces the
-# printed 8.54e28 factories (Ambiguity 3). We use 4 d. label: sourced (rule).
+# Baseline Toffoli-layer period in code cycles = 4 d. Ambiguous: 2024/1692
+# Sec 8.1.1 p.37 prints "4d = 132" at d = 34, but 4*34 = 136, and only 136
+# reproduces the printed 8.54e28 factories. We use 4 d. label: sourced (rule).
 TOFFOLI_LAYER_CODE_CYCLES_PER_D = 4
 
 # Baseline magic-state factories, recipe
@@ -146,12 +144,24 @@ GAUSS_SIZE_SOURCE = "2024/1692 Sec 8.2 items 6, 7 p.41"
 GAUSS_I_SOURCE = {"0.335": "2024/1692 Sec 8.2 item 6 p.41",
                   "0.491": "2024/1692 Sec 7.2.1 item 4 p.32"}
 
+# Largest D at which the fits above are taken to hold. The paper states no
+# fit range for any of them (Sec 7.1.1 item 1 p.25, Sec 7.2.1 items 2 and 4
+# p.31-32). Our choice: the Appendix A simulation range 40 <= D <= 71
+# (2024/1692 App A p.61, GaussSieve without LSH/LSF), so a row with D > 71
+# uses an extrapolated fit. label: assumed (range tried: 71 only).
+FIT_D_MAX = 71
+FIT_D_MAX_SOURCE = ("2024/1692 App A p.61 (simulations 40 <= D <= 71); "
+                    "no fit range stated in the paper; D > 71 extrapolated, "
+                    "assumed")
+
 # ==========================================================================
 # Sourced table values at D = 400 (test inputs and Step 3 fallback)
 # ==========================================================================
 
-# Table 3 (p.38) uses |S| = 2.15e29, 2% above the formula value 2.108e29
-# (Ambiguity 1). Sourced test input only (decision 1).
+# Ambiguous: 2024/1692 Table 3 p.38 uses |S| = 2.15e29, 2% above the value
+# 2.108e29 of the Sec 8.2 item 4 p.41 formula; only 2.15e29 reproduces the
+# table to 1%. Our choice: 2.15e29 as a sourced test input only; the model
+# rows use the formula.
 TABLE3_NV_S = 2.15e29
 TABLE3_SOURCE = "2024/1692 Table 3 p.38 (one Grover search, M=1, D=400)"
 
@@ -166,8 +176,10 @@ TABLE3_NV = {
     "baseline_final_time_h": 3.10e9, "reaction_limit_h": 4.55e8,
     "av_final_time_h": 4.55e8,
 }
-# NV AV code distance: the paper's own rule gives 33, the paper reports 34
-# (Ambiguity 4, decision 3). Sourced values kept for the Step 3 CSV.
+# NV AV code distance. Ambiguous: the rule 2 AV d p_L(d) <= 1e-3 (2024/1692
+# Sec 8.1.1 p.37) gives d = 33, Table 3 p.38 reports 34. Our choice: the
+# model uses the rule (33); the sourced 34 and 9.95e32 are kept in the
+# table-as-printed CSV rows.
 TABLE3_NV_AV_DISTANCE = 34
 TABLE3_NV_AV_PHYS_QUBITS = 9.95e32
 
@@ -183,11 +195,11 @@ TABLE4_GAUSS = {
 }
 TABLE4_SOURCE = "2024/1692 Table 4 p.40 (loop 1, one Grover search, M=1, D=400)"
 
-# Sec 8.3 p.44-45, D = 1000: QRAM reaction-depth term and arithmetic term
-# of one Grover iteration (GaussSieve). label: sourced.
+# Sec 8.3 p.45, D = 1000: QRAM reaction-depth term (390) and arithmetic
+# term (932) of one Grover iteration (GaussSieve). label: sourced.
 SEC83_D1000_QRAM_DEPTH_TERM = 390
 SEC83_D1000_ARITH_DEPTH_TERM = 932
-SEC83_SOURCE = "2024/1692 Sec 8.3 p.44-45"
+SEC83_SOURCE = "2024/1692 Sec 8.3 p.45"
 
 # ==========================================================================
 # Model strings
@@ -197,8 +209,12 @@ QRAM_UNIT = "unit"
 QRAM_MODEL_TEXT = {
     QRAM_PRICED: "QRAM priced (bucket-brigade, Lemma 9, 2024/1692 p.22)",
     QRAM_UNIT: ("QRAM access at unit cost (QRAM brace zeroed in Toffoli, "
-                "qubits, AV and depth; 2024/1692 Sec 8.3 p.44; brace scope "
-                "is our choice, Ambiguity 16)"),
+                "qubits, AV and depth; qubit count excludes QRAM memory "
+                "qubits; 2024/1692 Sec 8.3 p.43 "
+                "'zeroing out all contributions from QRAM'; the paper does "
+                "not list the zeroed terms, our choice: the whole Sec 8.1 "
+                "QRAM brace incl. the D*kappa-1 input register, diffusion "
+                "kept)"),
 }
 EC_NONE = "none (logical count)"
 EC_BASELINE = ("surface code, baseline architecture (Litinski), "

@@ -27,7 +27,7 @@ Every function returns a dict with values plus the strings
       {"baseline", "av"} (Sec 3, Sec 8.1).
   whole_run(sieve, D, qram_mode, gauss_fit)  sum of sequential searches,
       max of physical qubits (Sec 1.2 p.6-7, Sec 8.4 p.46). assumed.
-  classical_time(sieve, D, ...)  Table 5 p.42 on a 6 GHz core.
+  classical_time(sieve, D, ...)  Table 5 p.42 on a 6 GHz core. estimated.
 
 Floats and log2
 ---------------
@@ -40,13 +40,26 @@ operations) as well, and are computed in log2 so that larger D or other
 fits cannot overflow. The code-distance rule is evaluated in log10, because
 p_L(d) underflows for large d.
 
-Ambiguities (numbers refer to docs/context/doriguello-expressions.md)
---------------------------------------------------------------------
+Ambiguous points in 2024/1692 (our choice in brackets)
+------------------------------------------------------
 We use each printed formula as printed, and comment the choice where it is
-used: 7 (loop-2 Toffoli adders), 8 (one Gauss depth formula with "+4"),
-14 (no sqrt(8 n_Q) fast-block term), 16 (unit-cost brace scope),
-17 (QRAM size N directly, ceil(log2 N) in depth), 18 (M = 1),
-2 (AV circuit time factor 1/4, sensitivity only), 3 (4d, not 132).
+used:
+  - Sec 8.1.2 p.37 loop-2 Toffoli: brace label "5D-1 adders" vs printed
+    term (D+1)(k-1) [printed term].
+  - Sec 8.1.2 p.39 Gauss depth: one formula "in each search loop" with the
+    non-hybrid "+4" [used for both loops]; NV depth (p.36) has one adder
+    more than Gauss [each as printed].
+  - Sec 3.3 p.15 baseline qubits 2 n_Q + sqrt(8 n_Q) + 1 vs Sec 8.1 p.36,
+    p.38 templates with factor 2 only [factor 2 only].
+  - Sec 8.3 p.43 "zeroing out all contributions from QRAM": zeroed terms
+    not listed [whole QRAM brace, diffusion kept].
+  - Lemma 9 p.22 and Sec 8.1 templates: QRAM size N directly, but
+    ceil(log2 N) in depth [as printed].
+  - Sec 8.1.2 p.37 M = 1 "for simplicity" while Sec 7.2.1 item 3 p.32 says
+    M varies [M = 1].
+  - Sec 8.1.1 p.37, Sec 8.1.2 p.39 printed AV circuit times are 1/4 of the
+    printed formula, unexplained [formula; x1/4 as sensitivity only].
+  - Sec 8.1.1 p.37 "4d = 132" at d = 34, but 4*34 = 136 [4d].
 """
 import math
 
@@ -130,8 +143,10 @@ def _brackets(sieve, loop, D, N, kappa, C):
     brace and the rest. Returns {quantity: {term_name: value}}.
     Qubits are not per query; they are the full width (no Q factor)."""
     k = kappa
-    n = _ceil_log2(N)               # Ambiguity 17: ceil(log2 N) in depth and
-                                    # diffusion, N itself for the QRAM size.
+    # Lemma 9 p.22 and the Sec 8.1 templates use N itself for the QRAM size
+    # (Toffoli, qubits, AV) but ceil(log2 N) in depth and diffusion, not a
+    # power of two; we use both as printed.
+    n = _ceil_log2(N)
     add_av = (k - 1) * (39 + C) + 7                       # Table 1 p.19
     mult_av = 28 * k**2 - 42 * k + 28 + (k**2 - k + 1) * C
     hmult_av = (20.25 * k**2 - 48.75 * k + 32
@@ -154,9 +169,9 @@ def _brackets(sieve, loop, D, N, kappa, C):
                         "mult": D * (k**2 - k + 1),
                         "diffusion": diff_tof},
             # p.36, grouping read from the page image. Outer factor 2 applies
-            # to everything (fast data blocks / AV workspace). The p.15
-            # baseline term 2 n_Q + sqrt(8 n_Q) + 1 is NOT used: the
-            # template prints only the factor 2 (Ambiguity 14).
+            # to everything (fast data blocks / AV workspace). Ambiguous: Sec
+            # 3.3 p.15 gives baseline qubits 2 n_Q + sqrt(8 n_Q) + 1, the p.36
+            # template prints only the factor 2. We use the factor 2 only.
             "qubits": {"qram": qram_qub,
                        "adders_1": 2 * D * k,
                        "mult": 2 * D * k**2,
@@ -165,8 +180,9 @@ def _brackets(sieve, loop, D, N, kappa, C):
                    "adders": 2 * D * add_av,
                    "mult": D * mult_av,
                    "diffusion": diff_av},
-            # p.36. NV adder depth 2(ceil(log2 D)+2)(k-1), as printed; it
-            # differs from the Gauss term by one adder (Ambiguity 8).
+            # p.36. NV adder depth 2(ceil(log2 D)+2)(k-1), as printed. It
+            # has one adder more than the Gauss term 2(1+ceil(log2 D))(k-1)
+            # of p.39; the paper does not explain this. Each used as printed.
             "depth": {"qram": qram_dep,
                       "mult": _mult_depth(k),
                       "adders": 2 * (_ceil_log2(D) + 2) * (k - 1),
@@ -176,9 +192,11 @@ def _brackets(sieve, loop, D, N, kappa, C):
     if sieve != GAUSS:
         raise ValueError(f"sieve must be {NV!r} or {GAUSS!r}")
 
-    # Sec 8.1.2 p.37-39. One reaction-depth formula "in each search loop"
-    # (p.39), with the non-hybrid "+4" multiplier term, used for both loops
-    # (Ambiguity 8). Gauss adder depth 2(1+ceil(log2 D))(k-1) as printed.
+    # Sec 8.1.2 p.37-39. Ambiguous: p.39 prints one reaction-depth formula
+    # "in each search loop", with the non-hybrid "+4" multiplier term,
+    # although loop 2 uses hybrid multipliers ("+2", Table 1 p.19). Our
+    # choice: the printed "+4" formula for both loops. Gauss adder depth
+    # 2(1+ceil(log2 D))(k-1) as printed.
     depth = {"qram": qram_dep,
              "adders": 2 * (1 + _ceil_log2(D)) * (k - 1),
              "mult": _mult_depth(k),
@@ -205,8 +223,9 @@ def _brackets(sieve, loop, D, N, kappa, C):
     if loop == 2:
         # Oracle: 1 QRAM, D+1 adders, D hybrid multipliers, 4 extra CNOTs.
         return {
-            # p.37. The under-brace label reads "5D-1 adders" but the printed
-            # term is (D+1)(k-1); we use the printed term (Ambiguity 7).
+            # p.37. Ambiguous: the under-brace label reads "5D-1 adders" but
+            # the printed term is (D+1)(k-1), as in Table 2 p.26 (D+1
+            # adders). We use the printed term.
             "toffoli": {"qram": qram_tof,
                         "adders": (D + 1) * (k - 1),
                         "mult": D * (0.5 * k**2 - 1.5 * k + 1),
@@ -238,14 +257,17 @@ def per_search(sieve, D, N=None, M=1, loop=1, qram_mode=K.QRAM_PRICED,
     N         : list size searched; default from the Sec 8.2 fits
                 (NV: |S|, Gauss: |L|)
     M         : number of solutions; 1 for "solution exists" searches
-                (Sec 8.1.2 "for simplicity", Ambiguity 18), 0 for the
-                no-solution searches (Fact 7)
+                (Sec 8.1.2 p.37 "for simplicity"; Sec 7.2.1 item 3 p.32
+                says M varies; our choice M = 1), 0 for the no-solution
+                searches (Fact 7 p.21)
     loop      : Gauss loop 1 or 2 (NV: 1)
     qram_mode : "priced" (bucket-brigade, Lemma 9, as printed) or "unit"
                 (QRAM access at unit cost: the whole QRAM brace is zeroed
-                in all four quantities, Sec 8.3 p.44 "zeroing out all
-                contributions from QRAM"; brace scope is our choice,
-                Ambiguity 16). Diffusion terms and Q are kept.
+                in all four quantities, Sec 8.3 p.43 "zeroing out all
+                contributions from QRAM"; the paper does not list the
+                zeroed terms, so the brace scope is our choice). Diffusion
+                terms and Q are kept. The qubit count then excludes QRAM
+                memory qubits.
 
     Returns logical Toffoli count, logical qubits, active volume, reaction
     depth, Q, Toffoli width (QRAM, Lemma 9: N/2; None at unit cost) and the
@@ -336,7 +358,8 @@ def _baseline_factories(ps, d):
         return None, None, ("data qubits only, lower bound; the sourced "
                             "factory at this d does not meet the per-CCZ "
                             "error 0.001/Toffoli (p.37)")
-    # 4d, not the printed "4d = 132" at d = 34 (Ambiguity 3).
+    # Period 4d. Sec 8.1.1 p.37 prints "4d = 132" at d = 34; 4*34 = 136,
+    # and only 136 reproduces the printed 8.54e28 factories. We use 4d.
     count = (f["cycles_per_ccz"] / (K.TOFFOLI_LAYER_CODE_CYCLES_PER_D * d)
              * ps["toffoli_width"])
     return count, count * f["phys_qubits"], f"factories: {f['source']}"
@@ -355,8 +378,9 @@ def physical(ps, arch=BASELINE, p_phy=K.P_PHY):
         physical qubits = d^2 n_Q (factories inside C_CCZ)
         logical cycles = 2 AV / n_Q; circuit time = cycles * d * 100 ns
         (printed formula). Sensitivity: circuit time x 1/4, because the
-        printed AV times (2,670 and 4.4 years) are exactly 1/4 of this
-        formula, unexplained (Ambiguity 2, open).
+        printed AV times (2,670 years Sec 8.1.1 p.37, 4.4 years Sec 8.1.2
+        p.39) are exactly 1/4 of this formula; the paper does not explain
+        the factor (open).
     Both: reaction limit = reaction depth * 1 us (p.37);
           final time = max(circuit time, reaction limit) (Tables 3, 4).
     The 1e-3 target is per search; a whole run is then not at 1e-3 overall
@@ -390,7 +414,8 @@ def physical(ps, arch=BASELINE, p_phy=K.P_PHY):
             "circuit_time_s": circuit_s,
             "final_time_s": max(circuit_s, reaction_s),
             "source": (f"{PAPER} Sec 3.2-3.4 p.14-17; Sec 8.1 p.36-37, "
-                       f"p.39; factory period 4d (Ambiguity 3)"),
+                       f"p.39; factory period 4d (p.37 prints "
+                       f"'4d = 132' at d = 34; 4*34 = 136 used)"),
             "ec_model": K.EC_BASELINE,
         })
         return out
@@ -411,7 +436,8 @@ def physical(ps, arch=BASELINE, p_phy=K.P_PHY):
             "final_time_s": max(circuit_s, reaction_s),
             "final_time_quarter_s": max(quarter_s, reaction_s),
             "source": (f"{PAPER} Sec 3.3-3.4 p.15-17; Sec 8.1 p.37, p.39; "
-                       f"x1/4 sensitivity: Ambiguity 2 (open)"),
+                       f"x1/4 sensitivity: printed AV times p.37, p.39 are "
+                       f"1/4 of the printed formula, unexplained (open)"),
             "ec_model": K.EC_AV,
         })
         return out
@@ -436,14 +462,18 @@ def _time_keys(arch):
 def whole_run(sieve, D, qram_mode=K.QRAM_PRICED, gauss_fit="0.335"):
     """Whole-sieve cost: time = sum of sequential Grover searches, physical
     qubits = max over searches (Sec 1.2 p.6-7; Sec 8.4 p.46). label assumed:
-    the paper writes no closed form (Ambiguity 9).
+    the paper states sum and max in words only, with no closed form and no
+    NV search count; the closed forms below are ours.
 
     NV (our derivation from Sec 8.2 items 1, 4, 5, 11 and Sec 7.1.2 p.26):
       steps j = 0..D-1; step j has (D-j)|S| searches, each over |S| with
       M = 1. Total searches |S| D (D+1)/2.
     Gauss (Sec 8.2 items 6, 7, 9): I iterations; each runs loop 1 nine times
       with M = 1 and once with M = 0, and loop 2 once with M = 0, all over
-      |L|. M = 0 query count from Fact 7 (Ambiguity 11).
+      |L|. M = 0 query count from Fact 7 p.21; the paper does not say which
+      M = 0 count its whole-run figures use (Sec 8.4 p.46 prints
+      9.2 log_3(1/delta) sqrt(|L|/F) in its depth formula); our choice:
+      Fact 7.
     Code distance is set per search (the paper's 1e-3 target is per
     search), so the whole-run failure probability is not 1e-3 (assumed,
     like the paper).
@@ -515,6 +545,21 @@ def whole_run(sieve, D, qram_mode=K.QRAM_PRICED, gauss_fit="0.335"):
 # Classical reference (Table 5 p.42; Sec 1.2 item 6 p.6; Sec 8.2 item 14)
 # ==========================================================================
 
+def fit_extrapolated(D):
+    """True if D lies above the range where the Sec 8.2 size fits are taken
+    to hold (D > constants_doriguello.FIT_D_MAX = 71, assumed: App A p.61
+    simulations 40 <= D <= 71; the paper states no fit range)."""
+    return D > K.FIT_D_MAX
+
+
+def fit_range_text(D):
+    """Short reason string for the fit range at dimension D."""
+    if fit_extrapolated(D):
+        return (f"extrapolated fit (D > {K.FIT_D_MAX}; {K.FIT_D_MAX_SOURCE})")
+    return (f"fit inside D <= {K.FIT_D_MAX} ({K.FIT_D_MAX_SOURCE}); no fit "
+            f"range stated in the paper")
+
+
 def classical_time(sieve, D, nv_mult="ours", gauss_fit="0.335"):
     """Classical search time on one 6 GHz core, add 1 cycle, mult 4 cycles,
     memory access ignored (p.6, p.7). Returned in log2 (ops, seconds).
@@ -522,24 +567,32 @@ def classical_time(sieve, D, nv_mult="ours", gauss_fit="0.335"):
     NV, |L| = D |S| (Sec 8.2 item 1):
       adds = D |L|^2 (Table 5 p.42)
       nv_mult "ours":    mults = (1/2) D |L|^2. Our count (|L|^2/2 pairs,
-                         D mults each); matches the paper's LSH rows.
-                         label estimated (primary).
-      nv_mult "printed": mults = (1/2) D^2 |L|^2, Table 5 as printed.
-                         label sourced (sensitivity, Ambiguity 13).
-    Gauss: adds = (41D - 19) I |L|, mults = 21 D I |L| (Table 5 p.42).
-      label sourced (formula as printed, I from the chosen fit).
+                         D mults each); matches the paper's LSH rows
+                         (primary).
+      nv_mult "printed": mults = (1/2) D^2 |L|^2, Table 5 as printed
+                         (sensitivity). Ambiguous: the printed entry has a
+                         factor D more than the adds entry D |L|^2 and the
+                         LSH rows of Table 5 p.42.
+    Gauss: adds = (41D - 19) I |L|, mults = 21 D I |L| (Table 5 p.42 as
+      printed, I from the chosen fit).
+
+    label: always "estimated". The paper states no D range for the size
+    fits (Sec 7.1.1 item 1 p.25, Sec 7.2.1 items 2 and 4 p.31-32), so no
+    value is a sourced number. The source string says "Table 5 p.42 as
+    printed" or "our count", plus "extrapolated fit (D > 71)" when D lies
+    above the assumed fit range (fit_extrapolated).
     """
     if sieve == NV:
         log2_L = nv_log2_L(D)
         log2_adds = math.log2(D) + 2 * log2_L
         if nv_mult == "ours":
             log2_mults = math.log2(0.5 * D) + 2 * log2_L
-            label = "estimated"
-            src = (f"{PAPER} Table 5 p.42 adds; mults (1/2) D |L|^2 our "
-                   f"count, matches the LSH rows (Ambiguity 13)")
+            src = (f"{PAPER} Table 5 p.42 as printed for adds; mults "
+                   f"(1/2) D |L|^2 our count (|L|^2/2 pairs, D mults each), "
+                   f"matches the Table 5 LSH rows; Table 5 prints "
+                   f"(1/2) D^2 |L|^2")
         elif nv_mult == "printed":
             log2_mults = math.log2(0.5 * D * D) + 2 * log2_L
-            label = "sourced"
             src = f"{PAPER} Table 5 p.42 as printed, mults (1/2) D^2 |L|^2"
         else:
             raise ValueError("nv_mult must be 'ours' or 'printed'")
@@ -550,8 +603,7 @@ def classical_time(sieve, D, nv_mult="ours", gauss_fit="0.335"):
         log2_I = gauss_log2_I(D, gauss_fit)
         log2_adds = math.log2(41 * D - 19) + log2_I + log2_L
         log2_mults = math.log2(21 * D) + log2_I + log2_L
-        label = "sourced"
-        src = (f"{PAPER} Table 5 p.42; {K.GAUSS_SIZE_SOURCE}; "
+        src = (f"{PAPER} Table 5 p.42 as printed; {K.GAUSS_SIZE_SOURCE}; "
                f"{K.GAUSS_I_SOURCE[gauss_fit]}")
         extra = {"log2_L": log2_L, "log2_I": log2_I, "gauss_fit": gauss_fit}
     else:
@@ -567,8 +619,10 @@ def classical_time(sieve, D, nv_mult="ours", gauss_fit="0.335"):
            "log2_cycles": log2_cycles, "log2_time_s": log2_s}
     out.update(extra)
     out.update({
-        "label": label,
-        "source": f"{src}; {K.CLASSICAL_SOURCE}",
+        "extrapolated": fit_extrapolated(D),
+        # estimated: model output; no fit range is stated in the paper.
+        "label": "estimated",
+        "source": f"{src}; {K.CLASSICAL_SOURCE}; {fit_range_text(D)}",
         "cost_kind": "classical",
         "qram_model": "not applicable (classical)",
         "ec_model": "not applicable (classical)",
