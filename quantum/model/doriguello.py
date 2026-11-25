@@ -26,7 +26,11 @@ Every function returns a dict with values plus the strings
   physical(ps, arch)  physical cost of that search, arch in
       {"baseline", "av"} (Sec 3, Sec 8.1).
   whole_run(sieve, D, qram_mode, gauss_fit)  sum of sequential searches,
-      max of physical qubits (Sec 1.2 p.6-7, Sec 8.4 p.46). assumed.
+      max of physical qubits (Sec 1.2 p.6-7, Sec 8.4 p.46). estimated; the
+      summation itself is an assumed input, stated in the source string.
+  Labels of model outputs are always "estimated"; assumed inputs (QRAM
+  access at unit cost, whole-run summation) are named in the source
+  strings, never as the label of an output.
   classical_time(sieve, D, ...)  Table 5 p.42 on a 6 GHz core. estimated.
 
 Floats and log2
@@ -70,6 +74,15 @@ GAUSS = "Gauss"
 BASELINE = "baseline"
 AV = "av"
 PAPER = "2024/1692"
+
+# Assumed input named in the source strings of unit-cost outputs.
+UNIT_QRAM_ASSUMED = (f"QRAM access at unit cost assumed ({PAPER} Sec 8.3 "
+                     f"p.43, whole brace zeroed)")
+
+
+def _unit_suffix(ps):
+    """'; <unit-cost assumption>' for a unit-cost search, else ''."""
+    return f"; {UNIT_QRAM_ASSUMED}" if ps["qram_mode"] == K.QRAM_UNIT else ""
 
 
 # ==========================================================================
@@ -308,8 +321,11 @@ def per_search(sieve, D, N=None, M=1, loop=1, qram_mode=K.QRAM_PRICED,
         # without QRAM, so None at unit cost.
         "toffoli_width": N / 2 if qram_mode == K.QRAM_PRICED else None,
         "terms": terms,
-        "label": "estimated" if qram_mode == K.QRAM_PRICED else "assumed",
-        "source": f"{src}; N: {n_src}",
+        # Model output: always estimated. At unit cost the QRAM model is an
+        # assumed input, named in the source string.
+        "label": "estimated",
+        "source": (f"{src}; N: {n_src}" if qram_mode == K.QRAM_PRICED else
+                   f"{src}; N: {n_src}; {UNIT_QRAM_ASSUMED}"),
         "cost_kind": "logical",
         "qram_model": K.QRAM_MODEL_TEXT[qram_mode],
         "ec_model": K.EC_NONE,
@@ -385,6 +401,8 @@ def physical(ps, arch=BASELINE, p_phy=K.P_PHY):
           final time = max(circuit time, reaction limit) (Tables 3, 4).
     The 1e-3 target is per search; a whole run is then not at 1e-3 overall
     (assumed, like the paper).
+    label: "estimated" (model output). At unit cost the source string names
+    the assumed QRAM model.
     """
     nQ = ps["logical_qubits"]
     reaction_s = ps["reaction_depth"] * K.REACTION_TIME_S
@@ -393,7 +411,7 @@ def physical(ps, arch=BASELINE, p_phy=K.P_PHY):
         "M": ps["M"], "qram_mode": ps["qram_mode"], "arch": arch,
         "logical_qubits": nQ,
         "reaction_limit_s": reaction_s,
-        "label": ps["label"],
+        "label": "estimated",
         "cost_kind": "physical",
         "qram_model": ps["qram_model"],
     }
@@ -415,7 +433,8 @@ def physical(ps, arch=BASELINE, p_phy=K.P_PHY):
             "final_time_s": max(circuit_s, reaction_s),
             "source": (f"{PAPER} Sec 3.2-3.4 p.14-17; Sec 8.1 p.36-37, "
                        f"p.39; factory period 4d (p.37 prints "
-                       f"'4d = 132' at d = 34; 4*34 = 136 used)"),
+                       f"'4d = 132' at d = 34; 4*34 = 136 used)"
+                       + _unit_suffix(ps)),
             "ec_model": K.EC_BASELINE,
         })
         return out
@@ -437,7 +456,8 @@ def physical(ps, arch=BASELINE, p_phy=K.P_PHY):
             "final_time_quarter_s": max(quarter_s, reaction_s),
             "source": (f"{PAPER} Sec 3.3-3.4 p.15-17; Sec 8.1 p.37, p.39; "
                        f"x1/4 sensitivity: printed AV times p.37, p.39 are "
-                       f"1/4 of the printed formula, unexplained (open)"),
+                       f"1/4 of the printed formula, unexplained (open)"
+                       + _unit_suffix(ps)),
             "ec_model": K.EC_AV,
         })
         return out
@@ -445,7 +465,8 @@ def physical(ps, arch=BASELINE, p_phy=K.P_PHY):
 
 
 # ==========================================================================
-# Whole run (assumed; Sec 8.2 items 4, 5, 9, 11; Fact 7; Sec 1.2, Sec 8.4)
+# Whole run (estimated; summation assumed; Sec 8.2 items 4, 5, 9, 11;
+# Fact 7; Sec 1.2, Sec 8.4)
 # ==========================================================================
 
 def _log2_sum(log2s):
@@ -461,9 +482,10 @@ def _time_keys(arch):
 
 def whole_run(sieve, D, qram_mode=K.QRAM_PRICED, gauss_fit="0.335"):
     """Whole-sieve cost: time = sum of sequential Grover searches, physical
-    qubits = max over searches (Sec 1.2 p.6-7; Sec 8.4 p.46). label assumed:
-    the paper states sum and max in words only, with no closed form and no
-    NV search count; the closed forms below are ours.
+    qubits = max over searches (Sec 1.2 p.6-7; Sec 8.4 p.46). label
+    estimated (model output). The summation is an assumed input, named in
+    the source string: the paper states sum and max in words only, with no
+    closed form and no NV search count; the closed forms below are ours.
 
     NV (our derivation from Sec 8.2 items 1, 4, 5, 11 and Sec 7.1.2 p.26):
       steps j = 0..D-1; step j has (D-j)|S| searches, each over |S| with
@@ -486,18 +508,20 @@ def whole_run(sieve, D, qram_mode=K.QRAM_PRICED, gauss_fit="0.335"):
         log2_S = nv_log2_S(D)
         log2_n = log2_S + math.log2(D * (D + 1) / 2)
         kinds = [("search_M1", 1, 1, log2_n)]
-        src = (f"{PAPER} Sec 8.2 items 1, 4, 5, 11 p.41-42; Sec 7.1.2 p.26; "
-               f"Fact 7 p.21; Sec 1.2 p.6-7; Sec 8.4 p.46; search count "
-               f"|S| D(D+1)/2 our derivation")
+        src = (f"whole run assumed ({PAPER} Sec 8.2 items 1, 4, 5, 11 "
+               f"p.41-42; Sec 7.1.2 p.26; Fact 7 p.21; Sec 1.2 p.6-7; "
+               f"Sec 8.4 p.46; sum over searches, max of qubits; search count "
+               f"|S| D(D+1)/2 our derivation)")
         extra = {"log2_searches": log2_n, "log2_S": log2_S}
     elif sieve == GAUSS:
         log2_I = gauss_log2_I(D, gauss_fit)
         kinds = [("loop1_M1", 1, 1, log2_I + math.log2(9)),
                  ("loop1_M0", 1, 0, log2_I),
                  ("loop2_M0", 2, 0, log2_I)]
-        src = (f"{PAPER} Sec 8.2 items 6, 7, 9 p.41; "
+        src = (f"whole run assumed ({PAPER} Sec 8.2 items 6, 7, 9 p.41; "
                f"{K.GAUSS_I_SOURCE[gauss_fit]}; Fact 7 p.21; "
-               f"Sec 1.2 p.6-7; Sec 8.4 p.46")
+               f"Sec 1.2 p.6-7; Sec 8.4 p.46; sum over searches, max of "
+               f"qubits)")
         extra = {"log2_I": log2_I, "gauss_fit": gauss_fit,
                  "log2_searches": log2_I + math.log2(11)}
     else:
@@ -531,8 +555,10 @@ def whole_run(sieve, D, qram_mode=K.QRAM_PRICED, gauss_fit="0.335"):
         out[f"{arch}_distances"] = {n: s[arch]["distance"]
                                     for n, s in searches.items()}
     out["searches"] = searches
+    if qram_mode == K.QRAM_UNIT:
+        src += f"; {UNIT_QRAM_ASSUMED}"
     out.update({
-        "label": "assumed",
+        "label": "estimated",
         "source": src,
         "cost_kind": "physical",
         "qram_model": K.QRAM_MODEL_TEXT[qram_mode],
@@ -546,18 +572,19 @@ def whole_run(sieve, D, qram_mode=K.QRAM_PRICED, gauss_fit="0.335"):
 # ==========================================================================
 
 def fit_extrapolated(D):
-    """True if D lies above the range where the Sec 8.2 size fits are taken
-    to hold (D > constants_doriguello.FIT_D_MAX = 71, assumed: App A p.61
-    simulations 40 <= D <= 71; the paper states no fit range)."""
+    """True if D > constants_doriguello.FIT_D_MAX = 71: beyond the range
+    where we assume the Sec 8.2 size fits hold. K.FIT_RANGE_TEXT: fit range
+    taken as D <= 71 (assumed; Appendix A simulation range 40 <= D <= 71,
+    App A p.61; the paper states no fit range); D > 71 extrapolated."""
     return D > K.FIT_D_MAX
 
 
 def fit_range_text(D):
-    """Short reason string for the fit range at dimension D."""
+    """Short reason string for the fit range at dimension D. The canonical
+    fit-range text (K.FIT_RANGE_TEXT) appears once."""
     if fit_extrapolated(D):
-        return (f"extrapolated fit (D > {K.FIT_D_MAX}; {K.FIT_D_MAX_SOURCE})")
-    return (f"fit inside D <= {K.FIT_D_MAX} ({K.FIT_D_MAX_SOURCE}); no fit "
-            f"range stated in the paper")
+        return f"extrapolated fit; {K.FIT_RANGE_TEXT}"
+    return f"D inside the assumed fit range; {K.FIT_RANGE_TEXT}"
 
 
 def classical_time(sieve, D, nv_mult="ours", gauss_fit="0.335"):
@@ -566,21 +593,21 @@ def classical_time(sieve, D, nv_mult="ours", gauss_fit="0.335"):
 
     NV, |L| = D |S| (Sec 8.2 item 1):
       adds = D |L|^2 (Table 5 p.42)
-      nv_mult "ours":    mults = (1/2) D |L|^2. Our count (|L|^2/2 pairs,
-                         D mults each); matches the paper's LSH rows
-                         (primary).
-      nv_mult "printed": mults = (1/2) D^2 |L|^2, Table 5 as printed
-                         (sensitivity). Ambiguous: the printed entry has a
-                         factor D more than the adds entry D |L|^2 and the
-                         LSH rows of Table 5 p.42.
+      nv_mult "ours":    mults = (1/2) D |L|^2, estimated (our count:
+                         |L|^2/2 pairs, D mults each; matches the LSH rows
+                         of Table 5 p.42). Primary.
+      nv_mult "printed": mults = (1/2) D^2 |L|^2, the Table 5 p.42 formula
+                         as printed, used as a sensitivity. Ambiguous: the
+                         printed entry has a factor D more than the adds
+                         entry D |L|^2 and the LSH rows of Table 5 p.42.
     Gauss: adds = (41D - 19) I |L|, mults = 21 D I |L| (Table 5 p.42 as
       printed, I from the chosen fit).
 
-    label: always "estimated". The paper states no D range for the size
-    fits (Sec 7.1.1 item 1 p.25, Sec 7.2.1 items 2 and 4 p.31-32), so no
-    value is a sourced number. The source string says "Table 5 p.42 as
-    printed" or "our count", plus "extrapolated fit (D > 71)" when D lies
-    above the assumed fit range (fit_extrapolated).
+    label: always "estimated" (model output). The source string says
+    "Table 5 p.42 as printed" or "our count", plus "extrapolated fit" when
+    D > 71, i.e. beyond the range where we assume the fits hold (fit range
+    taken as D <= 71, assumed; the paper states no fit range;
+    fit_extrapolated).
     """
     if sieve == NV:
         log2_L = nv_log2_L(D)
@@ -588,12 +615,15 @@ def classical_time(sieve, D, nv_mult="ours", gauss_fit="0.335"):
         if nv_mult == "ours":
             log2_mults = math.log2(0.5 * D) + 2 * log2_L
             src = (f"{PAPER} Table 5 p.42 as printed for adds; mults "
-                   f"(1/2) D |L|^2 our count (|L|^2/2 pairs, D mults each), "
-                   f"matches the Table 5 LSH rows; Table 5 prints "
-                   f"(1/2) D^2 |L|^2")
+                   f"(1/2) D|L|^2 estimated (our count: |L|^2/2 pairs, D "
+                   f"mults each; matches the LSH rows of Table 5 p.42); "
+                   f"Table 5 prints (1/2) D^2|L|^2 (sensitivity "
+                   f"nv_mult=printed)")
         elif nv_mult == "printed":
             log2_mults = math.log2(0.5 * D * D) + 2 * log2_L
-            src = f"{PAPER} Table 5 p.42 as printed, mults (1/2) D^2 |L|^2"
+            src = (f"{PAPER} Table 5 p.42 as printed, mults "
+                   f"(1/2) D^2|L|^2 (Table 5 formula as printed, used as a "
+                   f"sensitivity)")
         else:
             raise ValueError("nv_mult must be 'ours' or 'printed'")
         src += f"; |L| = D|S|, {K.NV_SIZE_SOURCE}"
@@ -620,7 +650,7 @@ def classical_time(sieve, D, nv_mult="ours", gauss_fit="0.335"):
     out.update(extra)
     out.update({
         "extrapolated": fit_extrapolated(D),
-        # estimated: model output; no fit range is stated in the paper.
+        # estimated: model output.
         "label": "estimated",
         "source": f"{src}; {K.CLASSICAL_SOURCE}; {fit_range_text(D)}",
         "cost_kind": "classical",

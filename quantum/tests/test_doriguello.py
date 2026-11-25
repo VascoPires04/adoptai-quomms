@@ -166,7 +166,16 @@ def test_unit_cost_lower_than_priced(sieve, loop):
     assert un["terms"]["toffoli"]["diffusion"] > 0
     assert un["toffoli"] > 0
     assert un["toffoli_width"] is None
-    assert un["label"] == "assumed"
+    # Model output: estimated; the unit-cost QRAM is an assumed input named
+    # in the source string.
+    assert un["label"] == "estimated"
+    assert G.UNIT_QRAM_ASSUMED in un["source"]
+    assert pr["label"] == "estimated"
+    assert G.UNIT_QRAM_ASSUMED not in pr["source"]
+    for arch in (G.BASELINE, G.AV):
+        ph = G.physical(un, arch)
+        assert ph["label"] == "estimated"
+        assert G.UNIT_QRAM_ASSUMED in ph["source"]
 
 
 def test_unit_cost_baseline_factories_unknown():
@@ -216,7 +225,9 @@ def test_whole_run_nv(mode):
         t = s[arch]["final_time_s"]
         assert w[f"{arch}_log2_final_time_s"] == pytest.approx(
             math.log2(S * D * (D + 1) / 2 * t), abs=1e-9)
-    assert w["label"] == "assumed"
+    assert w["label"] == "estimated"
+    assert w["source"].startswith("whole run assumed")
+    assert (G.UNIT_QRAM_ASSUMED in w["source"]) == (mode == K.QRAM_UNIT)
 
 
 @pytest.mark.parametrize("mode", [K.QRAM_PRICED, K.QRAM_UNIT])
@@ -235,6 +246,8 @@ def test_whole_run_gauss(mode):
             x[arch]["phys_qubits"] for x in s.values())
     assert s["loop1_M0"]["ps"]["M"] == 0 and s["loop2_M0"]["ps"]["M"] == 0
     assert s["loop2_M0"]["ps"]["loop"] == 2
+    assert w["label"] == "estimated"
+    assert w["source"].startswith("whole run assumed")
 
 
 def test_gauss_fit_0491_ratio():
@@ -255,6 +268,8 @@ def test_classical_nv_mult_ratio():
         assert ours["label"] == "estimated" and pr["label"] == "estimated"
         assert "our count" in ours["source"]
         assert "Table 5 p.42 as printed" in pr["source"]
+        assert "used as a sensitivity" in pr["source"]
+        assert "our count assumed" not in ours["source"]
 
 
 def test_classical_label_and_fit_range():
@@ -267,7 +282,12 @@ def test_classical_label_and_fit_range():
             assert "Table 5 p.42 as printed" in c["source"]
             assert c["extrapolated"] == (D > 71)
             assert ("extrapolated fit" in c["source"]) == (D > 71)
+            assert c["source"].count(K.FIT_RANGE_TEXT) == 1
     assert K.FIT_D_MAX == 71
+    assert K.FIT_RANGE_TEXT == (
+        "fit range taken as D <= 71 (assumed; Appendix A simulation range "
+        "40 <= D <= 71, 2024/1692 App A p.61; the paper states no fit "
+        "range); D > 71 extrapolated")
 
 
 def test_classical_gauss_formula():

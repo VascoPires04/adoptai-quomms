@@ -144,15 +144,17 @@ GAUSS_SIZE_SOURCE = "2024/1692 Sec 8.2 items 6, 7 p.41"
 GAUSS_I_SOURCE = {"0.335": "2024/1692 Sec 8.2 item 6 p.41",
                   "0.491": "2024/1692 Sec 7.2.1 item 4 p.32"}
 
-# Largest D at which the fits above are taken to hold. The paper states no
-# fit range for any of them (Sec 7.1.1 item 1 p.25, Sec 7.2.1 items 2 and 4
-# p.31-32). Our choice: the Appendix A simulation range 40 <= D <= 71
-# (2024/1692 App A p.61, GaussSieve without LSH/LSF), so a row with D > 71
-# uses an extrapolated fit. label: assumed (range tried: 71 only).
+# Fit range taken as D <= 71. The paper states no fit range for any of the
+# fits above (Sec 7.1.1 item 1 p.25, Sec 7.2.1 items 2 and 4 p.31-32). Our
+# choice: the Appendix A simulation range 40 <= D <= 71 (2024/1692 App A
+# p.61, GaussSieve without LSH/LSF). A row with D > 71 is extrapolated, i.e.
+# beyond the range where we assume the fits hold. label: assumed (range
+# tried: 71 only).
 FIT_D_MAX = 71
-FIT_D_MAX_SOURCE = ("2024/1692 App A p.61 (simulations 40 <= D <= 71); "
-                    "no fit range stated in the paper; D > 71 extrapolated, "
-                    "assumed")
+FIT_RANGE_TEXT = (f"fit range taken as D <= {FIT_D_MAX} (assumed; Appendix A "
+                  f"simulation range 40 <= D <= {FIT_D_MAX}, 2024/1692 App A "
+                  f"p.61; the paper states no fit range); D > {FIT_D_MAX} "
+                  f"extrapolated")
 
 # ==========================================================================
 # Sourced table values at D = 400 (test inputs and Step 3 fallback)

@@ -25,7 +25,9 @@ Our derivation (not in the paper)
 ---------------------------------
 - Whole run: time = sum of sequential Grover searches, physical qubits =
   max over searches (stated in words, Sec 1.2 p.6-7, Sec 8.4 p.46; the
-  closed form is ours, see doriguello.whole_run). label assumed.
+  closed form is ours, see doriguello.whole_run). The summation is an
+  assumed input (column inputs: "whole run assumed"); the rows are model
+  outputs, label estimated.
 - Crossover: smallest integer D in [50, 1000] with
   T_quantum(D) < T_classical(D), same sieve, same fit, whole run.
 - Net bits: net_bits_vs_same_plain_sieve = log2(T_classical / T_quantum).
@@ -47,13 +49,20 @@ Row kinds
 
 Labels, fit ranges, inputs
 --------------------------
-Labels are only sourced, estimated, assumed. Every classical value is
-"estimated" (doriguello.classical_time): the paper states no D range for
-any size fit (FIT_RANGES). We take the fits to hold for D <= 71, the
-Appendix A simulation range 40 <= D <= 71 (2024/1692 App A p.61; assumed).
-Column "extrapolated" is "yes" if D > 71, else "no". Column "inputs" lists
+Labels are only sourced, estimated, assumed. Rows whose values are model
+outputs (per-search, whole-run, crossover) are "estimated"; "assumed" is
+used only for pure inputs we chose, and those appear in column "inputs"
+(e.g. "whole run assumed", "QRAM access at unit cost assumed",
+"D = round(d) assumed"), never as the label of a model output. Rows that
+copy printed values (Tables 3, 4; the Sec 8.2 p.43 quote) are "sourced".
+Every classical value is "estimated" (doriguello.classical_time).
+Fit range taken as D <= 71 (assumed; Appendix A simulation range
+40 <= D <= 71, 2024/1692 App A p.61; the paper states no fit range);
+D > 71 extrapolated. Column "extrapolated" is "yes" if D > 71, i.e. beyond
+the range where we assume the fits hold, else "no". Column "inputs" lists
 each input with its label; "extrapolated fit" appears there, never in a
-label.
+label. Column "note" holds free-text notes that are not about physical
+qubits (used by the crossover context row).
 
 Pure stdlib (argparse, csv, math, pathlib, functools).
 """
@@ -84,7 +93,8 @@ COLUMNS = [
     "time_s", "log2_time_s", "classical_time_s", "log2_classical_time_s",
     "classical_label", "classical_source",
     "core_svp_classical_log2_s_context", "core_svp_context_note",
-    "cost_kind", "qram_model", "ec_model", "label", "inputs", "source",
+    "cost_kind", "qram_model", "ec_model", "note", "label", "inputs",
+    "source",
 ]
 
 # ==========================================================================
@@ -120,8 +130,8 @@ FIT_RANGES = {
     # 40 <= D <= 71 using GaussSieve (without LSH/LSF)" (footnote 3 p.62:
     # 10 repeats for 40..70, 3 for 71). These are simulations compared with
     # the Sec 8.2 heuristics. The paper does not say the fits above were
-    # obtained on these runs. Our choice (assumed): the fits hold for
-    # D <= 71 (constants_doriguello.FIT_D_MAX), used for "extrapolated".
+    # obtained on these runs. Fit range taken as D <= 71 (assumed;
+    # constants_doriguello.FIT_RANGE_TEXT), used for "extrapolated".
     "appendix_A_gauss_runs": {"fit": "GaussSieve numerical runs (context, "
                                      "not a fit)",
                               "range": (40, K.FIT_D_MAX),
@@ -141,21 +151,23 @@ def fits_used(sieve, gauss_fit="0.335"):
 
 
 def extrapolated(D):
-    """'yes' if D > 71 (fits taken from D <= 71, assumed), else 'no';
-    '' when the row has no D."""
+    """'yes' if D > 71 (beyond the range where we assume the fits hold;
+    fit range taken as D <= 71, assumed, the paper states no fit range),
+    else 'no'; '' when the row has no D."""
     if D in (None, ""):
         return ""
     return "yes" if G.fit_extrapolated(D) else "no"
 
 
 def _fit_range_text(sieve, gauss_fit="0.335"):
+    """Fits used, with their pages. The fit-range statement itself
+    (K.FIT_RANGE_TEXT) is added once by the caller or by
+    doriguello.classical_time, not once per fit."""
     parts = []
     for key in fits_used(sieve, gauss_fit):
         f = FIT_RANGES[key]
-        r = f["range"]
-        rng = f"{r[0]}..{r[1]}" if r else f["note"]
-        parts.append(f"{f['fit']}: fit range {rng} ({PAPER} {f['page']})")
-    return "; ".join(parts)
+        parts.append(f"{f['fit']} ({PAPER} {f['page']})")
+    return "fits used: " + "; ".join(parts)
 
 
 # ==========================================================================
@@ -200,10 +212,15 @@ NET_BITS_SRC = ("net_bits_vs_same_plain_sieve = log2(T_classical/T_quantum), "
                 "best classical sieve")
 
 CORE_SVP_PREFIX = "Core-SVP 0.292*beta"
-CORE_SVP_NOTE = ("estimated: security-estimates 75c2694 Core-SVP classical, "
-                 "converted at 6 GHz, 1 op per cycle assumed; Core-SVP counts "
-                 "unit-cost operations, not seconds; context only, not "
-                 "comparable to time_s")
+
+
+def core_svp_note(commit):
+    """Context note for the Core-SVP column; commit = short
+    security-estimates commit read from the Core-SVP CSV."""
+    return (f"estimated: security-estimates {commit} Core-SVP classical, "
+            f"converted at 6 GHz, 1 op per cycle assumed; Core-SVP counts "
+            f"unit-cost operations, not seconds; context only, not "
+            f"comparable to time_s")
 CTX_QUOTE = ("most crossovers between classical and quantum time "
              "complexities happen after dimension 200, or dimension 300 for "
              "GaussSieve specifically")
@@ -217,7 +234,7 @@ def _qnote(note, qram_mode):
 
 
 def _inputs(sieve, D, qram_mode, arch, nv_mult=None, gauss_fit="0.335",
-            av_time=None, kind="whole", table_N=False):
+            av_time=None, kind="whole", table_N=False, core_commit=None):
     """Inputs column: each input with its label. kind in
     {"whole", "crossover", "mlkem", "per_search"}."""
     p = []
@@ -232,15 +249,14 @@ def _inputs(sieve, D, qram_mode, arch, nv_mult=None, gauss_fit="0.335",
         p.append(f"size fits |L|, I sourced {PAPER} Sec 8.2 items 6, 7 p.41 "
                  f"(I fit c = {gauss_fit}: {K.GAUSS_I_SOURCE[gauss_fit]})")
     if D not in (None, "") and G.fit_extrapolated(D):
-        p.append(f"extrapolated fit (D > {K.FIT_D_MAX}; fits assumed to "
-                 f"hold for D <= {K.FIT_D_MAX}, App A p.61)")
+        p.append(f"extrapolated fit: {K.FIT_RANGE_TEXT}")
     p.append(f"per-search circuit sourced {PAPER} Sec 8.1 p.36-39, "
              f"Table 2 p.26, Fact 7 p.21")
     if qram_mode == K.QRAM_PRICED:
         p.append(f"QRAM priced sourced {PAPER} Lemma 9 p.22")
     else:
-        p.append(f"QRAM unit cost assumed {PAPER} Sec 8.3 p.43 (brace scope "
-                 f"our choice; excludes QRAM memory qubits)")
+        p.append(f"{G.UNIT_QRAM_ASSUMED}; brace scope our choice; excludes "
+                 f"QRAM memory qubits")
     p.append(f"error correction ({arch}) sourced {PAPER} Sec 3.1-3.4 "
              f"p.14-17")
     if av_time == "x1/4":
@@ -250,16 +266,20 @@ def _inputs(sieve, D, qram_mode, arch, nv_mult=None, gauss_fit="0.335",
         p.append("one search, M = 1 sourced Sec 8.1.2 p.37")
         return "; ".join(p)
     if sieve == G.NV:
-        p.append(f"whole run assumed {PAPER} Sec 8.2 items 1, 4, 5, 11 "
-                 f"p.41-42, Fact 7 p.21 (search count |S| D(D+1)/2 ours)")
+        p.append(f"whole run assumed ({PAPER} Sec 8.2 items 1, 4, 5, 11 "
+                 f"p.41-42; Fact 7 p.21; search count |S| D(D+1)/2 ours)")
         if nv_mult == "printed":
-            p.append("classical counts sourced Table 5 p.42 as printed")
+            p.append("classical counts sourced Table 5 p.42 as printed "
+                     "(NV mults (1/2) D^2|L|^2, Table 5 formula as printed, "
+                     "used as a sensitivity)")
         else:
-            p.append("classical NV mults our count assumed (Table 5 p.42 "
-                     "prints (1/2) D^2 |L|^2)")
+            p.append("classical adds sourced Table 5 p.42 as printed; NV "
+                     "mults (1/2) D|L|^2 estimated (our count, matches the "
+                     "LSH rows of Table 5 p.42; the printed (1/2) D^2|L|^2 "
+                     "is the sensitivity nv_mult=printed)")
     else:
-        p.append(f"whole run assumed {PAPER} Sec 8.2 items 6, 7, 9 p.41, "
-                 f"Fact 7 p.21")
+        p.append(f"whole run assumed ({PAPER} Sec 8.2 items 6, 7, 9 p.41; "
+                 f"Fact 7 p.21)")
         p.append("classical counts sourced Table 5 p.42 as printed")
     p.append("6 GHz core sourced Sec 1.2 item 6 p.6")
     if kind == "crossover":
@@ -267,8 +287,8 @@ def _inputs(sieve, D, qram_mode, arch, nv_mult=None, gauss_fit="0.335",
     if kind == "mlkem":
         p.append("d = beta - d4f estimated (Part A, "
                  "results/quantum_ceiling_cl.csv); D = round(d) assumed")
-        p.append("Core-SVP context estimated (security-estimates 75c2694), "
-                 "6 GHz and 1 op per cycle assumed")
+        p.append(f"Core-SVP context estimated (security-estimates "
+                 f"{core_commit}), 6 GHz and 1 op per cycle assumed")
     return "; ".join(p)
 
 
@@ -287,6 +307,17 @@ def read_core_svp(core_svp_csv=DEFAULT_CORE_SVP_CSV):
                 raise ValueError(f"conflicting Core-SVP bits for {key}")
             out[key] = bits
     return out
+
+
+def read_core_svp_commit(core_svp_csv=DEFAULT_CORE_SVP_CSV):
+    """Short (7-char) security-estimates commit from the tool_commit column
+    of the Core-SVP CSV. Raises ValueError if rows disagree or none is set."""
+    with open(core_svp_csv, newline="") as fh:
+        commits = {r["tool_commit"].strip() for r in csv.DictReader(fh)}
+    if len(commits) != 1 or not next(iter(commits)):
+        raise ValueError(f"tool_commit in {core_svp_csv} must be one "
+                         f"non-empty value, found {sorted(commits)}")
+    return next(iter(commits))[:7]
 
 
 def core_svp_log2_s(bits):
@@ -369,7 +400,7 @@ GRID = [(s, q, a) for s in (G.NV, G.GAUSS)
 # ==========================================================================
 
 def _whole_fields(sieve, D, qram_mode, arch, nv_mult, gauss_fit, av_time,
-                  kind="whole"):
+                  kind="whole", core_commit=None):
     """Columns shared by crossover and ML-KEM rows at integer D."""
     w = _whole(sieve, D, qram_mode, gauss_fit)
     c = _classical(sieve, D, nv_mult, gauss_fit)
@@ -402,11 +433,15 @@ def _whole_fields(sieve, D, qram_mode, arch, nv_mult, gauss_fit, av_time,
         "cost_kind": COST_KIND_WHOLE,
         "qram_model": K.QRAM_MODEL_TEXT[qram_mode],
         "ec_model": ARCH_EC[arch],
-        "label": "assumed",
+        # Model output: estimated. The assumed inputs (whole-run summation,
+        # QRAM model, D = round(d)) are listed in "inputs".
+        "label": "estimated",
         "inputs": _inputs(sieve, D, qram_mode, arch, nv_mult, gauss_fit,
-                          av_time if arch == G.AV else None, kind),
-        "source": (f"{w['source']}; {K.EC_SOURCE}; quantum uses "
-                   f"{_fit_range_text(sieve, gauss_fit)}; {NET_BITS_SRC}"),
+                          av_time if arch == G.AV else None, kind,
+                          core_commit=core_commit),
+        "source": (f"{w['source']}; {K.EC_SOURCE}; "
+                   f"{_fit_range_text(sieve, gauss_fit)} (quantum and "
+                   f"classical); {NET_BITS_SRC}"),
         "_log2_q": lq, "_log2_c": lc,
     }
 
@@ -417,6 +452,7 @@ def _strip(d):
 
 def per_search_rows():
     rows = []
+    unit_sfx = f"; {G.UNIT_QRAM_ASSUMED}"
     for sieve, qram, arch in GRID:
         if sieve == G.NV:
             ps = G.per_search(G.NV, 400, N=K.TABLE3_NV_S, M=1, loop=1,
@@ -455,7 +491,9 @@ def per_search_rows():
                 label=ps["label"],
                 inputs=_inputs(sieve, 400, qram, arch, av_time=at,
                                kind="per_search", table_N=(sieve == G.NV)),
-                source=f"{ps['source']}; {ph['source']}; {n_src}"))
+                # The unit-cost assumption is already in ps['source'].
+                source=(f"{ps['source']}; "
+                        f"{ph['source'].replace(unit_sfx, '')}; {n_src}")))
     # Sourced table rows, one per sieve and architecture.
     tabs = [(G.NV, K.TABLE3_NV, K.TABLE3_SOURCE, "Table 3 p.38"),
             (G.GAUSS, K.TABLE4_GAUSS, K.TABLE4_SOURCE, "Table 4 p.40")]
@@ -478,9 +516,7 @@ def per_search_rows():
             ts = th * K.SECONDS_PER_HOUR
             inputs = f"{PAPER} {tab} values as printed sourced"
             if G.fit_extrapolated(400):
-                inputs += (f"; extrapolated fit (D > {K.FIT_D_MAX}; fits "
-                           f"assumed to hold for D <= {K.FIT_D_MAX}, "
-                           f"App A p.61)")
+                inputs += f"; extrapolated fit: {K.FIT_RANGE_TEXT}"
             rows.append(_blank_row(
                 row_kind="per_search_D400", sieve=sieve, loop=1,
                 qram_mode=K.QRAM_PRICED, architecture=arch,
@@ -536,16 +572,19 @@ def context_row(rows):
             f"Gauss {_range_text(rows, G.GAUSS)}, primary variants) are "
             f"lower than this statement; Fig 6 (p.44) also has plain-sieve "
             f"curves; cause not found; candidate causes: whole-run summation "
-            f"(assumed), classical op count (Table 5 p.42), setup of Fig 6")
+            f"(assumed), classical op count (Table 5 p.42), setup of Fig 6 "
+            f"(reaction limits, not final times), and the quote covers all "
+            f"curves with and without LSH/LSF")
     return _blank_row(
         row_kind="crossover", sieve="both", qram_mode=K.QRAM_PRICED,
         architecture=G.AV,
-        physical_qubits_note=note,
+        note=note,
         cost_kind="context: paper statement, not a test",
         qram_model=K.QRAM_MODEL_TEXT[K.QRAM_PRICED], ec_model=K.EC_AV,
         label="sourced",
         inputs=(f"quote sourced {PAPER} Sec 8.2 p.43; our crossover D "
-                f"ranges from the crossover rows above (assumed whole run)"),
+                f"ranges estimated from the crossover rows above (whole run "
+                f"assumed)"),
         source=(f"{PAPER} Sec 8.2 p.43: '{CTX_QUOTE}'; AV, QRAM priced; "
                 f"context, not a test"))
 
@@ -566,7 +605,7 @@ def crossover_rows():
                                       f"{_fit_range_text(sieve, gf)}"),
                     cost_kind=COST_KIND_WHOLE,
                     qram_model=K.QRAM_MODEL_TEXT[qram],
-                    ec_model=ARCH_EC[arch], label="assumed",
+                    ec_model=ARCH_EC[arch], label="estimated",
                     inputs=_inputs(sieve, None, qram, arch, nm, gf,
                                    at if arch == G.AV else None, "crossover"),
                     source=(f"{_whole(sieve, SCAN_LO, qram, gf)['source']}; "
@@ -597,6 +636,7 @@ def read_mlkem_dims(cl_csv=DEFAULT_CL_CSV):
 def mlkem_rows(cl_csv=DEFAULT_CL_CSV, core_svp_csv=DEFAULT_CORE_SVP_CSV):
     rows = []
     core = read_core_svp(core_svp_csv)
+    commit = read_core_svp_commit(core_svp_csv)
     for level, pset, attack, edge, d in read_mlkem_dims(cl_csv):
         D = round(float(d))     # assumed: the circuits need an integer D
         bits = core.get((level, attack))
@@ -605,11 +645,11 @@ def mlkem_rows(cl_csv=DEFAULT_CL_CSV, core_svp_csv=DEFAULT_CORE_SVP_CSV):
                              f"{attack} in {core_svp_csv}")
         ctx = {"core_svp_classical_log2_s_context":
                f"{core_svp_log2_s(bits):.10f}",
-               "core_svp_context_note": CORE_SVP_NOTE}
+               "core_svp_context_note": core_svp_note(commit)}
         for sieve, qram, arch in GRID:
             for variant, nm, gf, at in variants(sieve, arch):
                 f = _strip(_whole_fields(sieve, D, qram, arch, nm, gf, at,
-                                         kind="mlkem"))
+                                         kind="mlkem", core_commit=commit))
                 f["source"] += (f"; D = round(d) assumed (integer D needed); "
                                 f"d = beta - d4f from "
                                 f"results/quantum_ceiling_cl.csv (dimension "

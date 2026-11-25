@@ -46,6 +46,7 @@ def test_column_order(tmp_path):
     assert c[i + 1] == "physical_qubits_note"
     assert c[i + 2] == "net_bits_vs_same_plain_sieve"
     assert "net_bits" not in c
+    assert c.index("note") + 1 == c.index("label")
     assert c.index("label") + 1 == c.index("inputs")
     assert c.index("inputs") + 1 == c.index("source")
     assert c.index("D") + 1 == c.index("extrapolated")
@@ -107,11 +108,14 @@ def test_labels_and_sources(rows):
         for v in r.values():
             assert "qram free" not in str(v).lower(), r
         if r["row_kind"] in ("crossover", "whole_run_mlkem") \
-                and r["label"] == "assumed":
+                and r["label"] == "estimated":
             assert "our derivation" in r["source"], r
-        if r["qram_mode"] == K.QRAM_UNIT:
+            assert "whole run assumed" in r["inputs"], r
+        if r["qram_mode"] == K.QRAM_UNIT and r["sieve"] != "both":
             assert r["qram_model"].startswith("QRAM access at unit cost")
-            assert r["label"] == "assumed"
+            assert r["label"] == "estimated"
+            assert G.UNIT_QRAM_ASSUMED in r["inputs"], r
+            assert G.UNIT_QRAM_ASSUMED in r["source"], r
 
 
 def test_logical_physical_separated(rows):
@@ -218,7 +222,10 @@ def test_crossover_context_row(rows):
     assert "Sec 8.2 p.43" in c["source"] and "not a test" in c["source"]
     assert R.CTX_QUOTE in c["source"]
     text = " ".join(str(v) for v in c.values())
-    assert "unexplained" in c["physical_qubits_note"]
+    assert "unexplained" in c["note"]
+    assert c["physical_qubits_note"] == ""
+    assert "reaction limits, not final times" in c["note"]
+    assert "with and without LSH/LSF" in c["note"]
     assert "hashing" not in text.lower()
     assert "read off" not in text
 
@@ -228,7 +235,7 @@ def test_context_row_ranges_match_crossovers(rows):
     primary-variant crossover rows (all QRAM modes and architectures)."""
     cx = [r for r in _kind(rows, "crossover") if r["sieve"] != "both"]
     note = [r for r in _kind(rows, "crossover")
-            if r["sieve"] == "both"][0]["physical_qubits_note"]
+            if r["sieve"] == "both"][0]["note"]
     for sieve, name in ((G.NV, "NV"), (G.GAUSS, "Gauss")):
         Ds = [r["D"] for r in cx if r["sieve"] == sieve
               and r["variant"] in R.PRIMARY_VARIANTS and r["D"] != ""]
@@ -363,7 +370,8 @@ def test_core_svp_context(rows):
     for r in l1p:
         assert abs(float(r["core_svp_classical_log2_s_context"]) - want) \
             <= 1e-9
-        assert r["core_svp_context_note"] == R.CORE_SVP_NOTE
+        assert r["core_svp_context_note"] == \
+            R.core_svp_note(R.read_core_svp_commit())
     assert round(want, 2) == 85.52     # log2(6e9) = 32.4823
     core = R.read_core_svp()
     for r in ml:
@@ -436,3 +444,74 @@ def test_no_cl_constants():
     # The Part A CSV is read for d only; no CL exponent column is used.
     for col in ("tau", "mu", "M_prime", "delta_ceiling_bits"):
         assert f'r["{col}"]' not in src and f"r['{col}']" not in src
+
+
+# --------------------------------------------------------------------------
+# Relabelling (model outputs are estimated; assumed only for inputs)
+# --------------------------------------------------------------------------
+
+def test_no_assumed_label_on_model_outputs(rows):
+    for r in rows:
+        assert r["label"] in LABELS, r
+        if r["row_kind"] in ("whole_run_mlkem", "crossover"):
+            assert r["label"] != "assumed", r
+        if r["label"] == "sourced":
+            assert r["variant"] == "table as printed" or r["sieve"] == "both"
+        else:
+            assert r["label"] == "estimated", r
+
+
+def test_note_column(rows):
+    c = R.COLUMNS
+    assert c.index("note") + 1 == c.index("label")
+    ctx = [r for r in rows if r["sieve"] == "both"]
+    assert len(ctx) == 1
+    assert "unexplained" in ctx[0]["note"]
+    assert ctx[0]["physical_qubits_note"] == ""
+    for r in rows:
+        if r["sieve"] != "both":
+            assert r["note"] == "", r
+        assert "unexplained:" not in r["physical_qubits_note"], r
+
+
+def test_no_fit_source_wording():
+    for path in (K.__file__, G.__file__, R.__file__):
+        text = Path(path).read_text()
+        for bad in ("come from D", "fits come from", "taken from D",
+                    "our count assumed"):
+            assert bad not in text, (path, bad)
+
+
+def test_core_svp_commit_from_csv(rows):
+    with open(R.DEFAULT_CORE_SVP_CSV, newline="") as fh:
+        commits = {r["tool_commit"] for r in csv.DictReader(fh)}
+    assert len(commits) == 1
+    short = next(iter(commits))[:7]
+    assert R.read_core_svp_commit() == short
+    for r in _kind(rows, "whole_run_mlkem"):
+        assert f"security-estimates {short} " in r["core_svp_context_note"]
+        assert f"security-estimates {short})" in r["inputs"]
+
+
+def test_core_svp_commit_disagreement_fails(tmp_path):
+    with open(R.DEFAULT_CORE_SVP_CSV, newline="") as fh:
+        rd = csv.DictReader(fh)
+        fields, data = rd.fieldnames, list(rd)
+    data[-1]["tool_commit"] = "0" * 40
+    bad = tmp_path / "core.csv"
+    with open(bad, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=fields)
+        w.writeheader()
+        w.writerows(data)
+    with pytest.raises(ValueError):
+        R.read_core_svp_commit(bad)
+
+
+def test_classical_source_fit_text_once(rows):
+    for r in rows:
+        src = r["classical_source"]
+        if not src:
+            continue
+        assert src.count("no fit range stated") <= 1, r
+        assert src.count(K.FIT_RANGE_TEXT) == 1, r
+        assert src.count("the paper states no fit range") == 1, r
