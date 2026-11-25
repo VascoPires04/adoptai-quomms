@@ -185,6 +185,7 @@ svg.key { flex: none; overflow: visible; }
 .tip .v { font-size: 15px; font-weight: 600; margin-bottom: 3px; }
 .tip .s { color: var(--muted); }
 .plotnote { margin: 8px 0 0; }
+.tnote { margin: 8px 0 0; color: var(--muted); font-size: 13px; max-width: 900px; }
 td.pc { padding: 9px 12px; white-space: nowrap; }
 td.pc.n { font-family: var(--font-num); font-variant-numeric: tabular-nums; text-align: right; }
 @media (max-width: 760px) {
@@ -283,7 +284,7 @@ const QUANT = [
   ["Laarhoven, 2016 (stated in Chailloux–Loyer, ASIACRYPT 2021)", "QRAM model, QRAM operation in time O(d + log N)", gq(0.2653), "not stated", "not stated", "Time 2^(0.2653 d). Asymptotic."],
   ["Chailloux–Loyer, ASIACRYPT 2021 (ePrint 2021/570)", "QRAM model, QRAM operation in time O(d + log N). Heuristic.", gq(0.2570), "Quantum memory 2^(0.0495 d); QRAM up to 2^(0.0767 d); classical memory poly(d)·2^(0.2075 d)", "not stated", "Time 2^(0.2570 d). Authors: efficient QRAM is \"very premature\" to assume. If a QRAM access costs r^(1/3): time 2^(0.2826 d), speed-up " + gq(0.2826) + " bits."],
   ["Engelberts, Chen, Gilani, van Hoof, Jeffery, de Wolf, CRYPTO 2026 (ePrint 2025/2189)", "QCRAM model (log-cost queries), 3-tuple sieve. Uniform heuristic, checked experimentally.", gq(0.2846), "2^o(d) qubits; (27/16)^(d/4) = 2^(0.1887 d) classical bits and QCRAM bits", "not stated", "Time 2^(0.2846 d). Best known for total memory capped at 2^(0.1887 d); time × memory product 2^(0.4733 d) against 2^(0.4638 d) for the 2-tuple walk of Bonnetain et al. (BCSS23)."],
-  ["Doriguello, Giapitzakis, Luongo, Morolia, PQCrypto 2026 (arXiv 2410.13759)", "Grover-aided Nguyen–Vidick and GaussSieve with LSH/LSF; bucket-brigade QRAM; surface codes; physical error 1e-5, code cycle 100 ns, reaction time 1 µs", "≈ 0 at d = 400; about 16.6 at d = 1000", "≈ 1e13 physical qubits at d = 400 (mostly QRAM)", "≈ 1e31 years at d = 400, about the time of a 6 GHz single classical core", "Does not analyse the random-walk sieves of the two rows above. Memory fetches ignored, which would hurt the quantum side more."]
+  ["Doriguello, Giapitzakis, Luongo, Morolia, PQCrypto 2026 (arXiv 2410.13759)", "Grover-aided Nguyen–Vidick and GaussSieve with LSH/LSF; bucket-brigade QRAM; surface codes; physical error 1e-5, code cycle 100 ns, reaction time 1 µs", "≈ 0 at d = 400; about 16.6 at d = 1000", "≈ 1e13 physical qubits at d = 400 (mostly QRAM)", "≈ 1e31 years at d = 400, about the time of a 6 GHz single classical core", "Hashed (LSH/LSF) sieves. Our reproduction of their plain sieves, with no hashing, gives a different picture: see Quantum: our results. Does not analyse the random-walk sieves of the two rows above. Memory fetches ignored, which would hurt the quantum side more."]
 ];
 const dflt = (t, r, c) => {
   if (t === "quantum") return QUANT[r][c];
@@ -408,6 +409,90 @@ SPEC.quantum = {
   rows: QUANT
 };
 
+
+/* ---------- Quantum: our results (results/quantum/, results/quantum_ceiling_cl.csv, results/quantum_doriguello.csv) ---------- */
+/* M5: primal uSVP under the quantum versions of the estimator's sieving cost models. results/quantum/m5_estimator_quantum.csv, lattice-estimator 7d59f86.
+   Columns: model, quantum metric, memory assumption, ML-KEM-512 classical -> quantum (log2 operations), gain at 512 / 768 / 1024 (bits). */
+const QM5 = [
+  ["ADPS16", "core-SVP, 0.265 β", "118.6 → 107.6", "11.0", "16.8", "23.6"],
+  ["ChaLoy21", "core-SVP, 0.2570 β (vs ADPS16)", "118.6 → 104.3", "14.2", "21.8", "30.6"],
+  ["Kyber (AGPS20)", "naive quantum", "150.4 → 131.8", "18.6", "25.0", "32.4"],
+  ["Kyber (AGPS20)", "gate count", "150.4 → 140.7", "9.7", "15.7", "22.7"],
+  ["Kyber (AGPS20)", "T count", "150.4 → 139.7", "10.7", "16.7", "23.6"],
+  ["Kyber (AGPS20)", "depth × width", "150.4 → 142.8", "7.6", "13.6", "20.5"],
+  ["MATZOV (AGPS20)", "naive quantum", "143.8 → 127.2", "16.5", "23.3", "31.0"],
+  ["MATZOV (AGPS20)", "gate count", "143.8 → 136.0", "7.8", "14.0", "21.1"],
+  ["MATZOV (AGPS20)", "T count", "143.8 → 135.0", "8.8", "15.0", "22.1"],
+  ["MATZOV (AGPS20)", "depth × width", "143.8 → 138.0", "5.8", "11.9", "18.9"]
+];
+/* Part A: Chailloux-Loyer ceiling, primal. results/quantum_ceiling_cl.csv. Each cell: Ducas18 d4f edge – no d4f. */
+const QCEIL = [
+  ["ML-KEM-512", "406", "369 – 406", "10.0 – 11.0", "13.1 – 14.4", "3.7 – 4.0", "28.3 – 31.1", "18.3 – 20.1"],
+  ["ML-KEM-768", "626", "576 – 626", "15.7 – 17.0", "20.4 – 22.2", "5.7 – 6.2", "44.2 – 48.0", "28.5 – 31.0"],
+  ["ML-KEM-1024", "878", "814 – 878", "22.1 – 23.9", "28.9 – 31.2", "8.1 – 8.7", "62.4 – 67.3", "40.3 – 43.5"]
+];
+/* M4: one partner search with M = 1, classical vs quantum Toffoli/AND count. results/quantum/m4_crossovers.csv (grid N = 2^3 .. 2^40). */
+const QM4 = [
+  ["8, 5", "naive QROM", "2^5 to 2^6", "0.0 (N = 2^6)", "none"],
+  ["8, 5", "unary-iteration QROM", "2^5 to 2^16", "2.1 (N = 2^11)", "none"],
+  ["8, 5", "select-swap QROM", "2^5 and up", "levels off near 5.4", "7·10^6 at N = 2^40"],
+  ["8, 5", "QRAM at unit cost", "2^5 and up", "grows as √N: 17.7 at 2^40", "not priced"],
+  ["64, 8", "naive QROM", "2^5 to 2^14", "1.8 (N = 2^9)", "none"],
+  ["64, 8", "unary-iteration QROM", "2^5 to 2^25", "4.3 (N = 2^15)", "none"],
+  ["64, 8", "select-swap QROM", "2^5 and up", "levels off near 8.2 (8.3 at 2^39)", "1.8·10^7 at N = 2^40"],
+  ["64, 8", "QRAM at unit cost", "2^5 and up", "grows as √N: 17.8 at 2^40", "not priced"]
+];
+/* Part B: Doriguello et al. plain sieves (no hashing), whole run, one SVP sieve in dimension D, primal, d4f none, QRAM priced,
+   active-volume architecture, primary variants (NV mults ours, Gauss fit 0.335, AV time as printed). results/quantum_doriguello.csv. */
+const QDOR = [
+  ["ML-KEM-512", "406", "GaussSieve", "≥ 6.5·10^27", "152.8", "179.1", "26.2"],
+  ["ML-KEM-512", "406", "NVSieve", "≥ 2.6·10^33", "156.4", "192.7", "36.3"],
+  ["ML-KEM-768", "626", "GaussSieve", "≥ 8.3·10^40", "236.5", "284.4", "47.9"],
+  ["ML-KEM-768", "626", "NVSieve", "≥ 2.1·10^49", "235.6", "298.2", "62.7"],
+  ["ML-KEM-1024", "878", "GaussSieve", "≥ 6.7·10^55", "332.3", "404.8", "72.6"],
+  ["ML-KEM-1024", "878", "NVSieve", "≥ 2.9·10^67", "325.7", "418.3", "92.7"]
+];
+/* Toy Grover circuit for the sieve partner search (quantum/README.md, M1-M3). Small instances; not an attack. */
+const QTOY = [
+  ["M1, oracle check", "160 circuits from real sieve searches (d = 8 to 16, N = 4 to 16, b = 3 to 6), all 1664 basis inputs simulated", "0 phase errors, 0 dirty work registers. Rounding to b bits changes the partner answer on 12–15 % of entries at b = 3, 1–7 % at b = 4, 0–2 % at b = 5, ≤ 0.1 % at b = 6"],
+  ["M2, Grover runs", "Full Grover circuit, setting A (d = 8, b = 5, N = 8, 74 qubits) and B (d = 12, b = 5, N = 16, 98 qubits), M = 0 to 8, exact MPS simulation", "Success probability equals sin²((2k+1)θ) within 10^-6. No gain at this size: N = 16, M = 1 needs 3 oracle calls for 0.96 against 8.5 expected classical checks"],
+  ["M3, resources", "Circuits built for N up to 2^10, d up to 32, b ∈ {4, 5, 8}, not simulated", "QROM grows linearly with N and dominates from N ≈ 2^5 (d = 2) to 2^8–2^9 (d = 32). About 210 qubits at d = 32, b = 5. Closed form matches all 135 circuits"]
+];
+
+SPEC.qM5 = {
+  title: "Quantum versions of the estimator's sieving models: primal uSVP gain (bits)",
+  head: ["Cost model", "Quantum metric", "512: classical → quantum", "Gain 512", "Gain 768", "Gain 1024"],
+  rows: QM5,
+  note: "Sourced: lattice-estimator 7d59f86, the same commit as the classical tables; the classical values match Costs & margins (usvp). β = 406 / 624 / 874. These are gains under each model's own assumptions, not a measured speed-up. Every row assumes QRAM at unit cost: all AGPS20 quantum metrics allow unit-cost table lookups (qRAM), which the authors call \"a powerful, and potentially unrealistic, resource\" (AGPS20 Sec 7.1)."
+};
+SPEC.qCeil = {
+  title: "Chailloux–Loyer ceiling on the quantum gain, primal (bits, one SVP call)",
+  head: ["Variant", "β", "d", "Laarhoven", "CL, free QRAM", "CL, priced QRAM", "log2 QRAM", "log2 qubits"],
+  rows: QCEIL,
+  note: "Estimated, our derivation from CL exponents: Δ = (0.2925 − τ)·d, d = β − d4f(β), with τ = 0.2653 (Laarhoven), 0.2570 (CL, QRAM access at unit cost) and 0.2826 (CL Cor 1, QRAM access costing r^(1/3)). log2 QRAM in vectors, log2 qubits of quantum memory, both at the CL point. Each cell spans the Ducas18 d4f edge to no d4f. A ceiling under the CL model, not a cost: logical operations, o(d) and poly(d) dropped, no error correction. Pricing a QRAM access (CL, priced QRAM column) cuts the gain to about 4 bits at ML-KEM-512. β from security-estimates 75c2694 (626 at level 3, against 624 from the lattice-estimator). Limits: results/quantum_band_limits.md."
+};
+SPEC.qM4 = {
+  title: "Toy circuit, one partner search (M = 1): where quantum beats classical, by memory model",
+  head: ["d, b", "Memory model", "Quantum cheaper for N", "Best gain (bits)", "Extra qubits"],
+  wrapText: true,
+  rows: QM4,
+  note: "Estimated, built on the measured circuits of M3. Gate counts only (Toffoli vs classical AND), M = 1 and known, no error correction: optimistic for the quantum side. With lookups that cost about N Toffolis, quantum wins only in a bounded window of N. The gain keeps growing only when QRAM has unit cost, the assumption every model in the first table makes."
+};
+SPEC.qDor = {
+  title: "Doriguello et al. plain sieves, our reproduction: whole run in dimension D (QRAM priced)",
+  head: ["Variant", "D", "Sieve", "Physical qubits", "log2 T quantum (s)", "log2 T classical (s)", "Net bits"],
+  rows: QDOR,
+  note: "Estimated, João's model (quantum/model/doriguello.py), which matches Tables 3 and 4 of ePrint 2024/1692 within 1 % at D = 400. Physical qubits: active-volume architecture, a lower bound. T classical: the same plain sieve on one 6 GHz core. Net bits = log2(T classical / T quantum). Plain NVSieve and GaussSieve, no hashing: not the paper's best case, which is the hashed row of the Quantum view. Net bits compare with the same plain sieve on one classical core, not with the best classical attack: ML-KEM-512 Core-SVP at 1 operation per cycle on 6 GHz is 2^85.5 s, so the GaussSieve run is about 2^67 slower. Do not compare these net bits with the gains in the tables above. Crossovers (quantum run faster): NVSieve D = 110 to 123, GaussSieve D = 146 to 162, lower than the paper's \"after 200, or 300 for GaussSieve\" (cause unexplained). Hardware assumptions the paper calls \"quite optimistic\"."
+};
+SPEC.qToy = {
+  title: "Toy circuit checks (M1–M3), small instances, not an attack",
+  fold: true,
+  head: ["Module", "What was run", "Result"],
+  wrapText: true,
+  rows: QTOY,
+  note: "Measured, Qiskit 2.6.2 and Qiskit Aer 0.18.4. Toy LWE instances are not small ML-KEM instances, so nothing here extrapolates to ML-KEM. Details: quantum/README.md."
+};
+
 const LE = "Obtained with the lattice-estimator (heuristic), commit 7d59f86. Cost models: MATZOV and ADPS16.";
 const LE5 = "Obtained with the lattice-estimator (heuristic), commit 7d59f86. Cost models: MATZOV, ADPS16, BDGL16, Kyber and GJ21. n/a: the estimator returned no value for that attack.";
 const TABS = [
@@ -419,7 +504,8 @@ const TABS = [
   { id: "repro", group: "Core", name: "Reproducibility", label: "text", tables: ["repro", "reproLang", "reproLib", "reproSys"] },
   { id: "afs", group: "Optional", name: "AFS-KEM", label: ["sourced", "estimated"], src: LE, link: ["Zhao et al., CRYPTO 2026 (ePrint 2026/1581)", "https://eprint.iacr.org/2026/1581.pdf"], tables: ["p6"] },
   { id: "maul", group: "Optional", name: "Maul", label: "sourced", link: ["Beguinet et al., PKC 2026 (ePrint 2025/1755)", "https://eprint.iacr.org/2025/1755.pdf"], tables: ["p5"] },
-  { id: "quantum", group: "Optional", name: "Quantum", label: ["sourced", "estimated", "measured"], src: "Time exponents, memory and resources as stated in each paper (asymptotic, o(d) hidden; no gate counts or depth given by the first three). Speed-up (bits) is our arithmetic: (0.292 − e) × 406, the primal block size of ML-KEM-512, ideal core-SVP counting with no memory, QRAM, depth or error-correction cost. The Doriguello row is their concrete resource estimate for a different family of sieves. Second table (measured): the classical side of the same step. G6K (commit c71e084) plain sieve with the pair-based bgj1 algorithm, 16 threads, one trial per dimension on SVP-challenge lattices (seed 0); list size as printed by G6K, wall and CPU time, and peak resident memory of the process (includes about 100 MB of interpreter and libraries).", link: ["Doriguello et al. (arXiv 2410.13759)", "https://arxiv.org/abs/2410.13759"], tables: ["quantum", "sieve"] }
+  { id: "quantum", group: "Optional", name: "Quantum", label: ["sourced", "estimated", "measured"], src: "Time exponents, memory and resources as stated in each paper (asymptotic, o(d) hidden; no gate counts or depth given by the first three). Speed-up (bits) is our arithmetic: (0.292 − e) × 406, the primal block size of ML-KEM-512, ideal core-SVP counting with no memory, QRAM, depth or error-correction cost. The Doriguello row is their concrete resource estimate for a different family of sieves. Second table (measured): the classical side of the same step. G6K (commit c71e084) plain sieve with the pair-based bgj1 algorithm, 16 threads, one trial per dimension on SVP-challenge lattices (seed 0); list size as printed by G6K, wall and CPU time, and peak resident memory of the process (includes about 100 MB of interpreter and libraries).", link: ["Doriguello et al. (arXiv 2410.13759)", "https://arxiv.org/abs/2410.13759"], tables: ["quantum", "sieve"] },
+  { id: "quantumOurs", group: "Optional", name: "Quantum: our results", label: ["sourced", "estimated", "measured"], src: "Our quantum results, from top to bottom: published quantum cost models run in the lattice-estimator (sourced); the Chailloux–Loyer ceiling (estimated); the toy Grover circuit for one sieve partner search (estimated from measured circuits); our reproduction of Doriguello et al. for plain sieves (estimated); the toy circuit checks (measured). The three kinds of gain (model gains, CL ceiling, Doriguello net bits) are different quantities and are never mixed in a table or on the plot.", tables: ["qM5", "qCeil", "qM4", "qDor", "qToy"] }
 ];
 
 TABS.sort((a, b) => (a.group === "Core" ? 0 : 1) - (b.group === "Core" ? 0 : 1));
@@ -785,10 +871,13 @@ TABS.forEach(tb => {
       const s = mk("summary", "", SPEC[tid].title);
       const k = SPEC[tid].rows.length;
       s.appendChild(mk("span", "n", k + (k === 1 ? " item" : " items")));
-      d.appendChild(s); d.appendChild(renderTable(tid)); sec.appendChild(d);
+      d.appendChild(s); d.appendChild(renderTable(tid));
+      if (SPEC[tid].note) d.appendChild(mk("p", "tnote", SPEC[tid].note));
+      sec.appendChild(d);
     } else {
       sec.appendChild(mk("h2", SPEC[tid].big ? "big" : "", SPEC[tid].title));
       sec.appendChild(renderTable(tid));
+      if (SPEC[tid].note) sec.appendChild(mk("p", "tnote", SPEC[tid].note));
     }
   });
   main.appendChild(sec);
