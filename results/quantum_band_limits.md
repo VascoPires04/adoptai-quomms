@@ -37,6 +37,30 @@ With a priced QRAM access (CL Cor 1, access cost $r^{1/3}$), the gain at ML-KEM-
 
 ## Part B (Doriguello et al. 2024/1692)
 
-To be filled. Planned scope, for later:
+Results to be filled in Step 3. Scope and known problems in the paper:
 
 - Part B will use the plain sieves, NVSieve and GaussSieve, with no hashing. Doriguello's best case uses spherical LSF, which we do not model. So Part B will not be the paper's best case for the quantum side.
+- Expressions and anchors: `docs/context/doriguello-expressions.md` (local, extracted by source-checker 2026-11-25).
+
+### Inconsistencies in the paper
+
+We found these when we recomputed the paper's own numbers. Each one is a finding, not a fix. Where we must choose, the choice is recorded.
+
+1. **NVSieve list size versus Table 3.** The formula $|S| = 2^{0.2352D+0.102\log_2 D+2.45}$ (Sec 8.2 item 4, p.41) gives $2.108\cdot10^{29}$ at $D=400$. Table 3 (p.38) uses $2.15\cdot10^{29}$, which is 2 % higher. Only the table value reproduces the Table 3 Toffoli count to 1 % (the formula value is 2.9 % low). Our choice: the D = 400 tests use the table value as a sourced input. Everywhere else we use the formula.
+2. **Factor 4 in the AV circuit times.** The printed active-volume circuit times, about 2,670 years for NVSieve (p.37) and about 4.4 years for GaussSieve (p.39), are exactly 1/4 of what the printed formula gives: logical cycles $= 2\,AV/n_Q$, times $d$ code cycles, times 100 ns. The paper does not explain the factor. Our choice: we implement the printed formula and add a sensitivity row with the factor 1/4. We do not test these two times. Open.
+3. **AV logical cycles on p.39.** The paper prints $2(3.47\cdot10^{38})/(3.48\cdot10^{24}) = 6.03\cdot10^{15}$. The real quotient is $1.995\cdot10^{14}$. The printed value equals the baseline cycle count.
+4. **NVSieve AV code distance.** The paper's rule $2\,AV\cdot d\cdot 0.1(100p_{phy})^{(d+1)/2}\le 10^{-3}$ (p.37) gives $d=33$ at $D=400$. The paper reports $d=34$ (Table 3, p.38). With $d=33$ the AV physical qubits are about 6 % below the printed $9.95\cdot10^{32}$. Our choice: we implement the rule as written. The test marks this as an expected deviation, and the sourced value stays in the CSV.
+5. **Table 5 NVSieve multiplications.** Table 5 (p.42) prints $\tfrac12 D^2|L|^2$. The paper's LSH rows and our own count give $\tfrac12 D|L|^2$. This changes the classical NVSieve time by a factor $D$. Our choice: the primary result uses $\tfrac12 D|L|^2$ (estimated). The printed value is a sourced sensitivity. We report both crossovers.
+
+### Part B: limits (to be completed in Step 3)
+
+- One SVP sieve in dimension $D$, not the full BKZ loop.
+- Doriguello et al. call their hardware assumptions optimistic (p.6): "although the values used here for circuit-level noise, code cycle, and reaction time are not strictly impossible, they are quite optimistic". Their costs are lower bounds under those assumptions.
+- Plain sieves only, no hashing.
+- **Net bits are not a comparison with the best classical attack.** `net_bits` $=\log_2(T_{\text{classical}}/T_{\text{quantum}})$ compares the quantum sieve with the same plain sieve (NVSieve or GaussSieve) on one 6 GHz classical core (Table 5, p.42). It does not compare with the best classical sieve, about $2^{0.292d}$, which is much faster. A positive net bit count does not mean the quantum attack beats the best classical attack.
+- **Net bits always go with qubits.** In the CSV, `net_bits` sits next to `physical_qubits`. A time gain bought with about $10^{27}$ physical qubits is not comparable with one classical core. Costs and security stay separate (rule 5).
+- **Failure probability.** The error target of $10^{-3}$ (Sec 3.2 p.14, Sec 8.2 item 15 p.42) is per Grover search, as in the paper. Label: assumed. A whole run has very many searches, so the whole-run failure probability is not $10^{-3}$. We do not claim a whole-run failure probability.
+- **Physical qubits in the ML-KEM rows** come from the AV architecture and are a lower bound on qubits. Baseline qubits appear only where the factory footprint is known (sourced only at $d=34$ and $d=29$, p.37 and p.39). Elsewhere baseline qubits are data qubits only, marked as a lower bound.
+- **AV time factor.** Both AV circuit-time variants are kept: the printed formula, and the factor 1/4 that matches the paper's printed times. The factor stays open.
+- **Integer dimension.** The circuits need an integer $D$. For the ML-KEM rows we use $D = \mathrm{round}(d)$, with $d$ from `results/quantum_ceiling_cl.csv`. Label: assumed.
+- **Extrapolated fits.** The list-size and iteration fits come from small dimensions. A classical row is labelled sourced only inside the fitted range read from the paper. Outside it, the row is labelled estimated (extrapolated fit). The quantum rows use the same fits.
