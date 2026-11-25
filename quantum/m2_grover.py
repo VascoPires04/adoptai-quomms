@@ -11,8 +11,8 @@ Reported per (problem, k):
   p_true     - probability of measuring a true partner of v (exact integer data)
   p_theory   - sin^2((2k+1) theta), sin theta = sqrt(M/N), ideal Grover
 
-Run:  qpython quantum/m2_grover.py      (about 10 minutes on 8 cores)
-      qpython quantum/m2_grover.py --plot-only   (redraw the figure from the CSV)
+Run:  qpython -m quantum.m2_grover   (about 10 minutes on 8 cores)
+      qpython -m quantum.m2_grover --plot-only   (redraw the figure from the CSV)
 Writes results/quantum/m2_grover.csv and results/quantum/m2_grover.png
 """
 import csv
@@ -24,9 +24,9 @@ import time
 import numpy as np
 from qiskit_aer import AerSimulator
 
-from instances import OUT, SETTINGS, pick_by_M
-from oracle import diffusion, make_layout, new_circuit, oracle, pad_list
-from plotstyle import SERIES, note, plt
+from .instances import OUT, SETTINGS, pick_by_M
+from .oracle import diffusion, make_layout, new_circuit, oracle, pad_list
+from .plotstyle import SERIES, note, plt
 
 os.makedirs(OUT, exist_ok=True)
 TARGET_M = {"A": [0, 1, 2, 3, 4], "B": [0, 1, 2, 4, 8]}

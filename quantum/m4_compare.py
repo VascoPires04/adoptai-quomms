@@ -22,7 +22,7 @@ Toffoli gates of the same ripple-carry arithmetic:
 Everything is a gate count: no error correction, no clock speed, no parallelism. A logical
 Toffoli costs far more than a classical AND, so this comparison is optimistic for the quantum side.
 
-Run:  qpython quantum/m4_compare.py
+Run:  qpython -m quantum.m4_compare
 Writes results/quantum/m4_compare.csv, results/quantum/m4_crossovers.csv and m4_compare.png
 """
 import csv
@@ -31,9 +31,9 @@ import os
 
 import numpy as np
 
-from instances import OUT
-from oracle import formula
-from plotstyle import SERIES, note, plt
+from .instances import OUT
+from .oracle import formula
+from .plotstyle import SERIES, note, plt
 
 os.makedirs(OUT, exist_ok=True)
 PANELS = [(8, 5, "toy arithmetic (setting A)"), (64, 8, "larger arithmetic")]

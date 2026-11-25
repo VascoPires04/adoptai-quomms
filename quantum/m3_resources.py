@@ -9,7 +9,7 @@ oracle.formula(); M4 uses that formula beyond the sizes built here.
 Inputs are random: v and the list have no zero coordinates, which is the worst case for
 the gate count (a zero coordinate or zero entry lets the circuit skip gates).
 
-Run:  qpython quantum/m3_resources.py
+Run:  qpython -m quantum.m3_resources
 Writes results/quantum/m3_resources.csv and results/quantum/m3_resources.png
 """
 import csv
@@ -18,10 +18,10 @@ import time
 
 import numpy as np
 
-from instances import OUT
-from oracle import (counts, diffusion, formula, inner_product_pass, make_layout, new_circuit,
+from .instances import OUT
+from .oracle import (counts, diffusion, formula, inner_product_pass, make_layout, new_circuit,
                     oracle_circuit, qrom)
-from plotstyle import SERIES, note, plt
+from .plotstyle import SERIES, note, plt
 
 os.makedirs(OUT, exist_ok=True)
 rng = np.random.default_rng(0)

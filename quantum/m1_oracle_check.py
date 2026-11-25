@@ -6,7 +6,7 @@ is |i>|0...0> (all work registers restored) with sign -1 exactly when L[i] is a 
 on the rounded data. Separately, count how often rounding to b bits changes the answer
 compared with the exact integer data (the quantisation mismatch).
 
-Run:  qpython quantum/m1_oracle_check.py
+Run:  qpython -m quantum.m1_oracle_check
 Writes results/quantum/m1_oracle_check.csv and results/quantum/m1_quantisation.csv
 """
 import csv
@@ -14,9 +14,9 @@ import os
 
 import numpy as np
 
-from instances import OUT, SETTINGS, search_problems
-from lattice_toy import partners, quantise
-from oracle import oracle_circuit, pad_list, run_reversible
+from .instances import OUT, SETTINGS, search_problems
+from .lattice_toy import partners, quantise
+from .oracle import oracle_circuit, pad_list, run_reversible
 
 os.makedirs(OUT, exist_ok=True)
 

@@ -57,10 +57,10 @@ Run each one from the repository root, inside the container (`docker run --rm -i
 
 | Script | What it does | Label | Output in `results/quantum/` |
 |---|---|---|---|
-| `qpython quantum/m1_oracle_check.py` | Simulates the oracle exactly on every basis input; checks the phase and that every work register returns to 0. Also measures how often rounding to b bits changes the partner answer. | measured | `m1_oracle_check.csv`, `m1_quantisation.csv` |
-| `qpython quantum/m2_grover.py` | Full Grover circuit on real sieve search problems with M = 0, 1, 2, …; exact Aer matrix-product-state simulation; success probability after every iteration, compared with sin²((2k+1)θ). About 10 minutes. | measured | `m2_grover.csv`, `m2_grover.png` |
-| `qpython quantum/m3_resources.py` | Builds the circuits for N up to 2^10, d up to 32, b ∈ {4, 5, 8} without simulating them; reads off qubits, Toffolis, CX, depth and Toffoli depth, split into QROM, arithmetic and diffusion. Checks the closed form `oracle.formula`. | measured | `m3_resources.csv`, `m3_resources.png` |
-| `qpython quantum/m4_compare.py` | Cost of one search with M = 1, classical vs quantum, in Toffoli/AND gates, under four memory models (naive QROM, unary-iteration QROM, select-swap QROM, QRAM at unit cost), for N up to 2^40. | estimated (built on M3) | `m4_compare.csv`, `m4_crossovers.csv`, `m4_compare.png` |
+| `qpython -m quantum.m1_oracle_check` | Simulates the oracle exactly on every basis input; checks the phase and that every work register returns to 0. Also measures how often rounding to b bits changes the partner answer. | measured | `m1_oracle_check.csv`, `m1_quantisation.csv` |
+| `qpython -m quantum.m2_grover` | Full Grover circuit on real sieve search problems with M = 0, 1, 2, …; exact Aer matrix-product-state simulation; success probability after every iteration, compared with sin²((2k+1)θ). About 10 minutes. | measured | `m2_grover.csv`, `m2_grover.png` |
+| `qpython -m quantum.m3_resources` | Builds the circuits for N up to 2^10, d up to 32, b ∈ {4, 5, 8} without simulating them; reads off qubits, Toffolis, CX, depth and Toffoli depth, split into QROM, arithmetic and diffusion. Checks the closed form `oracle.formula`. | measured | `m3_resources.csv`, `m3_resources.png` |
+| `qpython -m quantum.m4_compare` | Cost of one search with M = 1, classical vs quantum, in Toffoli/AND gates, under four memory models (naive QROM, unary-iteration QROM, select-swap QROM, QRAM at unit cost), for N up to 2^40. | estimated (built on M3) | `m4_compare.csv`, `m4_crossovers.csv`, `m4_compare.png` |
 | `sage estimator/quantum_sieve_models.sage` | Primal uSVP on ML-KEM-512/768/1024 under classical and quantum versions of the published sieving cost models. | sourced | `m5_estimator_quantum.csv` |
 
 Why the simulation can go past 30 qubits: apart from the index register, every gate permutes basis

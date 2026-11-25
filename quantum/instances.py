@@ -8,7 +8,7 @@ import os
 
 import numpy as np
 
-from lattice_toy import qary_basis, lll, gauss_sieve, partners, quantise
+from .lattice_toy import qary_basis, lll, gauss_sieve, partners, quantise
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(REPO, "results", "quantum")
