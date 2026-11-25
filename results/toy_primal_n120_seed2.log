@@ -1,0 +1,4 @@
+nohup: ignoring input
+instance: n=120 m=151 q=3329 eta=3 seed=2 dim=272
+LLL: nothing (2.9s)
+BKZ-36: nothing  (+469.2s, total 472.1s)
