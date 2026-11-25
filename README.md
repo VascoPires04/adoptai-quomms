@@ -84,8 +84,8 @@ Files written under `/work` stay on the host.
 - `Dockerfile`: the environment definition
 - `estimator/`: lattice-estimator scripts (security estimates for ML-KEM and for the protocol parameter sets)
 - `kyberlike/`: G6K attack on Kyber-like LWE instances, to compare the measured block size with the lattice-estimator
-- `quantum/`: Python dependencies of the quantum simulation (Qiskit), installed in the Docker image
-- `results/`: outputs of the estimator scripts and of the G6K runs
+- `quantum/`: toy quantum experiment: a Grover search for a reducing partner, one step of a lattice sieve (see `quantum/README.md`); its Qiskit dependencies are installed in the Docker image
+- `results/`: outputs of the estimator scripts, of the G6K runs and of the quantum toy (`results/quantum/`)
 - `toy/`: small attack implementations written to understand the attacks (not used as evidence)
 
 Overview of the results: [Classical Attack Tables](https://claude.ai/artifact/Gp1Qrn72aTsfDiuDiW3gH3).

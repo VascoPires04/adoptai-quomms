@@ -1,0 +1,9 @@
+d,b,variant,cheaper_from_N,cheaper_until_N,best_gain_bits,at_N,grid,label
+8,5,quantum_qrom_naive,2^5,2^6,0.0,2^6,N = 2^3 .. 2^40,estimated
+8,5,quantum_qrom_unary,2^5,2^16,2.1,2^11,N = 2^3 .. 2^40,estimated
+8,5,quantum_qrom_select_swap,2^5,2^40,5.4,2^40,N = 2^3 .. 2^40,estimated
+8,5,quantum_qram_free,2^5,2^40,17.7,2^40,N = 2^3 .. 2^40,estimated
+64,8,quantum_qrom_naive,2^5,2^14,1.8,2^9,N = 2^3 .. 2^40,estimated
+64,8,quantum_qrom_unary,2^5,2^25,4.3,2^15,N = 2^3 .. 2^40,estimated
+64,8,quantum_qrom_select_swap,2^5,2^40,8.3,2^39,N = 2^3 .. 2^40,estimated
+64,8,quantum_qram_free,2^5,2^40,17.8,2^40,N = 2^3 .. 2^40,estimated
