@@ -2,3 +2,4 @@ lwechallenge/
 logs/
 __pycache__/
 notes/
+.DS_Store
