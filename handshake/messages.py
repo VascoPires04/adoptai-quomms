@@ -27,6 +27,7 @@ from typing import Optional, Tuple
 from . import sizes as S
 
 LEVELS = (1, 3, 5)
+ML_NAME = {1: 512, 3: 768, 5: 1024}
 
 AFS_T1 = "AFS-KEM 2026/1581, Table 1, p.6"
 AFS_T2 = "AFS-KEM 2026/1581, Table 2, p.25"
@@ -61,10 +62,12 @@ class Message:
 
 @dataclass(frozen=True)
 class Failure:
-    log2: Optional[int]             # decryption failure, log2 of probability
+    log2: Optional[float]           # decryption failure, log2 of probability
     label: str
     source: str
     caveat: str = ""
+    kem: str = ""                   # which KEM the rate belongs to ("" = the protocol's only KEM)
+    inputs: str = ""                # rule or inputs, for estimated values
 
 
 @dataclass(frozen=True)
@@ -82,8 +85,11 @@ class Protocol:
     printed_total: int              # paper total, sourced
     printed_total_source: str
     tag_convention: str
-    failure: Failure
+    failure: Failure                # the rate to report; for two-KEM rows this is delta_handshake
     total_excludes: str = "headers, certificates, transport framing, identities (AFS fn.4)"
+    # Two-KEM rows (DAKE, DUAKE): both component rates, each with label and source.
+    # failure is then delta_handshake (estimated). Empty for single-KEM rows.
+    failures: Tuple[Failure, ...] = ()
 
     @property
     def total(self) -> int:
@@ -143,23 +149,65 @@ def _dake_item(l, name):
 # ---------------------------------------------------------------- failure
 # AFS-KEM Table 2, p.25, column delta. These are the AFS-KEM-ML failure
 # probabilities. They are NOT the FIPS 203 ML-KEM values (2^-139 etc.).
-_PMAKE_FAIL_AFS = {1: -140, 3: -167, 5: -191}
-_PMAKE_FAIL_MLKEM = {1: -71, 3: -84, 5: -88}
-# Caveat text was given by the main session (brief C1). It is not in the AFS PDF
-# and 2021/193 is not in docs/papers/. Source-checker should confirm.
-_BOOST_CAVEAT = "static keys: failure boosting risk, 2021/193"
+_PMAKE_FAIL_AFS = {1: -140.0, 3: -167.0, 5: -191.0}   # printed as integers
+_PMAKE_FAIL_MLKEM = {1: -71.0, 3: -84.0, 5: -88.0}   # printed as integers
+# Caveat text given by the main session. Checked in the PDFs:
+#  2021/193 Table 3, p.26: the highest tabulated P[F] is 2^-120 (LightSaber).
+#  AFS-KEM Remark 1.1 p.5 and Sec 7.3 pp.25 to 26: per-session re-randomization argument,
+#  informal (the Sec 7.3 text says "we suggest ... remain reasonable").
+_BOOST_CAVEAT = ("static keys: failure boosting is studied for fixed keys only at "
+                 "rates <= 2^-120 (2021/193, Table 3, p.26); risk at this rate not "
+                 "quantified; AFS argues per-session re-randomization blocks it "
+                 "(Sec 7.3, pp.25 to 26, informal)")
 
 
 def _fail_pmake(params, l):
     if params == "AFS-MLKEM":
         return Failure(_PMAKE_FAIL_AFS[l], "sourced", AFS_T2)
-    caveat = _BOOST_CAVEAT if _PMAKE_FAIL_MLKEM[l] == -84 else ""
-    return Failure(_PMAKE_FAIL_MLKEM[l], "sourced", AFS_T2, caveat)
+    return Failure(_PMAKE_FAIL_MLKEM[l], "sourced", AFS_T2, _BOOST_CAVEAT)
 
 
-_FAIL_UNKNOWN = Failure(
-    None, "unknown",
-    "not read for this protocol; estimator-runner (Kyber_failure.py) or FIPS 203 Table 2 would resolve it")
+# Failure rate of the underlying KEM, NOT a handshake failure rate.
+_FIPS_FAIL = {1: -138.8, 3: -164.8, 5: -174.8}   # exactly as printed in FIPS 203 Table 1
+_FIPS_FAIL_SRC = ("FIPS 203, Table 1, p.15 (PDF p.24): decapsulation failure rate of "
+                  "the underlying ML-KEM, as printed; not a handshake failure rate")
+_MAUL_FAIL = {1: -150.0, 3: -196.0, 5: -257.0}   # printed as integers
+_MAUL_FAIL_SRC = ("DAKE 2025/1755, Table 5, p.20: delta of the underlying Maul KEM, "
+                  "as printed (integers); not a handshake failure rate")
+# Which ML-KEM level goes with each DAKE level is NOT stated in the DAKE text.
+# It is inferred from sizes: Table 2, p.6 (ML-KEM column 800/1184/1568 pk) and
+# Table 3, p.7 (DAKE msg 1 = 32 + 826 + 768 at level 1, i.e. an ML-KEM-512 ct).
+# So level 1/3/5 uses ML-KEM-512/768/1024.
+_DELTA_RULE = ("max of the two KEM failure rates (larger probability, larger log2); "
+               "a union bound would give at most 2x, i.e. +1 bit; rule chosen, not "
+               "from the paper. ML-KEM level = DAKE level (512/768/1024), inferred "
+               "from sizes in DAKE Tables 2 and 3, not stated")
+
+
+def _fail_mlkem(l, kem=""):
+    return Failure(_FIPS_FAIL[l], "sourced", _FIPS_FAIL_SRC, kem=kem)
+
+
+def _fail_maul(l, kem=""):
+    return Failure(_MAUL_FAIL[l], "sourced", _MAUL_FAIL_SRC, kem=kem)
+
+
+def _fail_two_kem(l):
+    """Both component rates and delta_handshake = max. Returns (delta, components)."""
+    comps = (_fail_mlkem(l, f"ML-KEM-{ML_NAME[l]}"), _fail_maul(l, "Maul"))
+    d = max(c.log2 for c in comps)
+    delta = Failure(d, "estimated", "max of the two sourced rates above",
+                    kem="handshake", inputs=_DELTA_RULE)
+    return delta, comps
+
+
+# cpk has the structure of an ML-KEM-style pk. The structure is stated in the
+# paper. The byte size (= |pk|) is inferred from the Table 1 totals, not printed.
+_CPK_SRC = ("cpk = (seed_pk, t_s + t_e mod q): AFS-KEM 2026/1581, Sec 7.2, p.24; "
+            "valid ML-KEM-style key pair: Sec 1.2, p.8; fn.19, p.25: 'the combined "
+            "public key cpk follows the same structure as a valid ML-KEM public key'. "
+            "Structure is stated; byte size = |pk| (Table 2, p.25) is inferred from "
+            "the Table 1 totals, p.6")
 
 
 # ----------------------------------------------------------- AFS protocols
@@ -174,8 +222,7 @@ def pmake(l: int, params: str) -> Protocol:
     else:
         pk, ct = S.MLKEM_PK[l], S.MLKEM_CT[l]
         total = S.AFS_T1_PMAKE_MLKEM[l]
-    pk_src = AFS_T2 + " (cpk has the pk size, see sizes.py comment)"
-    cpk = lambda n: Field(n, pk, "sourced", pk_src)
+    cpk = lambda n: Field(n, pk, "estimated", _CPK_SRC)
     ctf = lambda n: Field(n, ct, "sourced", AFS_T2)
     fig = "AFS-KEM 2026/1581, Fig. 2, p.6"
     msgs = (
@@ -207,7 +254,7 @@ def puake(l: int, params: str) -> Protocol:
         total = AFS_T1_PUAKE_MLKEM[l]
     fig = "AFS-KEM 2026/1581, Fig. 4, p.8"
     msgs = (
-        Message(1, "initiator", (Field("cpkA", pk, "sourced", AFS_T2),),
+        Message(1, "initiator", (Field("cpkA", pk, "estimated", _CPK_SRC),),
                 "estimated", fig),
         Message(2, "responder", (Field("ctA", ct, "sourced", AFS_T2),),
                 "estimated", fig),
@@ -247,7 +294,7 @@ def mlkem_uake(l: int) -> Protocol:
     )
     return Protocol("MLKEM-UAKE", "post-id", "unilateral", l, "ML-KEM", msgs, 3,
                     "AFS-KEM Table 1 fn.1, p.6 and Fig. 3, p.7", True, (),
-                    AFS_T1_MLKEM_UAKE[l], AFS_T1, "AFS: 32 B MAC tag", _FAIL_UNKNOWN)
+                    AFS_T1_MLKEM_UAKE[l], AFS_T1, "AFS: 32 B MAC tag", _fail_mlkem(l))
 
 
 def mlkem_ake(l: int) -> Protocol:
@@ -256,7 +303,7 @@ def mlkem_ake(l: int) -> Protocol:
     agg = ((3, _mlkem_pk(l)), (3, _mlkem_ct(l)), (2, _afs_tag()))
     return Protocol("MLKEM-AKE", "post-id", "mutual", l, "ML-KEM", (), 4,
                     "AFS-KEM Table 1 fn.1, p.6 (four rounds)", False, agg,
-                    S.AFS_T1_MLKEM_AKE[l], AFS_T1, "AFS: 32 B MAC tag", _FAIL_UNKNOWN)
+                    S.AFS_T1_MLKEM_AKE[l], AFS_T1, "AFS: 32 B MAC tag", _fail_mlkem(l))
 
 
 def duake_postid(l: int) -> Protocol:
@@ -265,7 +312,9 @@ def duake_postid(l: int) -> Protocol:
     agg = ((2, _maul_pk(l)), (1, _maul_ct(l)), (1, _afs_tag()))
     return Protocol("DUAKE", "post-id", "unilateral", l, "Maul", (), 3,
                     "AFS-KEM Table 1 fn.1-2, p.6 (three rounds)", False, agg,
-                    AFS_T1_DUAKE[l], AFS_T1, "AFS: 32 B MAC tag", _FAIL_UNKNOWN)
+                    AFS_T1_DUAKE[l], AFS_T1, "AFS: 32 B MAC tag",
+                    # DUAKE runs no ML-KEM (AFS Table 1 fn.2, p.6): Maul rate only.
+                    _fail_maul(l, "Maul"))
 
 
 def dake_postid(l: int) -> Protocol:
@@ -275,7 +324,8 @@ def dake_postid(l: int) -> Protocol:
            (1, _mlkem_ct(l)), (2, _afs_tag()))
     return Protocol("DAKE", "post-id", "mutual", l, "Maul+ML-KEM", (), 4,
                     "AFS-KEM Table 1 fn.1-2, p.6 (four rounds)", False, agg,
-                    S.AFS_T1_DAKE[l], AFS_T1, "AFS: 32 B MAC tag", _FAIL_UNKNOWN)
+                    S.AFS_T1_DAKE[l], AFS_T1, "AFS: 32 B MAC tag",
+                    _fail_two_kem(l)[0], failures=_fail_two_kem(l)[1])
 
 
 # ---------------------------------------- DAKE Table 3 (pre-distributed keys)
@@ -300,8 +350,9 @@ def dake_predist(l: int) -> Protocol:
                     S.DAKE_TABLE3_TOTAL_WITH_MSG3[l],
                     DAKE_T3 + " (sum is estimated, not printed)",
                     "DAKE: one 32/48/64 B item per message",
-                    _FAIL_UNKNOWN,
-                    "headers, certificates, transport framing (id_A is counted)")
+                    _fail_two_kem(l)[0],
+                    "headers, certificates, transport framing (id_A is counted)",
+                    failures=_fail_two_kem(l)[1])
 
 
 def duake_predist(l: int) -> Protocol:
@@ -322,7 +373,9 @@ def duake_predist(l: int) -> Protocol:
     return Protocol("DUAKE", "predistributed", "unilateral", l, "Maul", msgs, 3,
                     "DAKE Table 3, p.7 (msg 3 optional)", True, (),
                     tot, DAKE_T3 + " (sum is estimated, not printed)",
-                    "DAKE: one 32/48/64 B item per message", _FAIL_UNKNOWN,
+                    "DAKE: one 32/48/64 B item per message",
+                    # DUAKE runs no ML-KEM (DAKE Fig. 2, p.4): Maul rate only.
+                    _fail_maul(l, "Maul"),
                     "headers, certificates, transport framing (id_A is counted)")
 
 

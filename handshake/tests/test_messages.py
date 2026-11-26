@@ -90,15 +90,94 @@ def test_key_confirmation():
 
 # ---- failure rates (AFS Table 2, p.25)
 def test_failure_rates():
-    assert [M.pmake(l, "AFS-MLKEM").failure.log2 for l in L] == [-140, -167, -191]
-    assert [M.pmake(l, "ML-KEM").failure.log2 for l in L] == [-71, -84, -88]
-    assert [M.puake(l, "ML-KEM").failure.log2 for l in L] == [-71, -84, -88]
+    assert [M.pmake(l, "AFS-MLKEM").failure.log2 for l in L] == [-140.0, -167.0, -191.0]
+    assert [M.pmake(l, "ML-KEM").failure.log2 for l in L] == [-71.0, -84.0, -88.0]
+    assert [M.puake(l, "ML-KEM").failure.log2 for l in L] == [-71.0, -84.0, -88.0]
+    for p in M.all_protocols():
+        assert isinstance(p.failure.log2, float), _id(p)
 
 
-def test_boosting_caveat_on_2_84_row():
-    assert M.pmake(3, "ML-KEM").failure.caveat == "static keys: failure boosting risk, 2021/193"
-    assert M.pmake(1, "ML-KEM").failure.caveat == ""
-    assert M.pmake(3, "AFS-MLKEM").failure.caveat == ""
+CAVEAT = ("static keys: failure boosting is studied for fixed keys only at rates <= 2^-120 "
+          "(2021/193, Table 3, p.26); risk at this rate not quantified; AFS argues "
+          "per-session re-randomization blocks it (Sec 7.3, pp.25 to 26, informal)")
+
+
+def test_boosting_caveat_on_all_mlkem_param_rows():
+    for l in L:
+        assert M.pmake(l, "ML-KEM").failure.caveat == CAVEAT
+        assert M.puake(l, "ML-KEM").failure.caveat == CAVEAT
+        assert M.pmake(l, "AFS-MLKEM").failure.caveat == ""
+        assert M.puake(l, "AFS-MLKEM").failure.caveat == ""
+
+
+TWO_KEM = ("DAKE",)   # DUAKE runs no ML-KEM (AFS Table 1 fn.2, p.6)
+FIPS_RATES = (-138.8, -164.8, -174.8)
+MAUL_RATES = (-150.0, -196.0, -257.0)
+
+
+def test_no_unknown_failure_rates():
+    for p in M.all_protocols():
+        assert p.failure.log2 is not None, _id(p)
+        if p.name in TWO_KEM:
+            assert p.failure.label == "estimated", _id(p)
+        else:
+            assert p.failure.label == "sourced", _id(p)
+            assert "not a handshake failure rate" in p.failure.source or p.params == "AFS-MLKEM" \
+                or p.name in ("pMAKE", "pUAKE")
+
+
+def test_underlying_kem_failure_rates():
+    for i, l in enumerate(L):
+        for p in (M.mlkem_ake(l), M.mlkem_uake(l)):
+            assert p.failure.log2 == FIPS_RATES[i]
+            assert "FIPS 203, Table 1, p.15" in p.failure.source
+            assert p.failures == ()
+
+
+def test_two_kem_rows_carry_both_rates_and_delta():
+    for i, l in enumerate(L):
+        for p in (M.dake_postid(l), M.dake_predist(l)):
+            ml, maul = p.failures
+            assert (ml.kem, maul.kem) == (f"ML-KEM-{(512, 768, 1024)[i]}", "Maul")
+            assert ml.log2 == FIPS_RATES[i] and ml.label == "sourced"
+            assert "FIPS 203, Table 1, p.15" in ml.source
+            assert maul.log2 == MAUL_RATES[i] and maul.label == "sourced"
+            assert "Table 5, p.20" in maul.source
+            # delta_handshake = max, labelled estimated, rule in inputs
+            assert p.failure.log2 == max(ml.log2, maul.log2) == ml.log2
+            assert p.failure.label == "estimated"
+            assert "max of the two KEM failure rates" in p.failure.inputs
+            assert "+1 bit" in p.failure.inputs and "not from the paper" in p.failure.inputs
+
+
+def test_duake_maul_rate_only():
+    # DUAKE runs no ML-KEM (AFS Table 1 fn.2, p.6; DAKE Fig. 2, p.4).
+    # So: Maul rate only (DAKE Table 5, p.20), sourced, no delta_handshake.
+    for i, l in enumerate(L):
+        for p in (M.duake_postid(l), M.duake_predist(l)):
+            assert all("ML-KEM" not in f.name for m in p.messages for f in m.fields)
+            assert all("ML-KEM" not in f.name for _, f in p.aggregate)
+            assert p.failures == ()
+            assert p.failure.log2 == MAUL_RATES[i]
+            assert p.failure.label == "sourced" and p.failure.kem == "Maul"
+            assert "Table 5, p.20" in p.failure.source
+            assert p.failure.inputs == ""
+
+
+def test_no_claim_that_maul_is_worse():
+    for p in M.all_protocols():
+        for f in (p.failure,) + p.failures:
+            assert "worse" not in (f.source + f.inputs + f.caveat).lower()
+
+
+def test_cpk_label_honest():
+    for p in (M.pmake(1, "ML-KEM"), M.puake(3, "AFS-MLKEM")):
+        cpks = [f for m in p.messages for f in m.fields if f.name.startswith("cpk")]
+        assert cpks
+        for f in cpks:
+            assert f.label == "estimated"
+            assert "p.24" in f.source and "p.25" in f.source and "p.8" in f.source
+            assert "inferred" in f.source
 
 
 # ---- hygiene: label and source on every field
