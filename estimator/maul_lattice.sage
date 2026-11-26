@@ -1,30 +1,45 @@
-"""Mapped Maul MLWE instance in lattice-estimator, several cost models.
+"""Mapped Maul MLWE instance in lattice-estimator, several cost models, full attack set.
 
 What it does
   Builds the MLWE instance that DAKE (eprint 2025/1755, Sec. 5.4, Heuristics 1-3, p. 20)
   uses as the security baseline for Maul: dimension n*k, modulus q, secret and error with
   standard deviation sigma = sigma_1 / sqrt(2) (= 1 for B4). Parameters: Table 5, p. 20.
-  Runs two attacks per cost model:
-    primal : LWE.primal_usvp (uSVP, what G6K experiments validate).
-    dual   : LWE.dual, the plain dual (distinguishing, no guessing: zeta = 0, h1 = 0).
-  Why plain dual and not dual_hybrid: the Core-SVP dual in security-estimates / Maul.py
-  (MLWE_security.py LWE_dual_cost) is a plain dual: BKZ-beta short vector, sieve to get many
-  vectors, no guessed coordinates, no FFT. LWE.dual is the same structure, so it is the
-  comparable variant. dual_hybrid (Espitau-Joux-Kharchenko) adds guessing and is a different,
-  usually cheaper attack; it is not run here (open question for the report).
+
+  ATTACK SET. Same as the ML-KEM rows of results/estimates.csv, which estimator/table_all.sage
+  makes with LWE.estimate(params, red_cost_model=model) (lattice-estimator 7d59f86):
+    arora-gb, bkw, usvp, bdd, bdd_hybrid, bdd_mitm_hybrid, dual, dual_hybrid.
+  We call the same function, so the set is the same. If an attack is missing from the result
+  (failed or skipped by the estimator) the row has an error text. Nothing is dropped silently.
+  arora-gb returns infinity (no finite cost) on this instance; it stays in the CSV as "inf".
+  Note: table_all.sage also runs the "Kyber" cost model; there dual_hybrid is absent (known
+  issue 23). Here we run the cost models in MODELS below.
+
+  DEFAULT RULE (same for every scheme in this repo): for each cost model the default row is
+  the minimum log2 rop over ALL attacks of the set, attack = "default_min", and column
+  attack_min says which attack gave it. Column usvp_best_bits repeats the uSVP (primal) cost
+  on the default row, because G6K experiments validate the primal. Never report only the
+  primal; never hide the dual.
+
   Cost models: ADPS16 classical (Core-SVP, 0.292 beta) is the default; MATZOV, BDGL16, GJ21
   are a sensitivity band. ADPS16 quantum (0.265) and paranoid (0.2075) compare with
   security-estimates.
-  DEFAULT RULE (same for every scheme in this repo): for each cost model the default row is
-  min(primal, dual) by log2 rop, attack = "default_min", and column attack_min says which
-  attack gave it. Never report only the primal; never hide the dual.
-  Noise: discrete Gaussian with sigma = 1 only. A centered binomial row (eta = 2, variance 1)
-  was dropped on purpose: lattice-estimator reads only Xs.stddev / Xe.stddev on both the
-  primal and the dual path, so the two rows are identical by construction (see the comments
-  at NOISE below and tests/test_maul.py::test_noise_shape_irrelevant, which checks it).
+
+  NOISE SHAPE (label: assumed). DAKE gives only the variance for the reduced MLWE instance.
+  Heuristic 1 (Sec. 5.4, p. 20): "we assume similar hardness for non-Gaussian distributions of
+  equal variance"; Heuristics 2-3 give sigma = sigma_1 / sqrt(2). No shape is given for the
+  reduced instance (Appendix H.3, p. 67, uses discrete Gaussians of variance eta/2 for Maul-C,
+  a different parameter set). We take DiscreteGaussian(sigma = 1) as the default (the object
+  that Hint-MLWE and Heuristic 1 speak about) and also run CenteredBinomial(2) (variance 1,
+  the shape Maul uses before the mapping, scaled). Column noise_role: "assumed_default" or
+  "assumed_alt". Primal and plain dual read only stddev, so only the hybrids, bkw and the
+  MITM variants can differ (lwe_guess.py:178 reads the distribution range). The measured
+  difference is reported in the phase report, not hidden: both rows are in the CSV.
+
   Compression noise is not modelled (Hint-MLWE baseline).
 
 Label: estimated. Tool: lattice-estimator, commit 7d59f86 (read at run time, checked).
+Core-SVP block: see maul_params.core_svp_rows(); it is a separate tool and never shares a
+column value with these rows (columns tool, tool_commit, cost_model differ).
 Limit: this is the Heuristic 2-3 lower bound on Hint-MLWE security. The reduction is not
 tight below the smoothing parameter (Sec. 5.5, p. 20). Not an assessment of Maul.
 
@@ -53,6 +68,10 @@ def est_commit():
     return c
 
 # (label, cost model object, mode text, role)
+# The Kyber cost model (RC.Kyber) is deliberately NOT in this list. Known issue 23: in
+# table_all.sage / results/estimates.csv it has no dual_hybrid, so the min over all attacks
+# would not be comparable across models. The same text goes into the CSV column "notes"
+# (MP.KYBER_COST_MODEL_NOTE) on every row.
 MODELS = [
     ("ADPS16", RC.ADPS16, "classical Core-SVP 0.292*beta", "default"),
     ("MATZOV", RC.MATZOV, "classical, MATZOV 2022", "band"),
@@ -62,56 +81,59 @@ MODELS = [
     ("ADPS16-paranoid", ADPS16(mode="paranoid"), "paranoid 0.2075*beta, lower bound not an attack", "compare"),
 ]
 
-# NOISE: only the standard deviation reaches the algorithms (lattice-estimator 7d59f86).
-#   primal_usvp: lwe_primal.py:37-40 (_xi_factor compares Xs < Xe; nd.py:113 compares stddev),
-#     lwe_primal.py:98-99 (tau = Xe.stddev), :117-121 and :155-158 (Xe.stddev**2 in the uSVP
-#     condition). No other attribute of Xs or Xe is read.
-#   dual (zeta = 0): lwe_dual.py:70-71 (resize only copies the object and sets n),
-#     :84 (c = Xs.stddev * q / Xe.stddev), :96-97 (new noise is a DiscreteGaussian built from
-#     stddev). The distinguisher then sees that DiscreteGaussian, not the input shape.
-#   So CenteredBinomial(2) and DiscreteGaussian(1) (both stddev 1) give the same numbers.
-#   Shape would matter only for exhaustive/MITM guessing (lwe_guess.py:178, X_range), which
-#   needs zeta > 0 (dual_hybrid, primal_hybrid). We use neither.
+ATTACKS = ["arora-gb", "bkw", "usvp", "bdd", "bdd_hybrid", "bdd_mitm_hybrid", "dual", "dual_hybrid"]
+NOISES = [("DiscreteGaussian", "assumed_default", lambda sig: ND.DiscreteGaussian(sig)),
+          ("CenteredBinomial(2)", "assumed_alt", lambda sig: ND.CenteredBinomial(2))]
 
-def solve(attack, params, model):
-    r = LWE.primal_usvp(params, red_cost_model=model) if attack == "primal_usvp" \
-        else LWE.dual(params, red_cost_model=model)
-    return (int(r["beta"]), int(r["d"]), int(r["m"]) if "m" in r else int(r["d"]) - params.n - 1,
-            float(log(r["rop"], 2)))
+def fmt(res, name):
+    """(beta, d, bits, error) for one attack from LWE.estimate output."""
+    r = res.get(name)
+    if r is None:
+        return ("", "", "", "missing from LWE.estimate output (failed or skipped)")
+    bits = float(log(r["rop"], 2)) if r["rop"] != oo else float("inf")
+    beta = int(r["beta"]) if "beta" in r else ""
+    d = int(r["d"]) if "d" in r else ""
+    return (beta, d, bits, "")
 
 def run(commit):
     rows = []
     for name, p in MP.MAUL.items():
         n, q, m = MP.mlwe_shape(name)
         sig = float(MP.sigma_mlwe(p["eta"]))
-        nd = ND.DiscreteGaussian(sig)
-        noise = "DiscreteGaussian(sigma=%.4f)" % sig
-        params = LWE.Parameters(n=n, q=q, Xs=nd, Xe=nd, m=m, tag=name)
-        for mname, model, mode, role in MODELS:
-            res = {}
-            for attack in ("primal_usvp", "dual"):
+        for nshape, nrole, mk in NOISES:
+            nd = mk(sig)
+            noise = "DiscreteGaussian(sigma=%.4f)" % sig if nshape == "DiscreteGaussian" else "CenteredBinomial(eta=2), variance 1"
+            params = LWE.Parameters(n=n, q=q, Xs=nd, Xe=nd, m=m, tag=name)
+            for mname, model, mode, role in MODELS:
                 try:
-                    res[attack] = solve(attack, params, model) + ("",)
+                    est = LWE.estimate(params, red_cost_model=model, quiet=True)
+                    msg = ""
                 except Exception as ex:
-                    res[attack] = ("", "", "", "", str(ex)[:80])
-            ok = {a: v for a, v in res.items() if v[3] != ""}
-            best = min(ok, key=lambda a: ok[a][3]) if ok else ""
-            for attack in ("primal_usvp", "dual", "default_min"):
-                src = best if attack == "default_min" else attack
-                if src == "":
-                    beta = d = mu = bits = ""; err = "no attack succeeded"
-                else:
-                    beta, d, mu, bits, err = res[src]
-                rows.append(dict(
-                    scheme=name, level=p["level"], attack=attack,
-                    attack_min=(best if attack == "default_min" else ""),
-                    cost_model=mname, cost_model_mode=mode, role=role, noise=noise,
-                    sigma=round(sig, 4), n=n, k=p["k"], q=q, m_max=m, beta=beta,
-                    dim_d=d, samples_used=mu,
-                    log2_rop=(round(bits, 1) if bits != "" else ""),
-                    label="estimated", tool="lattice-estimator", tool_commit=commit,
-                    instance="Maul Hint-MLWE as MLWE, sigma=sigma_1/sqrt(2) (2025/1755 Sec 5.4)",
-                    error=err))
+                    est, msg = {}, "LWE.estimate failed: " + str(ex)[:80]
+                res = {a: fmt(est, a) for a in ATTACKS}
+                if msg:
+                    res = {a: ("", "", "", msg) for a in ATTACKS}
+                ok = {a: v for a, v in res.items() if v[2] != "" and v[2] != float("inf")}
+                best = min(ok, key=lambda a: ok[a][2]) if ok else ""
+                usvp_bits = res["usvp"][2]
+                for attack in ATTACKS + ["default_min"]:
+                    src = best if attack == "default_min" else attack
+                    if src == "":
+                        beta = d = bits = ""; err = "no attack succeeded"
+                    else:
+                        beta, d, bits, err = res[src]
+                    rows.append(dict(
+                        tool="lattice-estimator", tool_commit=commit,
+                        scheme=name, level=p["level"], attack=attack,
+                        attack_min=(best if attack == "default_min" else ""),
+                        cost_model=mname, cost_model_mode=mode, role=role,
+                        noise=noise, noise_role=nrole, noise_label="assumed",
+                        sigma=round(sig, 4), n=n, k=p["k"], q=q, m_max=m, beta=beta, dim_d=d,
+                        log2_rop=("inf" if bits == float("inf") else round(bits, 1) if bits != "" else ""),
+                        usvp_bits=(round(usvp_bits, 1) if usvp_bits not in ("", float("inf")) else ""),
+                        label="estimated",
+                        instance="Maul Hint-MLWE as MLWE, sigma=sigma_1/sqrt(2) (2025/1755 Sec 5.4)",
+                        error=err, notes=MP.KYBER_COST_MODEL_NOTE))
     return rows
 
 # sage runs scripts with __name__ != "__main__", so no guard here.

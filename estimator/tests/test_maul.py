@@ -1,8 +1,9 @@
 """Tests for estimator/maul_params.py and estimator/maul_lattice.sage.
 
 Run in the container from the repo root:
-  scripts/in-docker.sh python -m pytest -q estimator/tests     # fast tests + Maul512 (about 90 s)
-Slow tests (Maul768, Maul1024 through Maul.py, minutes each) run only if MAUL_SLOW=1.
+  scripts/in-docker.sh python -m pytest -q estimator/tests     # fast tests only (seconds)
+Slow tests run only if MAUL_SLOW=1: Maul.py Maul512/768/1024, the full maul_lattice.sage
+fixture (about 19.5 min) and every test using it.
 in-docker.sh does not pass env vars, so run them with: scripts/in-docker.sh env MAUL_SLOW=1 python -m pytest -q estimator/tests
 Published numbers reproduced: DAKE Table 5 (eprint 2025/1755, p. 20): bikz 337 / 557 / 766.
 """
@@ -18,6 +19,7 @@ import maul_params as MP  # noqa: E402
 
 DAKE_T5 = os.path.join(ROOT, "external", "dake_estimator", "size_security_scripts", "Table_5")
 SLOW = os.environ.get("MAUL_SLOW") == "1"
+SLOWMARK = pytest.mark.skipif(not SLOW, reason="slow (full maul_lattice.sage, about 19.5 min); set MAUL_SLOW=1")
 
 
 def test_sigma_mapping_is_one_for_b4():
@@ -58,6 +60,7 @@ def _maul_py(name, k, q, rqc, rq2):
     return eval(line[len("RESULT"):])  # summarize returns the Dual row: (bikz, classical, quantum, paranoid)
 
 
+@pytest.mark.skipif(not SLOW, reason="slow (about 80 s); set MAUL_SLOW=1")
 def test_maul512_reproduces_table5_bikz_337():
     # Table 5: bikz 337. Maul.py prints the dual last; summarize returns (bikz, c, q, p) of the dual.
     bikz, c, q, p = _maul_py("Maul512", 2, 7681, 2 ** 10, 2 ** 4)
@@ -74,6 +77,7 @@ def test_maul_slow_levels(name, k, q, rqc, rq2, bikz):
     assert _maul_py(name, k, q, rqc, rq2)[0] == bikz
 
 
+@pytest.mark.skipif(not SLOW, reason="slow; set MAUL_SLOW=1")
 def test_lattice_estimator_maul512_close_to_core_svp():
     # Mapped instance (sigma = 1, n = 512, q = 7681) in lattice-estimator 7d59f86, ADPS16 classical.
     # Expected beta near Table 5's 337 (observed 339: different uSVP model and sample choice).
@@ -117,43 +121,140 @@ def maul_rows():
     return list(csv.DictReader(io.StringIO(out)))
 
 
+def _fast_usvp_dual():
+    code = (
+        "import sys; sys.path.insert(0, 'external/lattice-estimator')\n"
+        "from estimator import *\n"
+        "nd = ND.DiscreteGaussian(1.0)\n"
+        "P = LWE.Parameters(n=512, q=7681, Xs=nd, Xe=nd, m=768)\n"
+        "u = LWE.primal_usvp(P, red_cost_model=RC.ADPS16); d = LWE.dual(P, red_cost_model=RC.ADPS16)\n"
+        "print('U', u['beta'], float(log(u['rop'], 2)))\n"
+        "print('D', d['beta'], float(log(d['rop'], 2)))\n"
+    )
+    out = _sage(code, "fast")
+    got = {}
+    for l in out.splitlines():
+        if l[:2] in ("U ", "D "):
+            _, b, bits = l.split()
+            got[l[0]] = (int(b), float(bits))
+    return got
+
+
+def test_fast_maul512_usvp_dual_adps16():
+    # Maul512 mapped instance, ADPS16 classical, lattice-estimator 7d59f86 only (seconds).
+    # Known values: usvp beta 339, 99.0 bits; dual beta 354, 103.4 bits.
+    # Tolerance: beta +-2 (deterministic, covers minor Sage version drift); bits +-0.6
+    # (bits = 0.292 beta plus a small log term, so beta +-2 moves bits by about 0.6 at most).
+    # The +-2 on beta is a regression tolerance, not a sourced bound.
+    got = _fast_usvp_dual()
+    assert abs(got["U"][0] - 339) <= 2 and abs(got["U"][1] - 99.0) <= 0.6
+    assert abs(got["D"][0] - 354) <= 2 and abs(got["D"][1] - 103.4) <= 0.6
+
+
 T5 = {"Maul512": 337, "Maul768": 557, "Maul1024": 766}
 
 
-def test_default_is_min_of_primal_and_dual(maul_rows):
-    # Rule for every scheme: default_min = argmin over {primal_usvp, dual} of log2_rop, per cost model.
+ATTACKS = ["arora-gb", "bkw", "usvp", "bdd", "bdd_hybrid", "bdd_mitm_hybrid", "dual", "dual_hybrid"]
+DEFAULT_NOISE = "assumed_default"
+
+
+def _by_key(rows, noise_role=DEFAULT_NOISE):
     by = {}
+    for r in rows:
+        if r["noise_role"] == noise_role:
+            by.setdefault((r["scheme"], r["cost_model"]), {})[r["attack"]] = r
+    return by
+
+
+def _val(r):
+    return float(r["log2_rop"]) if r["log2_rop"] not in ("", "inf") else float("inf")
+
+
+@SLOWMARK
+def test_attack_set_matches_estimates_csv(maul_rows):
+    # Same attack set as the ML-KEM rows of results/estimates.csv (made by table_all.sage).
+    seen = {r["attack"] for r in maul_rows} - {"default_min"}
+    assert seen == set(ATTACKS)
+    ref = {r["attack"] for r in csv.DictReader(open(os.path.join(ROOT, "results", "estimates.csv")))
+           if r["model"] == "ADPS16"}
+    assert ref == set(ATTACKS)
+
+
+@SLOWMARK
+def test_default_is_min_over_all_attacks(maul_rows):
+    # Rule for every scheme: default_min = argmin over the whole set of log2_rop, per cost model and noise.
+    for role in ("assumed_default", "assumed_alt"):
+        by = _by_key(maul_rows, role)
+        assert len(by) == 3 * 6
+        for key, d in by.items():
+            best = min(ATTACKS, key=lambda a: _val(d[a]))
+            df = d["default_min"]
+            assert _val(df) == _val(d[best]), key
+            assert _val(d[df["attack_min"]]) == _val(df), key
+            assert df["beta"] == d[df["attack_min"]]["beta"], key
+            assert df["usvp_bits"] == d["usvp"]["log2_rop"] != "", key
+
+
+@SLOWMARK
+def test_dual_hybrid_present_and_no_silent_drop(maul_rows):
+    # dual_hybrid must run for every scheme, model, noise; any failure shows up as an error text.
     for r in maul_rows:
-        by.setdefault((r["scheme"], r["cost_model"]), {})[r["attack"]] = r
-    assert len(by) == 3 * 6
-    for key, d in by.items():
-        p, du, df = d["primal_usvp"], d["dual"], d["default_min"]
-        best = "primal_usvp" if float(p["log2_rop"]) <= float(du["log2_rop"]) else "dual"
-        assert df["attack_min"] == best, key
-        assert df["log2_rop"] == d[best]["log2_rop"] and df["beta"] == d[best]["beta"], key
+        if r["attack"] == "dual_hybrid":
+            assert r["log2_rop"] != "" or r["error"], (r["scheme"], r["cost_model"])
+    adps = _by_key(maul_rows)
+    for name in T5:
+        d = adps[(name, "ADPS16")]
+        assert _val(d["dual_hybrid"]) <= _val(d["dual"]), name  # hybrid never worse than plain dual
 
 
+@SLOWMARK
 def test_primal_beta_near_table5(maul_rows):
     # Table 5 bikz is the Core-SVP dual block size; the primal differs by 2 to 3 in Maul.py itself
     # (339 / 561 / 773) and by up to 5 here (339 / 560 / 771). Tolerance 6 covers both.
     for r in maul_rows:
-        if r["attack"] == "primal_usvp" and r["cost_model"] == "ADPS16":
+        if r["attack"] == "usvp" and r["cost_model"] == "ADPS16":
             assert abs(int(r["beta"]) - T5[r["scheme"]]) <= 6, r["scheme"]
 
 
+@SLOWMARK
 def test_dual_beta_vs_table5_regression_bound(maul_rows):
     # lattice-estimator LWE.dual minimises total rop with sieve repetitions and its own sample
     # choice, so its beta is NOT the Core-SVP dual beta. Observed gap to Table 5: +17 / +23 / +30
     # (354 / 580 / 796). Bound: never below Table 5 and at most 35 above. This is a regression
-    # bound, not agreement; the gap itself is a result to report.
+    # bound, not agreement; the gap itself is a result to report (known issue 25).
     for r in maul_rows:
-        if r["attack"] == "dual" and r["cost_model"] == "ADPS16":
+        if r["attack"] == "dual" and r["cost_model"] == "ADPS16" and r["noise_role"] == DEFAULT_NOISE:
             gap = int(r["beta"]) - T5[r["scheme"]]
             assert 0 <= gap <= 35, (r["scheme"], gap)
 
 
-def test_noise_shape_irrelevant():
-    # Primal and dual read only stddev (see NOISE comment in maul_lattice.sage), so a
+@SLOWMARK
+def test_columns_and_tool_separation(maul_rows):
+    # Schema: both blocks use CSV_COLUMNS; tools never share a cost_model value.
+    assert list(maul_rows[0]) == MP.CSV_COLUMNS
+    core = MP.core_svp_rows()
+    assert list(core[0]) == MP.CSV_COLUMNS
+    assert {r["tool"] for r in core} == {"dake_estimator Maul.py"}
+    assert {r["tool"] for r in maul_rows} == {"lattice-estimator"}
+    assert not {r["cost_model"] for r in core} & {r["cost_model"] for r in maul_rows}
+
+
+def test_core_svp_constants_match_table5():
+    # Table 5 bikz = Core-SVP dual beta (sourced, p. 20); Maul512 classical 98 bits (floor of 0.2925 * 337).
+    core = MP.core_svp_rows()
+    dual = {r["scheme"]: int(r["beta"]) for r in core
+            if r["attack"] == "dual" and r["cost_model"] == "Core-SVP classical"}
+    assert dual == {k: v["bikz"] for k, v in MP.MAUL.items()}
+    primal = {r["scheme"]: int(r["beta"]) for r in core
+              if r["attack"] == "primal" and r["cost_model"] == "Core-SVP classical"}
+    assert primal == {"Maul512": 339, "Maul768": 561, "Maul1024": 773}
+    r = [r for r in core if r["scheme"] == "Maul512" and r["attack"] == "dual"
+         and r["cost_model"] == "Core-SVP classical"][0]
+    assert (r["log2_rop"],) == (98,)
+
+
+def test_noise_shape_irrelevant_for_primal_and_dual():
+    # Primal and plain dual read only stddev (lwe_primal.py:98, lwe_dual.py:84), so a
     # centered binomial eta = 2 (variance 1) equals DiscreteGaussian(1). Checked on Maul512, 2 models.
     code = (
         "import sys; sys.path.insert(0, 'external/lattice-estimator')\n"
@@ -167,3 +268,18 @@ def test_noise_shape_irrelevant():
     lines = [l for l in _sage(code, "shape").splitlines() if l.startswith("S ")]
     assert len(lines) == 4
     assert lines[:2] == lines[2:]
+
+
+def test_core_svp_block_schema_fast():
+    # Fast schema check (no sage): Core-SVP rows use CSV_COLUMNS, including the notes column.
+    core = MP.core_svp_rows()
+    assert list(core[0]) == MP.CSV_COLUMNS and "notes" in MP.CSV_COLUMNS
+    assert {r["tool"] for r in core} == {"dake_estimator Maul.py"}
+
+
+def test_kyber_model_excluded_and_noted():
+    # Known issue 23: no Kyber cost model in the Maul block; the note travels in the notes column.
+    src = open(os.path.join(ROOT, "estimator", "maul_lattice.sage")).read()
+    assert "RC.Kyber" not in src.replace("# The Kyber cost model (RC.Kyber)", "")
+    assert "known issue 23" in MP.KYBER_COST_MODEL_NOTE.lower() or "issue 23" in MP.KYBER_COST_MODEL_NOTE
+    assert "notes=MP.KYBER_COST_MODEL_NOTE" in src
