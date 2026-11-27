@@ -163,7 +163,8 @@ def test_noise_shape_result_on_real_raw_file():
 
 
 KW = dict(sage_run_commit="e2f4b5e", run_start="2026-11-27T12:01:31Z", run_end="2026-11-27T12:19:18Z",
-          exit_code=0, threads=1, core_svp_test_commit="abc1234", core_svp_test_date="2026-11-28")
+          exit_code=0, threads=1, core_svp_test_commit="abc1234", core_svp_test_date="2026-11-28",
+          check_numbers=False)  # synthetic rows: the quoted-number check is tested separately
 
 
 def _meta_inputs(tmp_path):
@@ -195,8 +196,53 @@ def test_meta_helper(tmp_path):
         assert s in d, s
     assert d.count("Kyber cost model excluded:") == 1
     assert "7d59f86 " not in d  # commit comes from prov.json, not a literal
+    # Round 3 finding 1: both slow tests named, betas and bits confirmed.
+    assert got["core_svp_test"] == list(MT.CORE_SVP_TESTS) and len(got["core_svp_test"]) == 2
+    assert "test_maul_py_core_svp_bits_match_core_svp_rows" in d and "Betas and bits confirmed" in d
+    # Round 3 finding 2: full commands, no placeholders, slow-test command included.
+    for s in ("<args>", "<commit>", "<YYYY", " x > prov.json"):
+        assert s not in d, s
+    for s in ("--sage-run-commit e2f4b5e", "--run-start 2026-11-27T12:01:31Z", "--threads 1",
+              "--core-svp-test-commit abc1234", "--core-svp-test-date 2026-11-28", "MAUL_SLOW=1",
+              f'provenance.sh estimated "{MT.PROV_DESC}"'):
+        assert s in d, s
+    # Round 3 finding 4: the plain dual is above Core-SVP; the drop is dual_hybrid alone.
+    assert "232.4" in d and "above Core-SVP 224" in d and "dual_hybrid alone" in d
     with pytest.raises(FileExistsError):
         MT.make_meta(str(prov), str(merged), str(out), **KW)
+
+
+def test_check_quoted_on_real_merged_file():
+    # Round 3 finding 3: every number quoted in the description matches the real merged rows.
+    merged = os.path.join(ROOT, "results", "maul_security.csv")
+    if not os.path.exists(merged):
+        pytest.skip("merged result absent")
+    with open(merged, newline="", encoding="utf-8") as f:
+        MT.check_quoted(list(csv.DictReader(f)))
+
+
+def test_check_quoted_fails_on_changed_number():
+    merged = os.path.join(ROOT, "results", "maul_security.csv")
+    if not os.path.exists(merged):
+        pytest.skip("merged result absent")
+    with open(merged, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    for r in rows:
+        if (r["tool"] == "lattice-estimator" and r["scheme"] == "Maul1024" and r["cost_model"] == "ADPS16"
+                and r["attack"] == "default_min" and r["noise_role"] == "assumed_default"):
+            r["log2_rop"] = "214.2"
+    with pytest.raises(ValueError, match="quoted number differs"):
+        MT.check_quoted(rows)
+
+
+def test_meta_checks_numbers_by_default(tmp_path):
+    # Synthetic rows do not contain the quoted numbers, so the default (checked) path refuses.
+    prov, merged = _meta_inputs(tmp_path)
+    out = tmp_path / "m.json"
+    kw = {k: v for k, v in KW.items() if k != "check_numbers"}
+    with pytest.raises(ValueError, match="quoted number"):
+        MT.make_meta(str(prov), str(merged), str(out), **kw)
+    assert not out.exists()
 
 
 @pytest.mark.parametrize("missing", ["core_svp_test_commit", "core_svp_test_date", "sage_run_commit", "run_start"])
