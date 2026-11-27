@@ -14,7 +14,7 @@ Source: Beguinet et al., "Bandwidth-Efficient (U)AKE from Double-KEM"
   B4 = centered binomial with eta = 4: variance eta/2 = 2, so sigma_1 = sqrt(2).
 Label for the bikz and failure values below: sourced (Table 5).
 """
-from math import sqrt, log2, floor, inf
+from math import sqrt, log, log2, floor, inf
 
 N = 256  # ring dimension, Table 5
 
@@ -36,12 +36,31 @@ INSTANCE_TEXT = INSTANCE_BASE + "; " + INSTANCE_CAVEAT
 # Failure rate of the Maul KEM, per scheme: MAUL[name]["failure_log2"] (sourced, Table 5).
 FAILURE_SOURCE = "DAKE 2025/1755, Table 5, p.20: failure rate of the Maul KEM (sourced)"
 
-# Cost model mode texts. Same wording in both tool blocks. The quantum text says what the
-# number is: a logical cost with free QRAM access and no error correction, not physical cost.
-MODE_CLASSICAL = "Core-SVP 0.292\u00b7\u03b2, classical, asymptotic"
-MODE_QUANTUM = ("Core-SVP 0.265\u00b7\u03b2, logical cost, asymptotic, QRAM access at unit cost, "
-                "no error correction, not physical cost")
-MODE_PARANOID = "Core-SVP 0.2075\u00b7\u03b2, paranoid, lower bound, not an attack"
+# Cost model mode texts, one set per tool block. The two tools use different constants:
+#   lattice-estimator ADPS16 (external/lattice-estimator/estimator/reduction.py, lines 668-672,
+#   class ADPS16.__call__, dict c): classical 0.2920, quantum 0.2650, paranoid 0.2075.
+#   dake_estimator Maul.py (Table_5/model_BKZ.py, lines 15, 21, 27, 33): exact values
+#   log2 sqrt(3/2) = 0.2925, log2 sqrt(13/9) = 0.2653, log2 sqrt(4/3) = 0.2075 (times beta).
+# The 0.0005 to 0.0003 per beta gap explains 1-bit differences between the blocks.
+# The quantum texts say what the number is: a logical cost with free QRAM access and no
+# error correction, not physical cost.
+LE_MODE_CLASSICAL = "Core-SVP 0.292\u00b7\u03b2, classical, asymptotic"
+LE_MODE_QUANTUM = ("Core-SVP 0.265\u00b7\u03b2, logical cost, asymptotic, QRAM access at unit cost, "
+                   "no error correction, not physical cost")
+LE_MODE_PARANOID = "Core-SVP 0.2075\u00b7\u03b2, paranoid, lower bound, not an attack"
+CORE_MODE_CLASSICAL = "Core-SVP log2 sqrt(3/2) \u2248 0.2925\u00b7\u03b2, classical, asymptotic"
+CORE_MODE_QUANTUM = ("Core-SVP log2 sqrt(13/9) \u2248 0.2653\u00b7\u03b2, logical cost, asymptotic, "
+                     "QRAM access at unit cost, no error correction, not physical cost")
+CORE_MODE_PARANOID = "Core-SVP log2 sqrt(4/3) \u2248 0.2075\u00b7\u03b2, paranoid, lower bound, not an attack"
+# maul_lattice.sage uses the names MODE_*: they are the lattice-estimator block only.
+MODE_CLASSICAL, MODE_QUANTUM, MODE_PARANOID = LE_MODE_CLASSICAL, LE_MODE_QUANTUM, LE_MODE_PARANOID
+
+# Rule 7: what the estimate does not cover. One sentence, copied into the meta description.
+SCOPE_TEXT = ("Not covered: the hint-aware attack (DAKE Table 6, maul_estimation.sage, not run), "
+              "decryption-failure attacks, side channels, and compression noise (not modelled).")
+
+# Label of the failure_log2 column (sourced from Table 5); added by maul_merge.py, not by Sage.
+FAILURE_LABEL = "sourced"
 
 # Attack order for tie breaks (lattice-estimator block). Core-SVP block: primal, dual.
 ATTACK_ORDER = ["arora-gb", "bkw", "usvp", "bdd", "bdd_hybrid", "bdd_mitm_hybrid", "dual", "dual_hybrid"]
@@ -57,9 +76,6 @@ def argmin_attack(cands, order):
         return (bits, b, order.index(a))
     return min(cands, key=key) if cands else ""
 
-
-NOISE_SHAPE_RESULT = ("Noise shape check (DiscreteGaussian(1) against CenteredBinomial(2), both variance 1): "
-                      "default_min is unchanged under both shapes; only bdd_mitm_hybrid and bkw move.")
 
 TABLE5_SOURCE = "eprint 2025/1755 Table 5, p. 20"
 MAPPING_SOURCE = "eprint 2025/1755 Sec. 5.4 Heuristics 1-3, p. 20"
@@ -91,17 +107,20 @@ def mlwe_shape(name):
 #   MAUL_SLOW=1, for the other levels. We keep constants (not a live run) because Maul.py takes
 #   minutes at levels 3 and 5 and phase 2 only needs to assemble the CSV. The primal values
 #   are our own run of Maul.py: label estimated, not sourced.
-# Bits per Core-SVP model: floor(c * beta) with c = log2 sqrt(3/2), log2 sqrt(13/9), log2 sqrt(4/3).
+# Bits per Core-SVP model: floor(beta * log(sqrt(r)) / log(2)), same operations as Maul.py
+# (model_BKZ.py), r = 3/2, 13/9, 4/3.
 DAKE_ESTIMATOR_COMMIT = "883bf0f0ae7a227d9ed3cd7dd3574411077d1ce1"
 CORE_SVP_BETA = {  # scheme -> (primal beta, dual beta)
     "Maul512": (339, 337), "Maul768": (561, 557), "Maul1024": (773, 766),
 }
-CORE_SVP_MODELS = [  # (name, constant, mode text)
-    ("Core-SVP classical", 0.2924812503605781, MODE_CLASSICAL),
-    ("Core-SVP quantum", log2(sqrt(13 / 9.0)), MODE_QUANTUM),
-    ("Core-SVP paranoid", 0.2075187496394219, MODE_PARANOID),
+CORE_SVP_MODELS = [  # (name, ratio r with constant log2 sqrt(r), mode text)
+    ("Core-SVP classical", 3 / 2.0, CORE_MODE_CLASSICAL),
+    ("Core-SVP quantum", 13 / 9.0, CORE_MODE_QUANTUM),
+    ("Core-SVP paranoid", 4 / 3.0, CORE_MODE_PARANOID),
 ]
 
+# Raw columns: what maul_lattice.sage writes (27). The merged file adds failure_label right
+# after failure_source (MERGED_COLUMNS).
 CSV_COLUMNS = [
     "tool", "tool_commit", "scheme", "level", "attack", "attack_min", "cost_model",
     "cost_model_mode", "role", "noise", "noise_role", "noise_label", "sigma", "n", "k", "q",
@@ -109,10 +128,18 @@ CSV_COLUMNS = [
     "failure_source", "error", "notes",
 ]
 
+MERGED_COLUMNS = CSV_COLUMNS[:CSV_COLUMNS.index("failure_source") + 1] + ["failure_label"] + \
+    CSV_COLUMNS[CSV_COLUMNS.index("failure_source") + 1:]
+
 # Written into the notes column of every lattice-estimator row (phase 2 output).
 KYBER_COST_MODEL_NOTE = (
     "Kyber cost model excluded: in table_all.sage / results/estimates.csv it has no dual_hybrid "
     "(known issue 23), so the min over all attacks would not be comparable with other models.")
+
+
+def core_bits(ratio, beta):
+    """Bits printed by Maul.py: floor(beta * log(sqrt(ratio)) / log(2))."""
+    return int(floor(beta * log(sqrt(ratio)) / log(2)))
 
 
 def core_svp_rows():
@@ -122,8 +149,8 @@ def core_svp_rows():
     for name, (bp, bd) in CORE_SVP_BETA.items():
         p = MAUL[name]
         n, q, m = mlwe_shape(name)
-        for cname, c, mode in CORE_SVP_MODELS:
-            bits = {"primal": floor(c * bp), "dual": floor(c * bd)}
+        for cname, ratio, mode in CORE_SVP_MODELS:
+            bits = {"primal": core_bits(ratio, bp), "dual": core_bits(ratio, bd)}
             best = argmin_attack({"primal": (bits["primal"], bp), "dual": (bits["dual"], bd)},
                                  CORE_ATTACK_ORDER)
             for attack in ("primal", "dual", "min_of_two"):

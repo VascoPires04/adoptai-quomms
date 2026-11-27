@@ -46,8 +46,10 @@ def test_shape():
     assert MP.mlwe_shape("Maul1024") == (1024, 9473, 1280)
 
 
-def _maul_py_all(name, k, q, rqc, rq2):
-    """Block sizes of both attacks, parsed from the rows Maul.py prints: 'Primal & m & beta & ...'."""
+def _maul_py_full(name, k, q, rqc, rq2):
+    """Rows Maul.py prints: 'Primal & m & beta & classical & quantum & paranoid' (and 'Dual & ...').
+    Format from MLWE_security.MLWE_summarize_attacks, lines 105 and 114. Returns
+    {"primal": (beta, classical, quantum, paranoid), "dual": (...)}."""
     code = (
         "import sys, warnings; sys.dont_write_bytecode = True; warnings.filterwarnings('ignore');"
         "sys.path.insert(0, %r);"
@@ -59,9 +61,15 @@ def _maul_py_all(name, k, q, rqc, rq2):
     res = {}
     for l in out.splitlines():
         f = [x.strip() for x in l.split("&")]
-        if f[0] in ("Primal", "Dual"):
-            res[f[0].lower()] = int(f[2])
+        if f[0] in ("Primal", "Dual") and len(f) == 6:
+            res[f[0].lower()] = (int(f[2]), int(f[3]), int(f[4]), int(f[5]))
+    assert set(res) == {"primal", "dual"}, out
     return res
+
+
+def _maul_py_all(name, k, q, rqc, rq2):
+    """Block sizes of both attacks, parsed from the rows Maul.py prints: 'Primal & m & beta & ...'."""
+    return {a: v[0] for a, v in _maul_py_full(name, k, q, rqc, rq2).items()}
 
 
 def _maul_py(name, k, q, rqc, rq2):
@@ -106,6 +114,23 @@ def test_maul_py_primal_and_dual_beta(name, k, q, rqc, rq2, primal, dual):
     assert MP.CORE_SVP_BETA[name] == (primal, dual)
     out = _maul_py_all(name, k, q, rqc, rq2)
     assert out["primal"] == primal and out["dual"] == dual
+
+
+@pytest.mark.skipif(not SLOW, reason="slow (minutes); set MAUL_SLOW=1")
+@pytest.mark.parametrize("name,k,q,rqc,rq2", [
+    ("Maul512", 2, 7681, 2 ** 10, 2 ** 4),
+    ("Maul768", 3, 7681, 2 ** 11, 2 ** 6),
+    ("Maul1024", 4, 9473, 2 ** 12, 2 ** 5),
+])
+def test_maul_py_core_svp_bits_match_core_svp_rows(name, k, q, rqc, rq2):
+    # Bits Maul.py prints (classical, quantum, paranoid; primal and dual) against core_svp_rows().
+    out = _maul_py_full(name, k, q, rqc, rq2)
+    rows = {(r["attack"], r["cost_model"]): r for r in MP.core_svp_rows() if r["scheme"] == name}
+    for attack in ("primal", "dual"):
+        beta, c, qu, p = out[attack]
+        for cm, bits in (("Core-SVP classical", c), ("Core-SVP quantum", qu), ("Core-SVP paranoid", p)):
+            r = rows[(attack, cm)]
+            assert (int(r["beta"]), int(r["log2_rop"])) == (beta, bits), (name, attack, cm)
 
 
 @pytest.mark.skipif(not SLOW, reason="slow; set MAUL_SLOW=1")
@@ -338,9 +363,17 @@ def test_argmin_attack_ties_ignore_dict_order():
 
 def test_mode_strings():
     q = "Core-SVP 0.265\u00b7\u03b2, logical cost, asymptotic, QRAM access at unit cost, no error correction, not physical cost"
-    assert MP.MODE_QUANTUM == q
+    assert MP.MODE_QUANTUM == MP.LE_MODE_QUANTUM == q  # lattice-estimator block (raw Sage file)
+    tail = "logical cost, asymptotic, QRAM access at unit cost, no error correction, not physical cost"
     modes = {r["cost_model"]: r["cost_model_mode"] for r in MP.core_svp_rows()}
-    assert modes["Core-SVP quantum"] == q
+    assert modes["Core-SVP classical"] == "Core-SVP log2 sqrt(3/2) \u2248 0.2925\u00b7\u03b2, classical, asymptotic"
+    assert modes["Core-SVP quantum"] == "Core-SVP log2 sqrt(13/9) \u2248 0.2653\u00b7\u03b2, " + tail
+    assert modes["Core-SVP paranoid"] == "Core-SVP log2 sqrt(4/3) \u2248 0.2075\u00b7\u03b2, paranoid, lower bound, not an attack"
+    # The two blocks cannot share a mode text, and the Core-SVP texts match the constants used.
+    assert not {MP.LE_MODE_CLASSICAL, MP.LE_MODE_QUANTUM} & set(modes.values())
+    for name, ratio, _ in MP.CORE_SVP_MODELS:
+        assert abs(log2(sqrt(ratio)) - {"Core-SVP classical": 0.2925, "Core-SVP quantum": 0.2653,
+                                          "Core-SVP paranoid": 0.2075}[name]) < 5e-5
     assert "0.292" in MP.MODE_CLASSICAL and "0.2075" in MP.MODE_PARANOID
     for s in (MP.MODE_CLASSICAL, MP.MODE_PARANOID, MP.MODE_QUANTUM):
         assert "QRAM free" not in s

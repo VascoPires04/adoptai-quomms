@@ -84,13 +84,146 @@ def test_new_columns_in_header_and_rows():
         assert r["noise_label"] == "assumed"
 
 
+def test_merged_header_and_failure_label(tmp_path):
+    le, out = tmp_path / "le.csv", tmp_path / "out.csv"
+    _write(le, [_le_row()])
+    MM.merge(str(le), str(out), expected_rows=None)
+    with open(out, newline="") as f:
+        r = csv.DictReader(f)
+        rows = list(r)
+    assert r.fieldnames == MP.MERGED_COLUMNS
+    assert len(MP.CSV_COLUMNS) == 27 and len(MP.MERGED_COLUMNS) == 28
+    i = MP.MERGED_COLUMNS.index("failure_label")
+    assert MP.MERGED_COLUMNS[i - 1] == "failure_source"
+    assert [c for c in MP.MERGED_COLUMNS if c != "failure_label"] == MP.CSV_COLUMNS
+    assert {x["failure_label"] for x in rows} == {"sourced"}  # both blocks
+
+
+def test_merged_le_rows_equal_raw_rows(tmp_path):
+    le, out = tmp_path / "le.csv", tmp_path / "out.csv"
+    raw = [_le_row(), _le_row("MATZOV")]
+    raw[1]["log2_rop"] = "121.9"
+    _write(le, raw)
+    MM.merge(str(le), str(out), expected_rows=None)
+    with open(out, newline="") as f:
+        rows = list(csv.DictReader(f))
+    nc = len(MP.core_svp_rows())
+    for a, b in zip(raw, rows[nc:]):
+        assert [a[c] for c in MP.CSV_COLUMNS] == [b[c] for c in MP.CSV_COLUMNS]
+    assert len(rows[nc:]) == len(raw)
+
+
+def test_merged_header_is_not_accepted_as_raw(tmp_path):
+    le, out = tmp_path / "le.csv", tmp_path / "out.csv"
+    with open(le, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=MP.MERGED_COLUMNS)
+        w.writeheader()
+    with pytest.raises(ValueError, match="header mismatch"):
+        MM.merge(str(le), str(out), expected_rows=None)
+
+
+def test_constants_per_block():
+    core = MP.core_svp_rows()
+    modes = {r["cost_model"]: r["cost_model_mode"] for r in core}
+    assert "0.2925" in modes["Core-SVP classical"] and "log2 sqrt(3/2)" in modes["Core-SVP classical"]
+    assert "0.2653" in modes["Core-SVP quantum"] and "log2 sqrt(13/9)" in modes["Core-SVP quantum"]
+    assert "0.2075" in modes["Core-SVP paranoid"] and "log2 sqrt(4/3)" in modes["Core-SVP paranoid"]
+    assert "0.292\u00b7" in MP.LE_MODE_CLASSICAL and "0.265\u00b7" in MP.LE_MODE_QUANTUM
+    assert MP.LE_MODE_CLASSICAL != MP.CORE_MODE_CLASSICAL and MP.LE_MODE_QUANTUM != MP.CORE_MODE_QUANTUM
+    assert "QRAM access at unit cost, no error correction, not physical cost" in MP.CORE_MODE_QUANTUM
+    assert "QRAM access at unit cost, no error correction, not physical cost" in MP.LE_MODE_QUANTUM
+
+
+def _noise_rows(change_default_min=False):
+    rows = []
+    for role, bits in (("assumed_default", "100.0"), ("assumed_alt", "100.0")):
+        for attack, b in (("usvp", bits), ("bkw", "150.0" if role == "assumed_default" else "151.0"),
+                          ("default_min", "99.0" if not (change_default_min and role == "assumed_alt") else "98.0")):
+            r = _le_row()
+            r.update(noise_role=role, attack=attack, log2_rop=b)
+            rows.append(r)
+    return rows
+
+
+def test_noise_shape_result_is_computed():
+    t = MM.noise_shape_result(_noise_rows())
+    assert "default_min is unchanged" in t and "bkw (1 pairs)" in t and "usvp" not in t.split("change:")[1]
+    t2 = MM.noise_shape_result(_noise_rows(change_default_min=True))
+    assert "default_min CHANGES" in t2 and "default_min (1 pairs)" in t2
+    assert not hasattr(MP, "NOISE_SHAPE_RESULT")
+
+
+def test_noise_shape_result_on_real_raw_file():
+    raw = os.path.join(ROOT, "results", "maul_security.sage_stdout.csv")
+    if not os.path.exists(raw):
+        pytest.skip("raw file absent")
+    t = MM.noise_shape_result(MM.read_le_rows(raw))
+    assert "default_min is unchanged" in t
+    assert "bdd_mitm_hybrid (16 pairs)" in t and "bkw (12 pairs)" in t
+
+
+KW = dict(sage_run_commit="e2f4b5e", run_start="2026-11-27T12:01:31Z", run_end="2026-11-27T12:19:18Z",
+          exit_code=0, threads=1, core_svp_test_commit="abc1234", core_svp_test_date="2026-11-28")
+
+
+def _meta_inputs(tmp_path):
+    prov, merged = tmp_path / "p.json", tmp_path / "merged.csv"
+    prov.write_text(json.dumps({"label": "estimated", "description": "x", "repo_commit": "abc",
+                                "lattice_estimator_commit": "7d59f866655362ea8eab803dbc833710c2bc362a",
+                                "dake_estimator_commit": MP.DAKE_ESTIMATOR_COMMIT}))
+    le = tmp_path / "le.csv"
+    _write(le, _noise_rows())
+    MM.merge(str(le), str(merged), expected_rows=None)
+    return prov, merged
+
+
 def test_meta_helper(tmp_path):
-    prov, out = tmp_path / "p.json", tmp_path / "m.json"
-    prov.write_text(json.dumps({"label": "estimated", "description": "x", "repo_commit": "abc"}))
-    meta = MT.make_meta(str(prov), "deadbeef", str(out))
+    prov, merged = _meta_inputs(tmp_path)
+    out = tmp_path / "m.json"
+    meta = MT.make_meta(str(prov), str(merged), str(out), **KW)
     got = json.loads(out.read_text(encoding="utf-8"))
-    assert got == meta and got["sage_run_commit"] == "deadbeef" and got["label"] == "estimated"
-    for s in (MP.INSTANCE_TEXT, MP.MODE_QUANTUM, MP.DAKE_ESTIMATOR_COMMIT, "7d59f86", "bdd_mitm_hybrid"):
-        assert s in got["description"]
+    assert got == meta and got["sage_run_commit"] == "e2f4b5e" and got["label"] == "estimated"
+    assert (got["threads"], got["run_seconds"], got["exit_code"]) == (1, 1067, 0)
+    assert got["run_start"] == KW["run_start"] and got["run_end"] == KW["run_end"]
+    assert got["core_svp_test_commit"] == "abc1234" and got["core_svp_test_date"] == "2026-11-28"
+    d = got["description"]
+    for s in (MP.INSTANCE_TEXT, MP.LE_MODE_QUANTUM, MP.CORE_MODE_QUANTUM, MP.DAKE_ESTIMATOR_COMMIT,
+              "7d59f866655362ea8eab803dbc833710c2bc362a", "known issue 25".capitalize(), "no dual_hybrid",
+              "214.1", MP.SCOPE_TEXT, "different constants", "1-bit", "reduction.py lines 668-672",
+              "test_maul_py_primal_and_dual_beta", "abc1234", "2026-11-28", MM.noise_shape_result(
+                  list(csv.DictReader(open(merged, newline="")))), "failure_label sourced"):
+        assert s in d, s
+    assert d.count("Kyber cost model excluded:") == 1
+    assert "7d59f86 " not in d  # commit comes from prov.json, not a literal
     with pytest.raises(FileExistsError):
-        MT.make_meta(str(prov), "deadbeef", str(out))
+        MT.make_meta(str(prov), str(merged), str(out), **KW)
+
+
+@pytest.mark.parametrize("missing", ["core_svp_test_commit", "core_svp_test_date", "sage_run_commit", "run_start"])
+def test_meta_refuses_without_required_fields(tmp_path, missing):
+    prov, merged = _meta_inputs(tmp_path)
+    out = tmp_path / "m.json"
+    kw = dict(KW, **{missing: ""})
+    with pytest.raises(ValueError, match=missing):
+        MT.make_meta(str(prov), str(merged), str(out), **kw)
+    assert not out.exists()
+    kw = {k: v for k, v in KW.items() if k != missing}
+    with pytest.raises(TypeError):
+        MT.make_meta(str(prov), str(merged), str(out), **kw)
+
+
+def test_meta_cli_requires_test_args(tmp_path):
+    prov, merged = _meta_inputs(tmp_path)
+    with pytest.raises(SystemExit):
+        MT.main([str(prov), str(merged), str(tmp_path / "m.json"), "--sage-run-commit", "e2f4b5e",
+                 "--run-start", KW["run_start"], "--run-end", KW["run_end"], "--exit-code", "0",
+                 "--threads", "1"])
+
+
+def test_meta_lattice_commit_from_prov(tmp_path):
+    prov, merged = _meta_inputs(tmp_path)
+    d = json.loads(prov.read_text())
+    d["lattice_estimator_commit"] = "missing"
+    prov.write_text(json.dumps(d))
+    with pytest.raises(ValueError, match="lattice_estimator_commit"):
+        MT.make_meta(str(prov), str(merged), str(tmp_path / "m.json"), **KW)
