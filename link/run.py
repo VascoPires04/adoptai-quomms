@@ -20,9 +20,10 @@ decimal text, never scientific notation, with trailing zeros removed (0 prints
     dimensionless    p, duty_cycle, r_per_day: 6 significant figures, written in
                      plain decimal (so 0.000123456789 prints 0.000123457).
     integers         level, payload_bytes, P, h, n_messages_counted, packets,
-                     wire_bytes, padded_bytes, framed_bytes: printed as int, no
+                     unpadded_bytes, padded_bytes, framed_bytes: printed as int, no
                      rounding.
-    empty            t_key_s None prints as an empty cell.
+    empty            t_key_s None prints as an empty cell (no key confirmation, or
+                     unsplit row with key confirmation index unknown).
     other            text and the two booleans (include_optional, split_known) as is.
 A column in none of these groups makes write_csv raise, so a new model column
 cannot slip in unrounded.
@@ -33,25 +34,35 @@ Phase 2 commands (run from the repo root, from the clean commit):
     scripts/provenance.sh estimated "<description below>" > "$PROV"
     python3 link/meta.py "$PROV" results/link_model.csv results/link_model.meta.json
     rm "$PROV"
-link/meta.py reads the provenance JSON, sets description, adds csv_file,
-csv_sha256, row_count and columns, and writes the meta file. It refuses to
+link/meta.py reads the provenance JSON, checks the description, adds csv_file,
+csv_sha256, row_count, columns, runner, threads (1) and command (these commands, with
+the real paths), and writes the meta file. Optional: --runner "<text>" when the runner
+cannot be detected. It refuses to
 overwrite, and it refuses unless the CSV is byte for byte what run.py produces now.
 
-Description (give it in full to provenance.sh):
-    link-model v1 (link/model.py). Packets, airtime and time to key from the
-    handshake byte accounting (handshake/messages.py). Sweep axes: R in {2400, 9600}
-    bit/s; t_p in {0.27 GEO, 0.02 LEO} s (column orbit); p in {0, 0.01, 0.05, 0.10};
-    P in {200, 1000, 1472} B; h in {0, 28} B; r in {1, 24, 96} per day; resend_unit
-    in {packet, message}; framing in {variable, fixed}. Rows whose link inputs equal
-    a named profile of link/profiles.json carry its name in column profile, other
-    rows carry "sweep". Every link input is assumed (why and range in
-    link/profiles.json). Every output is estimated. Output is rounded: times to
-    1e-6 s, bit rates to 1e-3 bit/s, dimensionless values to 6 significant figures.
-    Limits: retransmit timeouts and ACK delay are ignored (Track E measures them);
-    half duplex; loss independent per packet; unsplit rows (ML-KEM AKE, post-id DAKE
-    and DUAKE) are lower bounds and use the packet resend formula; DUAKE predist
-    without msg 3 has no key confirmation (t_key empty); DAKE msg 3 is not counted.
-    No security numbers.
+Description (give it in full to provenance.sh; it is the constant DESCRIPTION below,
+and link/meta.py refuses a provenance file whose description differs):
+    link-model v1 (link/model.py). Packets, airtime and time to key from the handshake
+    byte accounting (handshake/messages.py). Sweep axes: R in {2400, 9600} bit/s; t_p in
+    {0.27 GEO, 0.02 LEO} s (column orbit); p in {0, 0.01, 0.05, 0.10}; P in {200, 1000,
+    1472} B; h in {0, 28} B; r in {1, 24, 96} per day; resend_unit in {packet, message};
+    framing in {variable, fixed}. Rows whose link inputs equal a named profile of
+    link/profiles.json carry its name in column profile, other rows carry 'sweep'. Every
+    link input is assumed (why and range in link/profiles.json). Every output is
+    estimated. R is the net information rate (after any FEC). t_key and t_hs are an
+    expected value, no ARQ timeout, and a lower bound when p > 0. Output is rounded:
+    times to 1e-6 s, bit rates to 1e-3 bit/s, dimensionless values to 6 significant
+    figures. Limits: retransmit timeouts and ACK delay are ignored (Track E measures
+    them); half duplex; loss independent per packet; unsplit rows (ML-KEM AKE, post-id
+    DAKE and DUAKE) have bound 'lower bound' for t_hs, packets and airtime, use the
+    packet resend formula, and have t_key empty (key confirmation index unknown); DUAKE
+    predist without msg 3 has no key confirmation (t_key empty); DAKE msg 3 is not
+    counted. No security numbers.
+
+Wording: t_key and t_hs are an expected value, no ARQ timeout, and a lower bound when
+p > 0. R is the net information rate (after any FEC). For unsplit rows (bound
+'lower bound') t_hs, packets and airtime are also lower bounds, and t_key_s is empty
+with t_key_note "key confirmation index unknown".
 
 Stdlib only. Output is deterministic: no timestamps, no machine info.
 Refuses to overwrite an existing file.
@@ -70,6 +81,27 @@ if _ROOT not in sys.path:
 from link.model import Profile, link_rows, load_profiles  # noqa: E402
 from handshake.messages import all_protocols  # noqa: E402
 
+# The description given to provenance.sh. Single quotes only: provenance.sh turns every
+# double quote into a single quote, and the meta description must equal this text.
+DESCRIPTION = (
+    'link-model v1 (link/model.py). Packets, airtime and time to key from the '
+    'handshake byte accounting (handshake/messages.py). Sweep axes: R in {2400, 9600}'
+    ' bit/s; t_p in {0.27 GEO, 0.02 LEO} s (column orbit); p in {0, 0.01, 0.05, '
+    '0.10}; P in {200, 1000, 1472} B; h in {0, 28} B; r in {1, 24, 96} per day; '
+    'resend_unit in {packet, message}; framing in {variable, fixed}. Rows whose link '
+    'inputs equal a named profile of link/profiles.json carry its name in column '
+    "profile, other rows carry 'sweep'. Every link input is assumed (why and range in"
+    ' link/profiles.json). Every output is estimated. R is the net information rate '
+    '(after any FEC). t_key and t_hs are an expected value, no ARQ timeout, and a '
+    'lower bound when p > 0. Output is rounded: times to 1e-6 s, bit rates to 1e-3 '
+    'bit/s, dimensionless values to 6 significant figures. Limits: retransmit '
+    'timeouts and ACK delay are ignored (Track E measures them); half duplex; loss '
+    'independent per packet; unsplit rows (ML-KEM AKE, post-id DAKE and DUAKE) have '
+    "bound 'lower bound' for t_hs, packets and airtime, use the packet resend "
+    'formula, and have t_key empty (key confirmation index unknown); DUAKE predist '
+    'without msg 3 has no key confirmation (t_key empty); DAKE msg 3 is not counted. '
+    'No security numbers.'
+)
 SWEEP_NAME = "sweep"
 _PROFILES = os.path.join(_ROOT, "link", "profiles.json")
 
@@ -78,7 +110,7 @@ TIME_COLS = ("t_p_s", "airtime_s", "t_key_s", "t_hs_s", "airtime_per_day_s")
 RATE_COLS = ("R_bps",)
 SIG_COLS = ("p", "duty_cycle", "r_per_day")
 INT_COLS = ("level", "payload_bytes", "P", "h", "n_messages_counted", "packets",
-            "wire_bytes", "padded_bytes", "framed_bytes")
+            "unpadded_bytes", "padded_bytes", "framed_bytes")
 TEXT_COLS = ("protocol", "setting", "auth", "params", "variant", "include_optional",
              "profile", "orbit", "resend_unit", "framing", "input_label", "bound",
              "resend_unit_applied", "t_key_note", "split_known", "label", "model")

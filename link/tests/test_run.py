@@ -1,4 +1,8 @@
-"""Tests for link/run.py. Fast: the sweep is cut to a few protocols where noted."""
+"""Tests for link/run.py and link/meta.py. Fast: the sweep is cut to a few protocols where noted.
+
+Host run (no pytest installed): host python3 3.12.3, plain function calls:
+    python3 -c "import link.tests.test_run as m; [getattr(m, n)() for n in dir(m) if n.startswith('test_')]"
+"""
 import csv
 import json
 import os
@@ -56,9 +60,16 @@ def test_required_columns_and_labels():
         assert r["label"] == "estimated" and r["model"] == "link-model v1"
         assert r["input_label"] == "assumed"
         assert all(r[c] != "" for c in REQUIRED if c not in ("t_key_s", "params"))
-    # empty t_key stays empty, with its note
+    # empty t_key stays empty, with its note: split rows without key confirmation, and
+    # unsplit rows (key confirmation index unknown)
     empty = [r for r in rows if r["t_key_s"] == ""]
-    assert empty and all(r["t_key_note"] == "no key confirmation" for r in empty)
+    assert empty and all(r["t_key_note"] in ("no key confirmation",
+                                             "key confirmation index unknown") for r in empty)
+    assert all((r["bound"] == "lower bound") == (r["t_key_note"] == "key confirmation index unknown")
+               for r in rows)
+    assert all(r["t_key_s"] == "" for r in rows if r["bound"] == "lower bound")
+    assert all(r["t_hs_s"] != "" for r in rows)
+    assert "unpadded_bytes" in rows[0] and "wire_bytes" not in rows[0]
 
 
 def test_no_security_columns():
@@ -186,7 +197,8 @@ def test_sig_figs_from_model_value():
 
 def _prov(tmp):
     p = tmp / "prov.json"
-    p.write_text(json.dumps({"label": "estimated", "description": "d", "repo_commit": "abc"}))
+    p.write_text(json.dumps({"label": "estimated", "description": run.DESCRIPTION,
+                             "repo_commit": "abc", "image_id": "sha256:feed"}))
     return p
 
 
@@ -201,6 +213,14 @@ def test_meta_adds_hash_and_refuses():
     assert d["row_count"] == len(read(str(csv_path)))
     assert d["columns"] == list(read(str(csv_path))[0].keys())
     assert d["label"] == "estimated" and d["repo_commit"] == "abc"
+    assert d["description"] == run.DESCRIPTION
+    assert d["threads"] == 1
+    assert d["runner"].startswith("host python3 3.") or d["runner"] == "docker image sha256:feed"
+    assert d["command"] == meta.phase2_commands(str(csv_path), str(out))
+    assert d["command"][0] == f"python3 link/run.py {csv_path}"
+    import shlex
+    assert d["command"][2] == "scripts/provenance.sh estimated " + shlex.quote(run.DESCRIPTION) + ' > "$PROV"'
+    assert d["command"][3].endswith(f"{csv_path} {out}")
     before = out.read_text()
     try:
         meta.build_meta(str(_prov(tmp)), str(csv_path), str(out))
@@ -230,3 +250,44 @@ def test_meta_refuses_tampered_csv():
         except ValueError:
             pass
         assert not out.exists()
+
+
+def test_meta_runner_detection_and_override():
+    import platform
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    csv_path = str(_full()[0])
+    m = meta.build_meta(str(_prov(tmp)), csv_path, str(tmp / "a.json"), runner="somewhere 1")
+    assert m["runner"] == "somewhere 1"
+    if not os.path.exists("/.dockerenv"):
+        assert meta.detect_runner({}) == "host python3 " + platform.python_version()
+    else:
+        assert meta.detect_runner({"image_id": "sha256:aa"}) == "docker image sha256:aa"
+        for prov in ({}, {"image_id": "missing"}):
+            try:
+                meta.detect_runner(prov)
+                raise AssertionError("unclear container runner accepted")
+            except ValueError:
+                pass
+    assert meta.main(["meta.py", str(_prov(tmp)), csv_path, str(tmp / "b.json"),
+                      "--runner", "r 2"]) == 0
+    assert json.loads((tmp / "b.json").read_text())["runner"] == "r 2"
+
+
+def test_meta_refuses_other_description():
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    p = tmp / "prov.json"
+    p.write_text(json.dumps({"label": "estimated", "description": "d"}))
+    try:
+        meta.build_meta(str(p), str(_full()[0]), str(tmp / "o.json"))
+        raise AssertionError("accepted another description")
+    except ValueError:
+        pass
+    assert not (tmp / "o.json").exists()
+
+
+def test_description_no_double_quote_and_matches_docstring():
+    # provenance.sh turns double quotes into single quotes: ours must have none.
+    assert '"' not in run.DESCRIPTION
+    norm = lambda s: " ".join(s.split())
+    assert norm(run.DESCRIPTION) in norm(run.__doc__)
+    assert "unpadded_bytes" in run.INT_COLS and "wire_bytes" not in run.INT_COLS

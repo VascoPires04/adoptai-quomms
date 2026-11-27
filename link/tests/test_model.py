@@ -1,4 +1,8 @@
-"""Tests for link/model.py. Stdlib only. See brief C2, tests 1 to 11."""
+"""Tests for link/model.py. Stdlib only. See brief C2, tests 1 to 11.
+
+Host run (no pytest installed): host python3 3.12.3, plain function calls:
+    python3 -c "import link.tests.test_model as m; [getattr(m, n)() for n in dir(m) if n.startswith('test_')]"
+"""
 import math
 from dataclasses import replace
 
@@ -38,11 +42,11 @@ def test_2_wire_bytes_equal_printed_totals():
     assert len(PROTOS) == 30
     for q in PROTOS:
         r = forward(q, p)
-        assert r["wire_bytes"] == q.total, (q.name, q.level, q.setting, q.auth)
+        assert r["unpadded_bytes"] == q.total, (q.name, q.level, q.setting, q.auth)
         if q.setting == "predistributed":   # DAKE Table 3, with the optional msg 3
-            assert forward(q, p, include_optional=True)["wire_bytes"] == q.printed_total
+            assert forward(q, p, include_optional=True)["unpadded_bytes"] == q.printed_total
         if q.setting == "post-id":   # AFS Table 1, 24 rows
-            assert r["wire_bytes"] == q.printed_total
+            assert r["unpadded_bytes"] == q.printed_total
 
 
 def test_3_packets():
@@ -58,18 +62,18 @@ def test_4_inverse_both_units_both_framings():
                     for t_p in (0.0, 0.02, 0.27):
                         pr = prof(p=0.05, t_p=t_p, resend_unit=unit, framing=framing)
                         row = forward(q, pr, opt)
-                        if row["t_key_s"] is None:       # no key confirmation
+                        if not q.split_known:
+                            assert min_bitrate(q, pr, 30.0, opt)["reason"] == \
+                                "key confirmation index unknown"
+                            assert min_bitrate(q, pr, 30.0, opt)["R_min_bps"] is None
+                        elif row["t_key_s"] is None:       # no key confirmation
                             assert min_bitrate(q, pr, 30.0, opt)["reason"] == "no key confirmation"
-                            continue
-                        tmax = row["n_messages_counted"] * t_p + 30.0
-                        n_key = row["n_messages_counted"] if not q.split_known else None
-                        if q.split_known:
+                        else:
                             c = max(i for i in q.key_confirm_msgs
                                     if opt or not q.messages[i - 1].optional)
-                            n_key = c
-                            tmax = n_key * t_p + 30.0
-                        rm = min_bitrate(q, pr, tmax, opt)["R_min_bps"]
-                        assert abs(forward(q, replace(pr, R=rm), opt)["t_key_s"] - tmax) < 1e-9
+                            tmax = c * t_p + 30.0
+                            rm = min_bitrate(q, pr, tmax, opt)["R_min_bps"]
+                            assert abs(forward(q, replace(pr, R=rm), opt)["t_key_s"] - tmax) < 1e-9
                         # target hs: T_hs at R_min equals T_max
                         tm2 = row["n_messages_counted"] * t_p + 30.0
                         r2 = min_bitrate(q, pr, tm2, opt, target="hs")["R_min_bps"]
@@ -104,6 +108,9 @@ def test_7_unsplit_rows_are_lower_bound():
         r = forward(q, prof())
         assert r["split_known"] == q.split_known
         assert r["bound"] == ("exact" if q.split_known else "lower bound")
+        if not q.split_known:   # t_key empty, t_hs kept as a lower bound
+            assert r["t_key_s"] is None and r["t_key_note"] == "key confirmation index unknown"
+            assert r["t_hs_s"] > 0
         n_un += not q.split_known
     assert n_un == 9   # MLKEM-AKE, DAKE post-id, DUAKE post-id at 3 levels
 
@@ -138,7 +145,7 @@ def test_10_unsplit_lower_bound_packets():
     for unit in ("packet", "message"):
         assert forward(q, prof(resend_unit=unit))["resend_unit_applied"] == "packet"
     # variable wire bytes: total + packets h
-    assert forward(q, prof(P=2000))["wire_bytes"] == 4768 + 4 * 28
+    assert forward(q, prof(P=2000))["unpadded_bytes"] == 4768 + 4 * 28
 
 
 def test_key_confirmation_rows():
@@ -153,11 +160,13 @@ def test_key_confirmation_rows():
     assert rows[1]["t_key_s"] is not None
     assert len(link_rows(pr)) == 30 + 3                   # one extra DUAKE row per level
     assert len(link_rows(pr, with_msg3="all")) == 36      # DAKE predist too
-    # fits: a row without key confirmation fails a T_key limit, not a pass
+    # fits: a known row without key confirmation still fails a T_key limit
     res = fits({"max_t_key_s": 1e9}, pr)
     base = [x for x in res if x["protocol"] == "DUAKE" and x["variant"] == "base"
             and x["setting"] == "predistributed"]
-    assert all((not x["fits"]) and x["failed"] == ["max_t_key_s (no key confirmation)"] for x in base)
+    assert len(base) == 3
+    assert all(x["result"] == "fail" and x["failed"] == ["max_t_key_s"]
+               and x["limit_reason"]["max_t_key_s"] == "no key confirmation" for x in base)
     # max_packets counts the whole handshake
     d = get("DAKE", 1, "predistributed", "mutual")
     assert forward(d, pr)["packets"] == sum(n_packets(m.nbytes, 1000) for m in d.messages if not m.optional)
@@ -181,16 +190,122 @@ def test_optional_and_key_confirm_choices():
     assert forward(u, prof())["t_key_s"] is None
 
 
-def test_fits_and_security_unknown():
+def sid(name, level, setting, auth, params):
+    return (name, params, setting, auth, level)
+
+
+def test_unsplit_t_key_empty_and_note():
+    pr = prof()
+    rows = [forward(q, pr) for q in PROTOS if not q.split_known]
+    assert len(rows) == 9
+    for r in rows:
+        assert r["t_key_s"] is None and r["t_key_note"] == "key confirmation index unknown"
+        assert r["bound"] == "lower bound" and r["t_hs_s"] > 0
+    q = get("MLKEM-AKE", 1, "post-id", "mutual")
+    assert min_bitrate(q, pr, 100.0)["reason"] == "key confirmation index unknown"
+    assert min_bitrate(q, pr, 100.0)["R_min_bps"] is None
+    hs = min_bitrate(q, pr, 100.0, target="hs")
+    assert hs["R_min_bps"] > 0 and hs["bound"] == "lower bound"
+    # the rate is a lower bound: at R_min the (lower bound) T_hs equals T_max
+    assert abs(forward(q, replace(pr, R=hs["R_min_bps"]))["t_hs_s"] - 100.0) < 1e-9
+
+
+def test_fits_unsplit_t_key_unknown():
+    pr = prof()
+    rows = fits({"max_t_key_s": 1e9}, pr)
+    for r in rows:
+        if r["split_known"] and r["t_key_s"] is not None:
+            assert r["result"] == "pass" and r["limit_status"] == {"max_t_key_s": "pass"}
+        elif r["split_known"]:
+            assert r["result"] == "fail"
+        else:
+            assert r["result"] == "unknown" and r["unknown"] == ["max_t_key_s"] and r["failed"] == []
+            assert r["limit_reason"]["max_t_key_s"] == "key confirmation index unknown"
+    # a tiny limit: unsplit stays unknown (no t_key), never pass or fail
+    assert all(r["result"] == "unknown" for r in fits({"max_t_key_s": 0.001}, pr) if not r["split_known"])
+
+
+def test_fits_t_hs_lower_bound_rule():
+    pr = prof()
+    q = get("MLKEM-AKE", 1, "post-id", "mutual")
+    lb = forward(q, pr)["t_hs_s"]
+    ex = get("pMAKE", 1, "post-id", "mutual", "ML-KEM")
+    ex_t = forward(ex, pr)["t_hs_s"]
+
+    def status(limit, proto):
+        rows = fits({"max_t_hs_s": limit}, pr, protocols=[proto])
+        assert len(rows) == 1
+        return rows[0]["limit_status"]["max_t_hs_s"], rows[0]["result"]
+    assert status(lb - 1e-6, q) == ("fail", "fail")        # lower bound above the limit
+    assert status(lb, q) == ("unknown", "unknown")         # lower bound within the limit
+    assert status(lb * 10, q) == ("unknown", "unknown")    # never pass
+    assert status(ex_t, ex) == ("pass", "pass")             # exact rows pass or fail
+    assert status(ex_t - 1e-6, ex) == ("fail", "fail")
+    # same rule for packets and airtime on a lower bound row
+    assert fits({"max_packets": 1}, pr, protocols=[q])[0]["limit_status"]["max_packets"] == "fail"
+    assert fits({"max_packets": 99}, pr, protocols=[q])[0]["limit_status"]["max_packets"] == "unknown"
+    assert fits({"max_packets": 99}, pr, protocols=[ex])[0]["limit_status"]["max_packets"] == "pass"
+
+
+def test_fits_row_result_combination():
+    pr = prof()
+    q = get("MLKEM-AKE", 1, "post-id", "mutual")
+    lb = forward(q, pr)["t_hs_s"]
+    r = fits({"max_t_hs_s": lb * 10, "max_t_key_s": 1e9}, pr, protocols=[q])[0]
+    assert r["result"] == "unknown" and sorted(r["unknown"]) == ["max_t_hs_s", "max_t_key_s"]
+    r = fits({"max_t_hs_s": lb - 1e-3, "max_t_key_s": 1e9}, pr, protocols=[q])[0]
+    assert r["result"] == "fail" and r["failed"] == ["max_t_hs_s"] and r["unknown"] == ["max_t_key_s"]
+    assert fits({}, pr, protocols=[q])[0]["result"] == "pass"
+
+
+def test_fits_security_validation_and_lookup():
     pr = load_profiles()["2.4kbps-GEO"]
-    rows = fits({"max_t_key_s": 20, "min_security_bits": 100}, pr)
-    assert all(not r["fits"] for r in rows)                 # unknown is never a pass
-    assert all(r["security_bits"] == "unknown" for r in rows)
-    sec = {("pMAKE/post-id/mutual/ML-KEM", 1): {"bits": 120, "label": "assumed", "source": "test"}}
-    ok = [r for r in fits({"min_security_bits": 100}, pr, security=sec) if r["fits"]]
-    assert len(ok) == 1 and ok[0]["protocol"] == "pMAKE"
+    rows = fits({"min_security_bits": 100}, pr)
+    assert all(r["result"] == "unknown" and r["security_bits"] == "unknown" for r in rows)
+    key = sid("pMAKE", 1, "post-id", "mutual", "ML-KEM")
+    good = {"bits": 120, "label": "assumed", "source": "test"}
+    res = fits({"min_security_bits": 100}, pr, security={key: good})
+    assert [(r["protocol"], r["level"]) for r in res if r["result"] == "pass"] == [("pMAKE", 1)]
+    assert sum(r["result"] == "unknown" for r in res) == len(res) - 1
+    low = fits({"min_security_bits": 130}, pr, security={key: good})
+    assert [r["result"] for r in low if r["protocol"] == "pMAKE" and r["params"] == "ML-KEM"
+            and r["level"] == 1] == ["fail"]
+    # validation raises
+    import copy
+    for bad_entry in ({"bits": 120, "source": "t"}, {"bits": 120, "label": "", "source": "t"},
+                      {"bits": 120, "label": "x", "source": ""}, {"bits": 120, "label": "x"},
+                      {"label": "x", "source": "t"}, {"bits": "120", "label": "x", "source": "t"}, 120):
+        try:
+            fits({}, pr, security={key: bad_entry})
+            raise AssertionError(f"accepted {bad_entry!r}")
+        except ValueError:
+            pass
+    for bad_key in (sid("pMAKE", 2, "post-id", "mutual", "ML-KEM"),      # no such level
+                    ("pMAKE", 1), "pMAKE", ("pMAKE", "ML-KEM", "post-id", "mutual", 9),
+                    ("nope", "ML-KEM", "post-id", "mutual", 1)):
+        try:
+            fits({}, pr, security={bad_key: good})
+            raise AssertionError(f"accepted key {bad_key!r}")
+        except ValueError:
+            pass
+    # name-only lookups are gone: the old name-only tuple key is rejected, not matched
+    try:
+        fits({}, pr, security={("pMAKE", 1): good})
+        raise AssertionError("name-only key accepted")
+    except ValueError:
+        pass
+    # a key valid for the full protocol list but outside the protocols given: no row, raises
+    try:
+        fits({}, pr, protocols=[get("DAKE", 1, "predistributed", "mutual")], security={key: good})
+        raise AssertionError("key outside the rows accepted")
+    except ValueError:
+        pass
+
+
+def test_fits_counts_and_packets():
+    pr = load_profiles()["2.4kbps-GEO"]
     r0 = fits({"max_packets": 3}, pr)
-    assert any(not r["fits"] and r["failed"] == ["max_packets"] for r in r0)
+    assert any(r["result"] == "fail" and r["failed"] == ["max_packets"] for r in r0)
 
 
 def test_profiles_and_row_columns():

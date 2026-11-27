@@ -4,6 +4,11 @@ Turns handshake bytes (handshake/messages.py) into packets, airtime and time to 
 All link inputs are `assumed` (see profiles.json). All outputs are `estimated`,
 model name "link-model v1". No security numbers live here.
 
+Wording that applies to every time in this module:
+  * t_key and t_hs are an expected value, no ARQ timeout. They are a lower bound
+    when p > 0.
+  * R is the net information rate (after any FEC).
+
 Equations (brief C2, section "Model"), message i of B_i bytes:
     n_i = ceil(B_i / P)
     W_i = B_i + n_i h          framing `variable` (default): last packet short
@@ -14,7 +19,7 @@ Equations (brief C2, section "Model"), message i of B_i bytes:
   resend unit `message` : s_i = 1/(1-p)^n_i      (expected sends n_i/(1-p)^n_i)
 Both agree when n_i = 1.
     T_key = sum_{i <= c} T_i, c = last key-confirming message among the counted ones
-            (None when no counted message confirms a key)
+            (None when no counted message confirms a key, or when the split is unknown)
     T_hs  = sum over all counted messages
     A = sum a_i;  airtime per day = A r;  duty cycle = A r / 86400
 Constraint mode:
@@ -24,14 +29,16 @@ Constraint mode:
   n = number of messages inside T_key (target "key") or all counted (target "hs").
 
 LIMITS (state them with every result):
-  * Framing is an assumed input. `variable` ignores padding. `fixed` pads. `wire_bytes`
+  * Framing is an assumed input. `variable` ignores padding. `fixed` pads. `unpadded_bytes`
     is always the unpadded count B + n h, `padded_bytes` is n (P+h).
   * 1/(1-p) is the expected number of sends. It ignores retransmit timeouts and ACK
     delay. Track E measures the timeout effect.
   * Half duplex: messages go one after the other, each waits for the previous one.
   * Loss is independent per packet. Headers h are the same on every packet.
-  * Rows without a per-message split use the total (see `_unsplit`). They are a
-    lower bound.
+  * Rows without a per-message split use the total (see `_unsplit_items`). Their
+    `bound` is "lower bound". The bound applies to t_hs, packets and airtime (and so
+    to everything derived from them: airtime per day, duty cycle, R_min with target
+    "hs"). Their t_key is empty: the key confirming message is unknown.
 
 Choices made where the brief is silent (open questions, reported to the caller):
   * Optional messages (DAKE msg 3) are out by default. A flag includes them.
@@ -40,15 +47,18 @@ Choices made where the brief is silent (open questions, reported to the caller):
     and t_key_note is "no key confirmation". `link_rows` adds the with-msg-3 variant
     as its own row (column `variant`) where the base row has no key confirmation
     (DUAKE predist). DAKE predist already confirms at msg 2, so no extra row unless
-    `with_msg3="all"`. In `fits`, a row with t_key None FAILS max_t_key_s
-    ("max_t_key_s (no key confirmation)"): it gives no key, so it has no time to key.
+    `with_msg3="all"`. Split row with t_key None: `fits` gives max_t_key_s "fail"
+    (it gives no key, so it has no time to key).
   * Unsplit rows (MLKEM-AKE, post-id DAKE, post-id DUAKE) use the `packet` formula
     for both resend units (the `message` formula on the total is not a lower bound).
-    Packets = max(n, ceil(total / P)). Wire bytes: variable total + packets h,
-    fixed packets (P+h). Both are lower bounds on the real sum over messages
-    (sum ceil(B_i/P) >= max(n, ceil(total/P)); sum B_i = total). T_key = T_hs there
-    because the key-confirming index is unknown. `resend_unit_applied` shows the unit.
+    Packets = max(n, ceil(total / P)). Unpadded bytes: total + packets h.
+    Both are lower bounds on the real sum over messages
+    (sum ceil(B_i/P) >= max(n, ceil(total/P)); sum B_i = total). t_key is None with
+    t_key_note "key confirmation index unknown" (T_key is not T_hs: it may be smaller).
+    t_hs = n_messages t_p + airtime of the total, a lower bound. `fits` gives
+    max_t_key_s "unknown" on these rows. `resend_unit_applied` shows the unit.
   * max_packets counts the whole counted handshake, not only the part up to T_key.
+  * `fits` status rules: see `fits`.
 """
 import json
 import math
@@ -165,9 +175,10 @@ def forward(proto, prof: Profile, include_optional: bool = False) -> dict:
     """One output row for one protocol and one profile (brief C2, 'Model').
 
     Keys: protocol identity, variant, link inputs (prof.inputs()), n_messages_counted,
-    packets (whole counted handshake), wire_bytes (unpadded B + n h), padded_bytes
+    packets (whole counted handshake), unpadded_bytes (B + n h), padded_bytes
     n (P+h), framed_bytes (bytes per send under the profile framing), airtime_s (A),
-    t_key_s (None if no key confirmation), t_hs_s, airtime_per_day_s, duty_cycle,
+    t_key_s (None if no key confirmation or split unknown), t_hs_s (expected value, no ARQ
+    timeout, lower bound when p > 0, and when bound is "lower bound"), airtime_per_day_s, duty_cycle,
     split_known, bound, resend_unit_applied, t_key_note, label, model.
     """
     P, h = prof.P, prof.h
@@ -182,29 +193,28 @@ def forward(proto, prof: Profile, include_optional: bool = False) -> dict:
     row.update(prof.inputs())
     if proto.split_known:
         counted, c, note = _plan(proto, include_optional)
-        ns, ts, wire, framed = [], [], 0, 0
+        ns, ts, unpadded, framed = [], [], 0, 0
         for m in counted:
             n = n_packets(m.nbytes, P)
             ns.append(n)
             ts.append(airtime(m.nbytes, prof))
-            wire += m.nbytes + h * n
+            unpadded += m.nbytes + h * n
             framed += send_bytes(m.nbytes, n, prof)
         a_tot = sum(ts)
         t_hs = sum(prof.t_p + a for a in ts)
         t_key = None if c is None else sum(prof.t_p + a for m, a in zip(counted, ts) if m.index <= c)
         row.update(n_messages_counted=len(counted), packets=sum(ns),
-                   wire_bytes=wire, padded_bytes=sum(ns) * (P + h), framed_bytes=framed,
+                   unpadded_bytes=unpadded, padded_bytes=sum(ns) * (P + h), framed_bytes=framed,
                    bound="exact", resend_unit_applied=prof.resend_unit, t_key_note=note)
     else:
         # Unsplit: total and n_messages only (messages.py: split_known False).
         npk, W, n_msg = _unsplit_items(proto, prof)
         a_tot = 8.0 * W / prof.R * send_factor(npk, prof.p, "packet")
-        t_hs = t_key = n_msg * prof.t_p + a_tot
-        row.update(n_messages_counted=n_msg, packets=npk, wire_bytes=proto.total + h * npk,
+        t_hs, t_key = n_msg * prof.t_p + a_tot, None
+        row.update(n_messages_counted=n_msg, packets=npk, unpadded_bytes=proto.total + h * npk,
                    padded_bytes=npk * (P + h), framed_bytes=W, bound="lower bound",
                    resend_unit_applied="packet",
-                   t_key_note="no split: n_messages * t_p + airtime of the total; "
-                              "key confirmation index unknown, T_key = T_hs")
+                   t_key_note="key confirmation index unknown")
     row.update(split_known=proto.split_known, airtime_s=a_tot, t_key_s=t_key, t_hs_s=t_hs,
                airtime_per_day_s=a_tot * prof.r, duty_cycle=a_tot * prof.r / DAY_S,
                label=OUTPUT_LABEL, model=MODEL)
@@ -237,15 +247,22 @@ def min_bitrate(proto, prof: Profile, t_max: float, include_optional: bool = Fal
 
     W_i = n_i (P+h) for fixed framing (the brief's formula), B_i + n_i h for variable
     framing (same derivation). n = number of messages inside T_key (target "key") or
-    all counted messages (target "hs"). Returns {"R_min_bps": float, "reason": ""} or
-    {"R_min_bps": None, "reason": ...}. Never inf or a negative rate. Target "key" on a
-    row with no key confirmation returns None and "no key confirmation".
+    all counted messages (target "hs"). Returns
+    {"R_min_bps": float or None, "reason": str, "bound": "exact" or "lower bound"}.
+    Never inf or a negative rate.
+    Target "key": None with reason "no key confirmation" (split row, none counted) or
+    "key confirmation index unknown" (unsplit row).
+    Target "hs" on an unsplit row works. The work term is a lower bound (see the
+    module LIMITS) and the delay floor n t_p is exact, so R_min is a LOWER bound on the
+    rate needed: `bound` is "lower bound". Rates, like times, are for an expected
+    value with no ARQ timeout, and R is the net information rate (after any FEC).
     """
+    bound = "exact" if proto.split_known else "lower bound"
     if proto.split_known:
         counted, c, _ = _plan(proto, include_optional)
         if target == "key":
             if c is None:
-                return {"R_min_bps": None, "reason": "no key confirmation"}
+                return {"R_min_bps": None, "reason": "no key confirmation", "bound": bound}
             sel = [m for m in counted if m.index <= c]
         else:
             sel = counted
@@ -255,58 +272,125 @@ def min_bitrate(proto, prof: Profile, t_max: float, include_optional: bool = Fal
             work += send_bytes(m.nbytes, n, prof) * send_factor(n, prof.p, prof.resend_unit)
         n_msg = len(sel)
     else:
+        if target == "key":
+            return {"R_min_bps": None, "reason": "key confirmation index unknown", "bound": bound}
         npk, W, n_msg = _unsplit_items(proto, prof)
         work = W * send_factor(npk, prof.p, "packet")
     floor = n_msg * prof.t_p
     if not t_max > floor:
-        return {"R_min_bps": None,
+        return {"R_min_bps": None, "bound": bound,
                 "reason": f"delay floor n t_p = {floor:g} s exceeds T_max = {t_max:g} s"}
-    return {"R_min_bps": 8.0 * work / (t_max - floor), "reason": ""}
+    return {"R_min_bps": 8.0 * work / (t_max - floor), "reason": "", "bound": bound}
 
 
-def _security_lookup(security, row):
-    """security[(key, level)] -> bits or dict(bits, label, source).
-    key is tried as 'name/setting/auth/params', then as the bare protocol name."""
-    if not security:
-        return None
-    for k in (f'{row["protocol"]}/{row["setting"]}/{row["auth"]}/{row["params"]}', row["protocol"]):
-        if (k, row["level"]) in security:
-            v = security[(k, row["level"])]
-            return v if isinstance(v, dict) else {"bits": v, "label": "", "source": ""}
-    return None
+# ------------------------------------------------------------ fits
+PASS, FAIL, UNKNOWN = "pass", "fail", "unknown"
+SEC_FIELDS = ("bits", "label", "source")
+
+
+def row_id(row) -> tuple:
+    """Full row id used as the security key: (protocol, params, setting, auth, level)."""
+    return (row["protocol"], row["params"], row["setting"], row["auth"], row["level"])
+
+
+def _check_security(security, ids):
+    """Validate security = {(protocol, params, setting, auth, level): {bits, label, source}}.
+    Raises ValueError for a key that is not a 5-tuple or matches no row, an entry that
+    is not a dict, a bits value that is not a number, or an empty or missing label or
+    source. No name-only or partial lookups."""
+    for k, v in (security or {}).items():
+        if not (isinstance(k, tuple) and len(k) == 5):
+            raise ValueError(f"security key {k!r} must be (protocol, params, setting, auth, level)")
+        if k not in ids:
+            raise ValueError(f"security key {k!r} matches no row")
+        if not isinstance(v, dict):
+            raise ValueError(f"security entry for {k!r} must be a dict with bits, label, source")
+        bits = v.get("bits")
+        if isinstance(bits, bool) or not isinstance(bits, (int, float)):
+            raise ValueError(f"security entry for {k!r}: bits must be a number")
+        for f in ("label", "source"):
+            if not (isinstance(v.get(f), str) and v[f].strip()):
+                raise ValueError(f"security entry for {k!r}: {f} is missing or empty")
+
+
+def _max_status(value, limit, exact):
+    """Status of `value <= limit`. value is exact: pass or fail. value is only a lower
+    bound on the true value: value > limit is a definite fail (the true value is at
+    least as large), value <= limit is unknown (the true value may be larger)."""
+    if exact:
+        return (PASS if value <= limit else FAIL), ""
+    if value > limit:
+        return FAIL, "lower bound already exceeds the limit"
+    return UNKNOWN, "lower bound is within the limit, the true value may be higher"
 
 
 def fits(limits: dict, prof: Profile, protocols=None, security=None,
          include_optional: bool = False, with_msg3: str = "auto") -> List[dict]:
-    """Rows that meet every limit given, with the failed limits listed (brief, mode 1).
+    """Rows against every limit given. Compare only rows of one (setting, auth): callers
+    must group the output by (setting, auth) first (settings are never ranked together).
 
-    limits keys (all optional): max_t_key_s, max_airtime_per_day_s, max_packets
-    (packets of the whole counted handshake), min_security_bits.
-    Returns every row from `link_rows` with `fits` (bool) and `failed` (list of names).
-    A row with t_key None (no key confirmation) fails max_t_key_s, listed as
-    "max_t_key_s (no key confirmation)": it never confirms a key, so no time to key
-    can be claimed. A missing security entry gives security_bits "unknown" and fails
-    min_security_bits. It is never a pass.
+    limits keys (all optional): max_t_key_s, max_t_hs_s, max_airtime_per_day_s,
+    max_packets (packets of the whole counted handshake), min_security_bits.
+    Times are expected values, no ARQ timeout (lower bound when p > 0).
+
+    Each row of `link_rows` is returned with:
+      limit_status  {limit name: "pass" | "fail" | "unknown"} for the limits given
+      limit_reason  {limit name: text} (empty text for a plain pass or fail)
+      result        "pass" if every given limit passes, "fail" if any given limit fails,
+                    else "unknown" (no limit given: "pass")
+      failed, unknown   lists of limit names with that status
+      security_bits, security_label, security_source ("unknown", "unknown", "" if no entry)
+
+    Per-limit rules:
+      max_t_key_s: split row with t_key None (no key confirmation): fail ("no key
+        confirmation"). Unsplit row (t_key empty, index unknown): unknown. Otherwise
+        exact: pass if t_key <= limit, else fail.
+      max_t_hs_s, max_airtime_per_day_s, max_packets: exact row: pass or fail. Unsplit
+        row (bound "lower bound"): the value is a lower bound, so value > limit is fail
+        and value <= limit is unknown, never pass.
+      min_security_bits: entry present: pass if bits >= limit else fail. No entry:
+        unknown.
+
+    security: {(protocol, params, setting, auth, level): {"bits", "label", "source"}}.
+    The key is the full row id (see `row_id`). Raises ValueError for a missing or empty
+    label or source, a non-numeric bits, or a key that matches no row.
     """
+    rows = link_rows(prof, protocols, include_optional, with_msg3)
+    _check_security(security, {row_id(r) for r in rows})
     out = []
-    for row in link_rows(prof, protocols, include_optional, with_msg3):
-        failed = []
+    for row in rows:
+        exact = row["bound"] == "exact"
+        st, why = {}, {}
+
+        def put(name, res):
+            st[name], why[name] = res
+
         if "max_t_key_s" in limits:
-            if row["t_key_s"] is None:
-                failed.append("max_t_key_s (no key confirmation)")
-            elif not row["t_key_s"] <= limits["max_t_key_s"]:
-                failed.append("max_t_key_s")
-        if "max_airtime_per_day_s" in limits and not row["airtime_per_day_s"] <= limits["max_airtime_per_day_s"]:
-            failed.append("max_airtime_per_day_s")
-        if "max_packets" in limits and not row["packets"] <= limits["max_packets"]:
-            failed.append("max_packets")
-        sec = _security_lookup(security, row)
+            if row["t_key_s"] is not None:
+                put("max_t_key_s", _max_status(row["t_key_s"], limits["max_t_key_s"], True))
+            elif row["split_known"]:
+                put("max_t_key_s", (FAIL, "no key confirmation"))
+            else:
+                put("max_t_key_s", (UNKNOWN, "key confirmation index unknown"))
+        if "max_t_hs_s" in limits:
+            put("max_t_hs_s", _max_status(row["t_hs_s"], limits["max_t_hs_s"], exact))
+        if "max_airtime_per_day_s" in limits:
+            put("max_airtime_per_day_s",
+                _max_status(row["airtime_per_day_s"], limits["max_airtime_per_day_s"], exact))
+        if "max_packets" in limits:
+            put("max_packets", _max_status(row["packets"], limits["max_packets"], exact))
+        sec = (security or {}).get(row_id(row))
         row["security_bits"] = sec["bits"] if sec else "unknown"
         row["security_label"] = sec["label"] if sec else "unknown"
         row["security_source"] = sec["source"] if sec else ""
-        if "min_security_bits" in limits and not (sec and sec["bits"] >= limits["min_security_bits"]):
-            failed.append("min_security_bits" if sec else "min_security_bits (unknown)")
-        row["fits"] = not failed
-        row["failed"] = failed
+        if "min_security_bits" in limits:
+            if sec:
+                put("min_security_bits", (PASS if sec["bits"] >= limits["min_security_bits"] else FAIL, ""))
+            else:
+                put("min_security_bits", (UNKNOWN, "no security entry for this row"))
+        row["limit_status"], row["limit_reason"] = st, why
+        row["failed"] = [k for k, v in st.items() if v == FAIL]
+        row["unknown"] = [k for k, v in st.items() if v == UNKNOWN]
+        row["result"] = FAIL if row["failed"] else (UNKNOWN if row["unknown"] else PASS)
         out.append(row)
     return out
