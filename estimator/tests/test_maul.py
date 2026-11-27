@@ -46,6 +46,24 @@ def test_shape():
     assert MP.mlwe_shape("Maul1024") == (1024, 9473, 1280)
 
 
+def _maul_py_all(name, k, q, rqc, rq2):
+    """Block sizes of both attacks, parsed from the rows Maul.py prints: 'Primal & m & beta & ...'."""
+    code = (
+        "import sys, warnings; sys.dont_write_bytecode = True; warnings.filterwarnings('ignore');"
+        "sys.path.insert(0, %r);"
+        "from Maul import *;"
+        "ps = MaulParameterSet(256, %d, 4, 4, %d, %d, %d, %d);"
+        "MLWE_summarize_attacks(Maul_to_MLWE(ps))"
+    ) % (DAKE_T5, k, q, q, rqc, rq2)
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
+    res = {}
+    for l in out.splitlines():
+        f = [x.strip() for x in l.split("&")]
+        if f[0] in ("Primal", "Dual"):
+            res[f[0].lower()] = int(f[2])
+    return res
+
+
 def _maul_py(name, k, q, rqc, rq2):
     # Run in a subprocess: Maul.py imports modules named like the security-estimates ones.
     code = (
@@ -75,6 +93,19 @@ def test_maul512_reproduces_table5_bikz_337():
 ])
 def test_maul_slow_levels(name, k, q, rqc, rq2, bikz):
     assert _maul_py(name, k, q, rqc, rq2)[0] == bikz
+
+
+@pytest.mark.skipif(not SLOW, reason="slow (minutes); set MAUL_SLOW=1")
+@pytest.mark.parametrize("name,k,q,rqc,rq2,primal,dual", [
+    ("Maul512", 2, 7681, 2 ** 10, 2 ** 4, 339, 337),
+    ("Maul768", 3, 7681, 2 ** 11, 2 ** 6, 561, 557),
+    ("Maul1024", 4, 9473, 2 ** 12, 2 ** 5, 773, 766),
+])
+def test_maul_py_primal_and_dual_beta(name, k, q, rqc, rq2, primal, dual):
+    # Maul.py prints primal then dual (see _maul_py); the constants in maul_params must match both.
+    assert MP.CORE_SVP_BETA[name] == (primal, dual)
+    out = _maul_py_all(name, k, q, rqc, rq2)
+    assert out["primal"] == primal and out["dual"] == dual
 
 
 @pytest.mark.skipif(not SLOW, reason="slow; set MAUL_SLOW=1")
@@ -283,3 +314,43 @@ def test_kyber_model_excluded_and_noted():
     assert "RC.Kyber" not in src.replace("# The Kyber cost model (RC.Kyber)", "")
     assert "known issue 23" in MP.KYBER_COST_MODEL_NOTE.lower() or "issue 23" in MP.KYBER_COST_MODEL_NOTE
     assert "notes=MP.KYBER_COST_MODEL_NOTE" in src
+
+
+def test_tie_break_core_svp_maul512_quantum_names_dual():
+    # primal 339 and dual 337 both give 89 quantum bits; the smaller beta (dual) must win.
+    rows = [r for r in MP.core_svp_rows() if r["scheme"] == "Maul512"
+            and r["cost_model"] == "Core-SVP quantum"]
+    by = {r["attack"]: r for r in rows}
+    assert by["primal"]["log2_rop"] == by["dual"]["log2_rop"] == 89
+    assert by["min_of_two"]["attack_min"] == "dual" and by["min_of_two"]["beta"] == 337
+
+
+def test_argmin_attack_ties_ignore_dict_order():
+    order = MP.ATTACK_ORDER
+    a = {"dual": (100.0, 300), "usvp": (100.0, 300)}
+    b = {"usvp": (100.0, 300), "dual": (100.0, 300)}
+    assert MP.argmin_attack(a, order) == MP.argmin_attack(b, order) == "usvp"  # order breaks full ties
+    assert MP.argmin_attack({"usvp": (100.0, 340), "dual": (100.0, 339)}, order) == "dual"  # beta first
+    assert MP.argmin_attack({"usvp": (100.0, ""), "dual": (100.0, 400)}, order) == "dual"  # empty beta last
+    src = open(os.path.join(ROOT, "estimator", "maul_lattice.sage"), encoding="utf-8").read()
+    assert "MP.argmin_attack" in src and "min(ok" not in src
+
+
+def test_mode_strings():
+    q = "Core-SVP 0.265\u00b7\u03b2, logical cost, asymptotic, QRAM access at unit cost, no error correction, not physical cost"
+    assert MP.MODE_QUANTUM == q
+    modes = {r["cost_model"]: r["cost_model_mode"] for r in MP.core_svp_rows()}
+    assert modes["Core-SVP quantum"] == q
+    assert "0.292" in MP.MODE_CLASSICAL and "0.2075" in MP.MODE_PARANOID
+    for s in (MP.MODE_CLASSICAL, MP.MODE_PARANOID, MP.MODE_QUANTUM):
+        assert "QRAM free" not in s
+    src = open(os.path.join(ROOT, "estimator", "maul_lattice.sage"), encoding="utf-8").read()
+    assert "QRAM free" not in src and "MP.MODE_QUANTUM" in src
+
+
+def test_dake_commit_full_and_failure_columns():
+    assert MP.DAKE_ESTIMATOR_COMMIT == "883bf0f0ae7a227d9ed3cd7dd3574411077d1ce1"
+    assert {r["tool_commit"] for r in MP.core_svp_rows()} == {MP.DAKE_ESTIMATOR_COMMIT}
+    assert [MP.MAUL[n]["failure_log2"] for n in MP.MAUL] == [-150, -196, -257]
+    src = open(os.path.join(ROOT, "estimator", "maul_lattice.sage"), encoding="utf-8").read()
+    assert "failure_log2=p[" in src and "MP.INSTANCE_TEXT" in src

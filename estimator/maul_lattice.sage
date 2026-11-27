@@ -16,7 +16,8 @@ What it does
 
   DEFAULT RULE (same for every scheme in this repo): for each cost model the default row is
   the minimum log2 rop over ALL attacks of the set, attack = "default_min", and column
-  attack_min says which attack gave it. Column usvp_best_bits repeats the uSVP (primal) cost
+  attack_min says which attack gave it. Ties: smaller beta wins, then the order of
+  maul_params.ATTACK_ORDER (never dict order). Column usvp_bits repeats the uSVP (primal) cost
   on the default row, because G6K experiments validate the primal. Never report only the
   primal; never hide the dual.
 
@@ -43,14 +44,18 @@ column value with these rows (columns tool, tool_commit, cost_model differ).
 Limit: this is the Heuristic 2-3 lower bound on Hint-MLWE security. The reduction is not
 tight below the smoothing parameter (Sec. 5.5, p. 20). Not an assessment of Maul.
 
-Run (repo root). The CSV goes to stdout; the shell redirect below refuses to overwrite
-(set -C), which keeps the rule "never overwrite a committed result":
-  ( set -C; scripts/in-docker.sh sage estimator/maul_lattice.sage > results/<new_name>.csv )
-Write provenance separately:
-  scripts/provenance.sh estimated "<desc>" > results/<name>.meta.json
+Run (repo root; phase 2). The raw stdout is kept as a result file, unchanged:
+  (a) scripts/in-docker.sh -d maul_sage sage estimator/maul_lattice.sage
+  (b) docker logs maul_sage > results/maul_security.sage_stdout.csv 2> maul_sage.err
+      (stdout only goes to the CSV; stderr goes to the .err file, outside results/)
+  (c) python3 estimator/maul_merge.py results/maul_security.sage_stdout.csv results/maul_security.csv
+  (d) scripts/provenance.sh estimated x > prov.json
+      python3 estimator/maul_meta.py prov.json <sage_run_commit> results/maul_security.meta.json
+Both (c) and (d) refuse to overwrite. See estimator/maul_meta.py for the meta description.
 """
 import os, sys, csv, subprocess
 sys.dont_write_bytecode = True
+sys.stdout.reconfigure(encoding="utf-8")  # mode texts contain the middle dot and beta
 sys.path.insert(0, "external/lattice-estimator")
 sys.path.insert(0, "estimator")
 from estimator import *
@@ -73,15 +78,15 @@ def est_commit():
 # would not be comparable across models. The same text goes into the CSV column "notes"
 # (MP.KYBER_COST_MODEL_NOTE) on every row.
 MODELS = [
-    ("ADPS16", RC.ADPS16, "classical Core-SVP 0.292*beta", "default"),
+    ("ADPS16", RC.ADPS16, MP.MODE_CLASSICAL, "default"),
     ("MATZOV", RC.MATZOV, "classical, MATZOV 2022", "band"),
     ("BDGL16", RC.BDGL16, "classical, BDGL16 sieve", "band"),
     ("GJ21", RC.GJ21, "classical, Guo-Johansson 2021", "band"),
-    ("ADPS16-quantum", ADPS16(mode="quantum"), "quantum Core-SVP 0.265*beta, logical, QRAM free", "compare"),
-    ("ADPS16-paranoid", ADPS16(mode="paranoid"), "paranoid 0.2075*beta, lower bound not an attack", "compare"),
+    ("ADPS16-quantum", ADPS16(mode="quantum"), MP.MODE_QUANTUM, "compare"),
+    ("ADPS16-paranoid", ADPS16(mode="paranoid"), MP.MODE_PARANOID, "compare"),
 ]
 
-ATTACKS = ["arora-gb", "bkw", "usvp", "bdd", "bdd_hybrid", "bdd_mitm_hybrid", "dual", "dual_hybrid"]
+ATTACKS = list(MP.ATTACK_ORDER)
 NOISES = [("DiscreteGaussian", "assumed_default", lambda sig: ND.DiscreteGaussian(sig)),
           ("CenteredBinomial(2)", "assumed_alt", lambda sig: ND.CenteredBinomial(2))]
 
@@ -114,7 +119,8 @@ def run(commit):
                 if msg:
                     res = {a: ("", "", "", msg) for a in ATTACKS}
                 ok = {a: v for a, v in res.items() if v[2] != "" and v[2] != float("inf")}
-                best = min(ok, key=lambda a: ok[a][2]) if ok else ""
+                # Ties: smaller bits, then smaller beta, then MP.ATTACK_ORDER (not dict order).
+                best = MP.argmin_attack({a: (v[2], v[0]) for a, v in ok.items()}, ATTACKS)
                 usvp_bits = res["usvp"][2]
                 for attack in ATTACKS + ["default_min"]:
                     src = best if attack == "default_min" else attack
@@ -132,7 +138,8 @@ def run(commit):
                         log2_rop=("inf" if bits == float("inf") else round(bits, 1) if bits != "" else ""),
                         usvp_bits=(round(usvp_bits, 1) if usvp_bits not in ("", float("inf")) else ""),
                         label="estimated",
-                        instance="Maul Hint-MLWE as MLWE, sigma=sigma_1/sqrt(2) (2025/1755 Sec 5.4)",
+                        instance=MP.INSTANCE_TEXT,
+                        failure_log2=p["failure_log2"], failure_source=MP.FAILURE_SOURCE,
                         error=err, notes=MP.KYBER_COST_MODEL_NOTE))
     return rows
 
