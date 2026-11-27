@@ -1,0 +1,27 @@
+{
+  "model": "link-model v1",
+  "label": "assumed",
+  "note": "Every field below is an assumed input. 'why' says why, 'range_tried' says what the sweep covers. No field is measured.",
+  "defaults": {"P": 1000, "h": 28, "p": 0.01, "r": 24, "resend_unit": "packet", "framing": "variable"},
+  "profiles": [
+    {"name": "2.4kbps-GEO", "R": 2400, "t_p": 0.27, "P": 1000, "h": 28, "p": 0.01, "r": 24, "resend_unit": "packet", "framing": "variable",
+     "why": "2.4 kbps: narrowband military SATCOM order of magnitude. GEO one-way delay 0.27 s (about 36000 km up and down). P=1000 and h=28 (IPv4 20 + UDP 8) are generic choices. p=0.01 is a mild loss. r=24 is one rekey per hour. framing=variable (last packet short, so byte savings stay visible; fixed is in the sweep). All assumed, not taken from a named system."},
+    {"name": "9.6kbps-GEO", "R": 9600, "t_p": 0.27, "P": 1000, "h": 28, "p": 0.01, "r": 24, "resend_unit": "packet", "framing": "variable",
+     "why": "Same as 2.4kbps-GEO with a 4 times higher rate. Assumed."},
+    {"name": "2.4kbps-LEO", "R": 2400, "t_p": 0.02, "P": 1000, "h": 28, "p": 0.01, "r": 24, "resend_unit": "packet", "framing": "variable",
+     "why": "Same as 2.4kbps-GEO with LEO one-way delay 0.02 s. Assumed."},
+    {"name": "9.6kbps-LEO", "R": 9600, "t_p": 0.02, "P": 1000, "h": 28, "p": 0.01, "r": 24, "resend_unit": "packet", "framing": "variable",
+     "why": "9.6 kbps and LEO delay 0.02 s. Assumed."}
+  ],
+  "sweep": {
+    "R": [2400, 9600],
+    "t_p": {"GEO": 0.27, "LEO": 0.02},
+    "p": [0, 0.01, 0.05, 0.10],
+    "P": [200, 1000, 1472],
+    "h": [0, 28],
+    "r": [1, 24, 96],
+    "resend_unit": ["packet", "message"],
+    "framing": ["variable", "fixed"],
+    "why": "Ranges tried. P=1472 is the Ethernet MTU 1500 minus IPv4 and UDP headers. P=200 is a small-frame link. h=0 is an idealised link, h=28 is IPv4 plus UDP. r=1, 24 and 96 are a daily, hourly and 15 minute rekey. framing variable sends the last packet short (default, because padding makes a 32 B tag cost a full 1,028 B frame and hides the byte savings), fixed pads every packet to P (fixed-frame links). resend_unit depends on the link layer: packet means per-packet ARQ, message means one lost packet resends the message (for example IP fragmentation)."
+  }
+}
