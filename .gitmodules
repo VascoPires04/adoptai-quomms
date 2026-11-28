@@ -4,3 +4,12 @@
 [submodule "external/lattice-estimator"]
 	path = external/lattice-estimator
 	url = https://github.com/malb/lattice-estimator.git
+[submodule "external/security-estimates"]
+	path = external/security-estimates
+	url = https://github.com/pq-crystals/security-estimates
+[submodule "external/dake_estimator"]
+	path = external/dake_estimator
+	url = https://github.com/tlegavre/dake_estimator
+[submodule "external/leaky-LWE-Estimator"]
+	path = external/leaky-LWE-Estimator
+	url = https://github.com/lducas/leaky-LWE-Estimator
