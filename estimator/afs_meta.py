@@ -92,12 +92,16 @@ DUAL_HYBRID_TEXT = (
     "dual_hybrid. So at levels 3 and 5 the lattice-estimator default_min sits below the Core-SVP "
     "classical primal (179 and 243, the column that matches Table 2) and below the Core-SVP classical "
     "min_of_two (178 and 241, the dual); against usvp the drop comes from dual_hybrid alone. At levels 3 "
-    "and 5 this puts AFS-MLKEM below its own Table 2 under lattice-estimator. The same pattern as Maul at "
+    "and 5 this puts AFS-MLKEM below its own Table 2 under lattice-estimator. ML-KEM shows the same at all "
+    "three levels (ADPS16 dual_hybrid 115.5 / 174.3 / 241.8 against Table 2 117 / 183 / 256, "
+    "results/estimates.csv), so this is a property of the lattice-estimator dual_hybrid, not of AFS. "
+    "The same pattern as Maul at "
     "level 5 (handoff step 6, open). Compare schemes only within one tool and one rule. Known issue 25 "
     "(Core-SVP dual against lattice-estimator dual) applies here too.")
 CIPHERTEXT_TEXT = (
     "Sample count: the Core-SVP rows let the script choose up to 256 (k+1) samples (the shape of Thm 7.3, "
-    "MLWE_{B_eta1,k+1,k,q}). At level 1 it chose m = 519 (primal) and 508 (dual), so the primal row uses "
+    "MLWE_{B_eta1,k+1,k,q}). At level 1 it chose m = 519 (primal) and 508 (dual); levels 3 and 5 not "
+    "recorded. So at level 1 the primal row uses "
     "more than the 256 k samples of the key instance (Thm 7.2). The lattice-estimator rows use m = 256 k. "
     "The m chosen is printed by the script but not stored in the CSV. A quick lattice-estimator check of "
     "the ciphertext instance with an error of B_eta2 was a setup error and is not used.")
@@ -140,7 +144,7 @@ def run_commands(*, sage_run_commit, run_start, run_end, exit_code, threads,
         f"estimator/afs_lattice.sage; "
         f"(b) docker logs afs_sage > results/afs_security.sage_stdout.csv 2> afs_sage.err "
         f"(stdout only; stderr outside results/), then docker rm afs_sage; "
-        f"(c) at commit {core_svp_test_commit}: {SLOW_TEST_CMD}; "
+        f"(c) on code {core_svp_test_commit}: {SLOW_TEST_CMD}; "
         f"(d) python3 estimator/afs_merge.py results/afs_security.sage_stdout.csv "
         f"results/afs_security.csv (to recheck from a clean clone: merge to a scratch path and diff "
         f"against results/afs_security.csv; the merge refuses to overwrite); "
@@ -149,7 +153,7 @@ def run_commands(*, sage_run_commit, run_start, run_end, exit_code, threads,
         f"(f) python3 estimator/afs_meta.py prov.json results/afs_security.csv "
         f"results/afs_security.meta.json --sage-run-commit {sage_run_commit} "
         f"--run-start {run_start} --run-end {run_end} --exit-code {exit_code} --threads {threads} "
-        f"--core-svp-test-commit {core_svp_test_commit} --core-svp-test-date {core_svp_test_date}")
+        f"--core-svp-test-commit '{core_svp_test_commit}' --core-svp-test-date {core_svp_test_date}")
 
 
 def build_description(le_commit, core_test_commit, core_test_date, commands):
@@ -171,7 +175,7 @@ def build_description(le_commit, core_test_commit, core_test_date, commands):
         f"{SE_SETUP_TEXT} "
         f"The Core-SVP betas (primal 386 / 614 / 832, dual 384 / 610 / 825) are constants in "
         f"afs_params.py. Betas and the printed primal C and Q confirmed against security-estimates "
-        f"output at repo commit {core_test_commit} on {core_test_date} by the slow tests "
+        f"output on code {core_test_commit} on {core_test_date} by the slow tests "
         f"{' and '.join(CORE_SVP_TESTS)}. "
         f"{DUAL_HYBRID_TEXT} "
         f"{AP.KYBER_COST_MODEL_NOTE} "
