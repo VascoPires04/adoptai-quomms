@@ -2,8 +2,10 @@
 
 Rule. A protocol is as strong as its weakest component (min over components), and the
 binding component is recorded. Headline scale: Core-SVP classical, min of primal and dual.
-sec_binding names the component of core_svp_c; sec_binding_q names the component of core_svp_q
-(they can differ, since each column takes its own min).
+sec_binding names the component of core_svp_c (and of core_svp_c_primal, core_svp_c_dual);
+sec_binding_q names the component of core_svp_q (they can differ, since each column takes its own
+min). le_adps16_min, le_band_lo, le_band_hi: min over components per column, so they may come
+from a component other than sec_binding.
 Failure. One component: its rate, label and source. Two components (Maul+ML-KEM, DAKE): the
 handshake fails if either KEM fails, so failure = max of the component rates (the larger
 probability), label estimated, same rule as handshake/messages.py _fail_two_kem / _DELTA_RULE.
@@ -147,12 +149,16 @@ def scheme_security(rows, scheme_prefix, file_name):
         band = {m: [r["log2_rop"] for r in lat if r["role"] == "band" and r["cost_model"] == m]
                 for m in BAND_MODELS}
         a, lo, hi = _lattice_cols(adps, band)
+        # The quantum min_of_two row must equal the min of the quantum primal and dual rows.
+        q_check = _min_str([(_num(qp["log2_rop"]), qp["log2_rop"]),
+                            (_num(qd["log2_rop"]), qd["log2_rop"])])
+        if q_check != qm["log2_rop"]:
+            raise ValueError("%s L%s: quantum min_of_two %s differs from min(primal, dual) %s"
+                             % (file_name, lvl, qm["log2_rop"], q_check))
         out[lvl] = {
             "name": cm["scheme"], "c_primal": cp["log2_rop"], "c_dual": cd["log2_rop"],
             "c": cm["log2_rop"], "q": qm["log2_rop"],
-            "q_mode": qm["cost_model_mode"],
-            "q_check": _min_str([(_num(qp["log2_rop"]), qp["log2_rop"]),
-                                 (_num(qd["log2_rop"]), qd["log2_rop"])]),
+            "q_mode": qm["cost_model_mode"], "q_check": q_check,
             "adps": a, "lo": lo, "hi": hi,
             "failure_log2": cm["failure_log2"], "failure_label": cm["failure_label"],
             "failure_source": cm["failure_source"],
