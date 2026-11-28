@@ -45,35 +45,6 @@ def read_le_rows(path, expected_rows=EXPECTED_LE_ROWS):
     return rows
 
 
-def noise_shape_result(rows):
-    """Text from the rows: which attacks change between the two noise shapes (noise_role
-    assumed_default against assumed_alt) and whether any default_min changes. A change is any
-    difference in log2_rop, beta or attack_min for the same scheme, cost model and attack."""
-    by = {}
-    for r in rows:
-        if r["tool"] != "lattice-estimator":
-            continue
-        by.setdefault((r["scheme"], r["cost_model"], r["attack"]), {})[r["noise_role"]] = (
-            r["log2_rop"], r["beta"], r["attack_min"])
-    changed, pairs = {}, 0
-    for (scheme, cm, attack), v in by.items():
-        if "assumed_default" in v and "assumed_alt" in v:
-            pairs += 1
-            if v["assumed_default"] != v["assumed_alt"]:
-                changed.setdefault(attack, []).append((scheme, cm))
-    names = sorted(changed)
-    dm = changed.get("default_min", [])
-    head = (f"Noise shape check (DiscreteGaussian(sigma=1) against CenteredBinomial(eta=2), both variance 1; "
-            f"{pairs} scheme, cost model, attack pairs compared on log2_rop, beta, attack_min): ")
-    if dm:
-        tail = f"default_min CHANGES for {len(dm)} of its pairs ({sorted(dm)})."
-    else:
-        tail = "default_min is unchanged under both shapes. "
-    tail += ("Attacks that change: " + ", ".join(f"{a} ({len(changed[a])} pairs)" for a in names) + "."
-             if names else "No attack changes.")
-    return head + tail
-
-
 def check_blocks(core, le):
     """Raise if the blocks share a cost model or a row lacks a column."""
     for x in core + le:

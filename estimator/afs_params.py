@@ -103,12 +103,12 @@ def core_svp_rows():
                     attack_min=(best if attack == "min_of_two" else ""),
                     cost_model=cname, cost_model_mode=mode, role="core_svp",
                     noise="centered binomial B_eta1 (MLWE_security.py, sigma=sqrt(eta1/2))",
-                    noise_role="", noise_label="sourced",
+                    noise_role="", noise_label="assumed",
                     sigma=round(sigma_cb(p["eta1"]), 4), n=n, k=p["k"], q=q, m_max=m_max,
                     beta=beta, dim_d="", log2_rop=bits[src], usvp_bits="",
                     label="estimated", instance=INSTANCE_TEXT,
                     failure_log2=p["failure_log2"], failure_source=FAILURE_SOURCE,
                     error="", notes="Core-SVP primal reproduces printed C, Q of Table 2 (floor of "
-                    "bits); distribution is our reading of Thm 7.2/7.3, not stated for the table. "
+                    "bits); noise model not stated in AFS, B_eta1 inferred because it reproduces Table 2. "
                     "No compression noise, eta2 unused in the security part."))
     return rows

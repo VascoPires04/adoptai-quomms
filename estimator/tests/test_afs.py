@@ -60,23 +60,45 @@ def test_core_svp_rows_columns_and_count():
     assert all(r["label"] == "estimated" for r in rows)
 
 
-def _run_se(k, eta1, du, dv):
+def _run_se(name):
+    """Run security-estimates (MLWE_security.py) on one AFS-MLKEM set. Returns
+    {"primal": (beta, C, Q, P), "dual": (beta, C, Q, P)} parsed from the printed table rows
+    ("Primal & m & beta & C & Q & P"), bits floored by the script.
+    ke_ct = eta2 (Table 2, p. 25). Kyber_to_MLWE (Kyber.py line 28) refuses a parameter set whose
+    ciphertext error variance eta2/2 + rounding variance is below the key error variance eta1/2.
+    With ke_ct = 2 at level 1 (eta1 = 5) that guard fails, so eta2 must be the sourced value.
+    The security part itself uses only n, k, eta1 and q (MLWEParameterSet(n, k, k+1, eta1, q))."""
+    p = AP.AFS[name]
     code = (
         "import sys, warnings; sys.dont_write_bytecode = True; warnings.filterwarnings('ignore');"
         "sys.path.insert(0, %r);"
         "from Kyber import *;"
-        "ps = KyberParameterSet(256, %d, %d, %d, 7681, 7681, 2**%d, 2**%d, ke_ct=2);"
-        "print('RESULT', MLWE_summarize_attacks(Kyber_to_MLWE(ps)))"
-    ) % (SE, k, eta1, eta1, du, dv)
+        "ps = KyberParameterSet(256, %d, %d, %d, %d, %d, 2**%d, 2**%d, ke_ct=%d);"
+        "MLWE_summarize_attacks(Kyber_to_MLWE(ps))"
+    ) % (SE, p["k"], p["eta1"], p["eta1"], p["q"], p["q"], p["du"], p["dv"], p["eta2"])
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
-    return eval([l for l in out.splitlines() if l.startswith("RESULT")][0][6:])  # dual row
+    res = {}
+    for line in out.splitlines():
+        parts = [x.strip() for x in line.split("&")]
+        if parts[0] in ("Primal", "Dual") and len(parts) == 6:
+            res[parts[0].lower()] = tuple(int(x) for x in parts[2:])
+            res[parts[0].lower() + "_m"] = int(parts[1])
+    assert {"primal", "dual"} <= set(res), out[-500:]
+    return res
 
 
 @pytest.mark.skipif(not SLOW, reason="slow (minutes); set AFS_SLOW=1")
-def test_security_estimates_dual_matches_stored_beta_level1():
-    # summarize returns the dual row: (beta, classical, quantum, paranoid).
-    beta, c, q, p = _run_se(2, 5, 11, 4)
-    assert beta == AP.CORE_SVP_BETA["AFS-MLKEM-1"][1]
+@pytest.mark.parametrize("name", list(AP.AFS))
+def test_security_estimates_matches_stored_beta_and_bits(name):
+    """Confirms the CORE_SVP_BETA constants (primal, dual) and the printed Table 2 C, Q (primal)."""
+    r = _run_se(name)
+    bp, bd = AP.CORE_SVP_BETA[name]
+    assert r["primal"][0] == bp and r["dual"][0] == bd
+    assert r["primal"][1:3] == (AP.AFS[name]["printed_c"], AP.AFS[name]["printed_q"])
+    # The script chooses m up to 256 (k+1) samples (Thm 7.3 shape); print it for the meta record.
+    k = AP.AFS[name]["k"]
+    assert 0 < r["primal_m"] <= 256 * (k + 1) and 0 < r["dual_m"] <= 256 * (k + 1)
+    print(f"{name}: primal m={r['primal_m']}, dual m={r['dual_m']}")
 
 
 def test_smoke_generated_parameter_objects():
@@ -91,3 +113,12 @@ def test_smoke_generated_parameter_objects():
     assert len(lines) == 6
     assert "n=512, q=7681" in lines[0] and "m=512" in lines[0] and "σ=1.58" in lines[0]
     assert "σ=2.24" in lines[1]  # composite B_{2 eta1}: variance 5
+
+
+def test_noise_label_assumed_everywhere():
+    # AFS does not state its noise model for Table 2; B_eta1 is inferred because it reproduces
+    # Table 2 (p. 25). So noise_label is "assumed" on every row, as in results/maul_security.csv.
+    assert {r["noise_label"] for r in AP.core_svp_rows()} == {"assumed"}
+    src = open(os.path.join(ROOT, "estimator", "afs_lattice.sage"), encoding="utf-8").read()
+    assert 'noise_label="assumed"' in src and '"sourced" if nrole' not in src
+    assert "variance %g" in src  # short variance text, not a Sage RealNumber

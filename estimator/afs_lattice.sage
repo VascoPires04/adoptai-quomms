@@ -6,8 +6,9 @@ What it does
   samples m = n*k. Parameters: Table 2, p. 25. Same instance shape as the ML-KEM rows of
   results/estimates.csv (schemes.Kyber512 has m = n), so the rows are comparable.
 
-  Where the distribution comes from (label: sourced for B_eta1, assumed for the shape of the
-  composite key). Fig. 9 (p. 24): s and e are drawn from B_eta1. Theorems 7.2 and 7.3 (pp. 24-25)
+  Where the distribution comes from (noise_label "assumed" for every row, as in the Maul CSV:
+  AFS does not state its noise model for Table 2; B_eta1 is inferred because the Core-SVP rows
+  reproduce Table 2, p. 25). Fig. 9 (p. 24): s and e are drawn from B_eta1. Theorems 7.2 and 7.3 (pp. 24-25)
   reduce IND-CPA to MLWE_{B_eta1,k,k,q} and MLWE_{B_eta1,k+1,k,q}. We use B_eta1 for s and e.
   The composite key csk = sk_s + sk_e (Sec. 7.2, p. 24) would be B_{2 eta1}, variance eta1. That
   is inferred, not stated. It is run as a second noise shape, noise_role "assumed_alt", and is
@@ -57,7 +58,7 @@ ATTACKS = list(AP.ATTACK_ORDER)
 
 def noise_objects(eta1):
     """(noise text, noise_role, distribution) for the two shapes. Variance eta1/2 and eta1."""
-    return [("CenteredBinomial(eta1=%d), variance %s" % (eta1, eta1 / 2.0), "assumed_default",
+    return [("CenteredBinomial(eta1=%d), variance %g" % (eta1, float(eta1) / 2), "assumed_default",
              ND.CenteredBinomial(eta1)),
             ("CenteredBinomial(2*eta1=%d), variance %d (composite key, inferred)" % (2 * eta1, eta1),
              "assumed_alt", ND.CenteredBinomial(2 * eta1))]
@@ -108,7 +109,7 @@ def run(commit):
                         attack_min=(best if attack == "default_min" else ""),
                         cost_model=mname, cost_model_mode=mode, role=role,
                         noise=noise, noise_role=nrole,
-                        noise_label=("sourced" if nrole == "assumed_default" else "assumed"),
+                        noise_label="assumed",  # AFS does not state its noise model; B_eta1 inferred (reproduces Table 2)
                         sigma=round(sig, 4), n=n, k=p["k"], q=q, m_max=m, beta=beta, dim_d=d,
                         log2_rop=("inf" if bits == float("inf") else round(bits, 1) if bits != "" else ""),
                         usvp_bits=(round(usvp_bits, 1) if usvp_bits not in ("", float("inf")) else ""),
