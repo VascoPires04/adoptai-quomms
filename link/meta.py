@@ -9,6 +9,8 @@ row_count, columns, runner, threads and command.
                exists) "docker image <id>", with <id> = image_id from the provenance
                JSON. If that is missing or "missing", detection is unclear and the
                caller must give --runner TEXT. --runner always wins.
+               On host runs the provenance image_id and nproc are recorded in the meta
+               but not used (the runner text is the host python version, threads is 1).
   threads      1 (pure Python, one thread).
   command      list of the phase 2 commands, as run: the paths are the real arguments.
 Refuses to overwrite <out.meta.json>. Refuses unless the CSV is byte for byte what
@@ -29,7 +31,8 @@ from link import run  # noqa: E402
 
 
 def detect_runner(prov, override=None):
-    """Runner text. override wins. /.dockerenv present: "docker image <id>" from the
+    """Runner text. override wins. On host runs image_id and nproc stay in the provenance
+    JSON (recorded) but are not used here. /.dockerenv present: "docker image <id>" from the
     provenance image_id, ValueError if unknown. Else "host python3 <version>"."""
     if override:
         return override

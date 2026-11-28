@@ -29,7 +29,7 @@ Constraint mode:
   n = number of messages inside T_key (target "key") or all counted (target "hs").
 
 LIMITS (state them with every result):
-  * Framing is an assumed input. `variable` ignores padding. `fixed` pads. `unpadded_bytes`
+  * Framing is an assumed input. `variable` has no padding by assumption. `fixed` pads. `unpadded_bytes`
     is always the unpadded count B + n h, `padded_bytes` is n (P+h).
   * 1/(1-p) is the expected number of sends. It ignores retransmit timeouts and ACK
     delay. Track E measures the timeout effect.
@@ -285,6 +285,8 @@ def min_bitrate(proto, prof: Profile, t_max: float, include_optional: bool = Fal
 
 # ------------------------------------------------------------ fits
 PASS, FAIL, UNKNOWN = "pass", "fail", "unknown"
+LOWER_BOUND, NO_LIMITS = "lower bound", "no limits"
+LABELS = ("measured", "sourced", "estimated", "assumed", "unknown")
 SEC_FIELDS = ("bits", "label", "source")
 
 
@@ -308,16 +310,32 @@ def _check_security(security, ids):
         bits = v.get("bits")
         if isinstance(bits, bool) or not isinstance(bits, (int, float)):
             raise ValueError(f"security entry for {k!r}: bits must be a number")
+        if not math.isfinite(bits):
+            raise ValueError(f"security entry for {k!r}: bits must be finite")
+        if v.get("label") not in LABELS:
+            raise ValueError(f"security entry for {k!r}: label must be one of {LABELS}")
+        if v["label"] == "unknown":
+            raise ValueError(f"security entry for {k!r}: label unknown cannot carry bits")
         for f in ("label", "source"):
             if not (isinstance(v.get(f), str) and v[f].strip()):
                 raise ValueError(f"security entry for {k!r}: {f} is missing or empty")
 
 
-def _max_status(value, limit, exact):
+_LB_TIME = "time ignores the ARQ timeout (p > 0): lower bound"
+_LB_PACKETS = "packets count first sends only (p > 0): lower bound"
+
+
+def _max_status(value, limit, exact, lb_reason=None):
     """Status of `value <= limit`. value is exact: pass or fail. value is only a lower
     bound on the true value: value > limit is a definite fail (the true value is at
-    least as large), value <= limit is unknown (the true value may be larger)."""
+    least as large), value <= limit is unknown (the true value may be larger).
+    lb_reason set (exact row, p > 0, value a lower bound by construction): value > limit
+    is fail, else "lower bound" with that reason, never pass."""
     if exact:
+        if lb_reason and value > limit:
+            return FAIL, "lower bound already exceeds the limit"
+        if lb_reason:
+            return LOWER_BOUND, lb_reason
         return (PASS if value <= limit else FAIL), ""
     if value > limit:
         return FAIL, "lower bound already exceeds the limit"
@@ -334,14 +352,22 @@ def fits(limits: dict, prof: Profile, protocols=None, security=None,
     Times are expected values, no ARQ timeout (lower bound when p > 0).
 
     Each row of `link_rows` is returned with:
-      limit_status  {limit name: "pass" | "fail" | "unknown"} for the limits given
+      limit_status  {limit name: "pass" | "fail" | "unknown" | "lower bound"} for the
+                    limits given
       limit_reason  {limit name: text} (empty text for a plain pass or fail)
-      result        "pass" if every given limit passes, "fail" if any given limit fails,
-                    else "unknown" (no limit given: "pass")
-      failed, unknown   lists of limit names with that status
+      result        "no limits" if `limits` is empty. Else "fail" if any limit fails, else
+                    "unknown" if any is unknown, else "lower bound" if any is a lower
+                    bound, else "pass".
+      failed, unknown, lower_bound   lists of limit names with that status
       security_bits, security_label, security_source ("unknown", "unknown", "" if no entry)
 
     Per-limit rules:
+      Time limits (max_t_key_s, max_t_hs_s) on an exact row with p > 0: times ignore
+        the ARQ timeout, so they are lower bounds. value > limit: fail. Else status
+        "lower bound", never pass. With p = 0 the rules below apply unchanged.
+      max_packets on an exact row with p > 0: packets count first sends only, so the
+        same rule applies (fail if above, else "lower bound"). max_airtime_per_day_s
+        already includes expected resends (via s_i), so it keeps pass or fail.
       max_t_key_s: split row with t_key None (no key confirmation): fail ("no key
         confirmation"). Unsplit row (t_key empty, index unknown): unknown. Otherwise
         exact: pass if t_key <= limit, else fail.
@@ -353,13 +379,17 @@ def fits(limits: dict, prof: Profile, protocols=None, security=None,
 
     security: {(protocol, params, setting, auth, level): {"bits", "label", "source"}}.
     The key is the full row id (see `row_id`). Raises ValueError for a missing or empty
-    label or source, a non-numeric bits, or a key that matches no row.
+    label or source, a label not in LABELS (measured, sourced, estimated, assumed,
+    unknown), label "unknown" (it cannot carry bits), a non-numeric, NaN or infinite bits, or a key that matches no row.
     """
     rows = link_rows(prof, protocols, include_optional, with_msg3)
     _check_security(security, {row_id(r) for r in rows})
     out = []
     for row in rows:
         exact = row["bound"] == "exact"
+        lossy = row["p"] > 0
+        lb_t = _LB_TIME if lossy else None
+        lb_p = _LB_PACKETS if lossy else None
         st, why = {}, {}
 
         def put(name, res):
@@ -367,18 +397,18 @@ def fits(limits: dict, prof: Profile, protocols=None, security=None,
 
         if "max_t_key_s" in limits:
             if row["t_key_s"] is not None:
-                put("max_t_key_s", _max_status(row["t_key_s"], limits["max_t_key_s"], True))
+                put("max_t_key_s", _max_status(row["t_key_s"], limits["max_t_key_s"], True, lb_t))
             elif row["split_known"]:
                 put("max_t_key_s", (FAIL, "no key confirmation"))
             else:
                 put("max_t_key_s", (UNKNOWN, "key confirmation index unknown"))
         if "max_t_hs_s" in limits:
-            put("max_t_hs_s", _max_status(row["t_hs_s"], limits["max_t_hs_s"], exact))
+            put("max_t_hs_s", _max_status(row["t_hs_s"], limits["max_t_hs_s"], exact, lb_t))
         if "max_airtime_per_day_s" in limits:
             put("max_airtime_per_day_s",
                 _max_status(row["airtime_per_day_s"], limits["max_airtime_per_day_s"], exact))
         if "max_packets" in limits:
-            put("max_packets", _max_status(row["packets"], limits["max_packets"], exact))
+            put("max_packets", _max_status(row["packets"], limits["max_packets"], exact, lb_p))
         sec = (security or {}).get(row_id(row))
         row["security_bits"] = sec["bits"] if sec else "unknown"
         row["security_label"] = sec["label"] if sec else "unknown"
@@ -391,6 +421,16 @@ def fits(limits: dict, prof: Profile, protocols=None, security=None,
         row["limit_status"], row["limit_reason"] = st, why
         row["failed"] = [k for k, v in st.items() if v == FAIL]
         row["unknown"] = [k for k, v in st.items() if v == UNKNOWN]
-        row["result"] = FAIL if row["failed"] else (UNKNOWN if row["unknown"] else PASS)
+        row["lower_bound"] = [k for k, v in st.items() if v == LOWER_BOUND]
+        if not limits:
+            row["result"] = NO_LIMITS
+        elif row["failed"]:
+            row["result"] = FAIL
+        elif row["unknown"]:
+            row["result"] = UNKNOWN
+        elif row["lower_bound"]:
+            row["result"] = LOWER_BOUND
+        else:
+            row["result"] = PASS
         out.append(row)
     return out

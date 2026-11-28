@@ -7,7 +7,7 @@ import math
 from dataclasses import replace
 
 from handshake.messages import all_protocols
-from link.model import (Profile, airtime, expected_sends, fits, forward, load_profiles,
+from link.model import (link_rows, Profile, airtime, expected_sends, fits, forward, load_profiles,
                         min_bitrate, n_packets, link_rows, send_bytes)
 
 BIG = 10 ** 7
@@ -255,7 +255,7 @@ def test_fits_row_result_combination():
     assert r["result"] == "unknown" and sorted(r["unknown"]) == ["max_t_hs_s", "max_t_key_s"]
     r = fits({"max_t_hs_s": lb - 1e-3, "max_t_key_s": 1e9}, pr, protocols=[q])[0]
     assert r["result"] == "fail" and r["failed"] == ["max_t_hs_s"] and r["unknown"] == ["max_t_key_s"]
-    assert fits({}, pr, protocols=[q])[0]["result"] == "pass"
+    assert fits({}, pr, protocols=[q])[0]["result"] == "no limits"
 
 
 def test_fits_security_validation_and_lookup():
@@ -316,3 +316,92 @@ def test_profiles_and_row_columns():
               "split_known", "bound", "input_label", "framing", "variant"):
         assert k in r
     assert r["label"] == "estimated" and r["model"] == "link-model v1"
+
+
+# ---- fits fix round (results-reviewer round 2)
+import json
+import os
+
+import pytest
+
+
+def _sec(**kw):
+    d = {"bits": 128, "label": "sourced", "source": "x"}
+    d.update(kw)
+    return d
+
+
+def _key(proto):
+    return (proto["protocol"], proto["params"], proto["setting"], proto["auth"], proto["level"])
+
+
+def test_fits_label_whitelist():
+    pr = prof()
+    key = _key(link_rows(pr)[0])
+    for ok in ("measured", "sourced", "estimated", "assumed"):
+        fits({"min_security_bits": 1}, pr, security={key: _sec(label=ok)})
+    for bad in ("Sourced", "guess", "paper", " sourced", "unknown"):
+        with pytest.raises(ValueError):
+            fits({"min_security_bits": 1}, pr, security={key: _sec(label=bad)})
+
+
+def test_fits_rejects_nan_inf():
+    pr = prof()
+    key = _key(link_rows(pr)[0])
+    for bad in (float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(ValueError):
+            fits({"min_security_bits": 1}, pr, security={key: _sec(bits=bad)})
+
+
+def test_fits_time_limit_exact_row_lossy_is_lower_bound():
+    ex = get("pMAKE", 1, "post-id", "mutual", "ML-KEM")
+    p0, p5 = prof(p=0.0), prof(p=0.05)
+    t0 = forward(ex, p0)["t_hs_s"]
+    t5 = forward(ex, p5)["t_hs_s"]
+    assert fits({"max_t_hs_s": t0}, p0, protocols=[ex])[0]["limit_status"]["max_t_hs_s"] == "pass"
+    r = fits({"max_t_hs_s": t5 * 10}, p5, protocols=[ex])[0]
+    assert r["limit_status"]["max_t_hs_s"] == "lower bound" and r["result"] == "lower bound"
+    assert r["lower_bound"] == ["max_t_hs_s"]
+    r = fits({"max_t_hs_s": t5 - 1e-6}, p5, protocols=[ex])[0]
+    assert r["limit_status"]["max_t_hs_s"] == "fail" and r["result"] == "fail"
+    # t_key too, on a split row
+    r = [x for x in fits({"max_t_key_s": 1e9}, p5, protocols=[ex]) if x["t_key_s"] is not None]
+    assert r and all(x["limit_status"]["max_t_key_s"] == "lower bound" for x in r)
+    # airtime already includes expected resends: plain pass
+    assert fits({"max_airtime_per_day_s": 1e9}, p5,
+                protocols=[ex])[0]["limit_status"]["max_airtime_per_day_s"] == "pass"
+    # unsplit rows keep their handling: within the limit is unknown
+    q = get("MLKEM-AKE", 1, "post-id", "mutual")
+    lb = forward(q, p5)["t_hs_s"]
+    assert fits({"max_t_hs_s": lb * 10}, p5, protocols=[q])[0]["limit_status"]["max_t_hs_s"] == "unknown"
+    assert fits({"max_t_hs_s": lb - 1e-6}, p5, protocols=[q])[0]["limit_status"]["max_t_hs_s"] == "fail"
+
+
+def test_fits_packets_lossy_is_lower_bound():
+    # packets count first sends only, so with p > 0 the count is a lower bound
+    ex = get("pMAKE", 1, "post-id", "mutual", "ML-KEM")
+    p0, p5 = prof(p=0.0), prof(p=0.05)
+    n = forward(ex, p5)["packets"]
+    assert forward(ex, p0)["packets"] == n
+    assert fits({"max_packets": n}, p0, protocols=[ex])[0]["limit_status"]["max_packets"] == "pass"
+    r = fits({"max_packets": n}, p5, protocols=[ex])[0]
+    assert r["limit_status"]["max_packets"] == "lower bound" and r["result"] == "lower bound"
+    assert r["lower_bound"] == ["max_packets"] and "first sends" in r["limit_reason"]["max_packets"]
+    r = fits({"max_packets": n - 1}, p5, protocols=[ex])[0]
+    assert r["limit_status"]["max_packets"] == "fail" and r["result"] == "fail"
+    # unsplit rows keep their handling: within the limit is unknown
+    q = get("MLKEM-AKE", 1, "post-id", "mutual")
+    assert fits({"max_packets": 10**6}, p5, protocols=[q])[0]["limit_status"]["max_packets"] == "unknown"
+
+
+def test_fits_no_limits_status():
+    pr = prof()
+    rows = fits({}, pr)
+    assert rows and all(r["result"] == "no limits" for r in rows)
+    assert all(r["result"] != "no limits" for r in fits({"max_packets": 10**6}, pr))
+
+
+def test_variable_framing_docstring_wording():
+    import link.model as m
+    assert "no padding by assumption" in m.__doc__
+    assert "ignores padding" not in m.__doc__

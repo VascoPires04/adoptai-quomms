@@ -291,3 +291,17 @@ def test_description_no_double_quote_and_matches_docstring():
     norm = lambda s: " ".join(s.split())
     assert norm(run.DESCRIPTION) in norm(run.__doc__)
     assert "unpadded_bytes" in run.INT_COLS and "wire_bytes" not in run.INT_COLS
+
+
+def test_csv_sha256_equals_recorded_meta_hash():
+    """The sweep output is byte for byte what results/link_model.meta.json recorded."""
+    root = pathlib.Path(__file__).resolve().parents[2]
+    with open(root / "results" / "link_model.meta.json") as f:
+        rec = json.load(f)
+    text, n = run.csv_text()
+    assert n == rec["row_count"]
+    assert hashlib.sha256(text.encode("utf-8")).hexdigest() == rec["csv_sha256"]
+
+
+def test_meta_docstring_notes_unused_host_fields():
+    assert "image_id and nproc" in meta.detect_runner.__doc__
