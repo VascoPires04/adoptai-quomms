@@ -1,0 +1,242 @@
+"""Read-only data layer for the dashboard API. Stdlib only.
+
+Nothing here computes a new number. It reads what the repository already produced
+(results/*.csv, results/*.meta.json, link/profiles.json) and the byte accounting in
+handshake/messages.py, and passes it on with its evidence label.
+
+Evidence labels: measured, sourced, estimated, assumed. Every value the API serves
+carries one, either per row (a `label`-like column in the CSV) or per file (the
+`label` of its .meta.json, or the label fixed in RESULTS below when the file has no
+meta). A file without any label is a bug and the tests fail on it.
+
+Rules kept from the repo (results/headline.meta.json):
+  * no "Core-SVP classical minus quantum" number is derived or served;
+  * protocol groups (setting x auth) are not compared here, the rows are only listed.
+"""
+import csv
+import hashlib
+import json
+import os
+import re
+from typing import Dict, List, Optional
+
+from handshake.messages import all_protocols
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LABELS = ("measured", "sourced", "estimated", "assumed")
+
+HEADLINE = "results/headline.csv"
+
+# Saved results per Lab module. Each entry: repo-relative path, kind, and the label
+# for files that carry none themselves (no meta, no label column). Paths are fixed
+# here: the API never opens a path taken from a request.
+RESULTS: Dict[str, dict] = {
+    "join": {
+        "title": "Join: link times with security estimates (default profile)",
+        "command": "python3 -m integrate.join_security",
+        "files": [
+            {"path": HEADLINE, "kind": "csv", "meta": "results/headline.meta.json"},
+        ],
+    },
+    "link": {
+        "title": "Link model v1: assumed link profiles",
+        "command": "python3 link/run.py results/link_model.csv",
+        "files": [
+            {"path": "link/profiles.json", "kind": "json", "label": "assumed"},
+            {"path": "results/link_model.meta.json", "kind": "json", "label": "estimated"},
+        ],
+    },
+    "estimator": {
+        "title": "Lattice-estimator and Core-SVP tables",
+        "command": "sage estimator/table_all.sage",
+        "files": [
+            {"path": "results/estimates.csv", "kind": "csv"},
+            {"path": "results/core_svp_mlkem.csv", "kind": "csv", "meta": "results/core_svp_mlkem.meta.json"},
+            {"path": "results/maul_security.csv", "kind": "csv", "meta": "results/maul_security.meta.json"},
+            {"path": "results/afs_security.csv", "kind": "csv", "meta": "results/afs_security.meta.json"},
+        ],
+    },
+    "g6k": {
+        "title": "G6K attack on Kyber-like toy instances",
+        "command": "python kyberlike/g6k_kyberlike.py --n N --seed S --threads T",
+        "files": [
+            {"path": "results/g6k_kyberlike_summary.csv", "kind": "csv", "label": "measured"},
+            {"path": "results/g6k_kyberlike_summary_d4f0.csv", "kind": "csv", "label": "measured"},
+            {"glob": r"results/g6k_kyberlike_(d4f0_)?n\d+_s\d+\.log", "kind": "text", "label": "measured"},
+        ],
+    },
+    "quantum": {
+        "title": "Quantum ceilings and Grover toy circuits",
+        "command": "qpython -m quantum.m4_compare",
+        "files": [
+            {"path": "results/quantum_ceiling_cl.csv", "kind": "csv", "meta": "results/quantum_ceiling_cl.meta.json"},
+            {"path": "results/quantum/m1_oracle_check.csv", "kind": "csv"},
+            {"path": "results/quantum/m1_quantisation.csv", "kind": "csv"},
+            {"path": "results/quantum/m2_grover.csv", "kind": "csv"},
+            {"path": "results/quantum/m3_resources.csv", "kind": "csv"},
+            {"path": "results/quantum/m4_compare.csv", "kind": "csv"},
+            {"path": "results/quantum/m4_crossovers.csv", "kind": "csv"},
+        ],
+    },
+}
+
+_INT = re.compile(r"^-?\d+$")
+_FLOAT = re.compile(r"^-?(\d+\.\d*|\.\d+|\d+)([eE][-+]?\d+)?$")
+_NONFINITE = {"inf", "-inf", "+inf", "nan", "infinity", "-infinity"}
+
+
+def cell(s: str):
+    """CSV text to a JSON value. Integers and decimals become numbers, True/False
+    booleans, empty and non-finite (inf, nan) become null (JSON has no inf). Anything
+    else (2^5, hashes, notes) stays text."""
+    t = s.strip()
+    if t == "" or t.lower() in _NONFINITE:
+        return None
+    if _INT.match(t):
+        return int(t)
+    if _FLOAT.match(t):
+        return float(t)
+    if t in ("True", "False"):
+        return t == "True"
+    return s
+
+
+def _abs(rel: str) -> str:
+    return os.path.join(ROOT, *rel.split("/"))
+
+
+def sha256(rel: str) -> str:
+    with open(_abs(rel), "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def read_csv(rel: str) -> List[dict]:
+    with open(_abs(rel), newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def read_json(rel: str):
+    with open(_abs(rel), encoding="utf-8") as f:
+        return json.load(f)
+
+
+# ------------------------------------------------------------------ /api/protocols
+def _key(protocol, setting, auth, level, params) -> str:
+    return f"{protocol}|{setting}|{auth}|{level}|{params}"
+
+
+def _weakest(labels) -> str:
+    """Label of a sum: sourced only if every term is sourced, else the weakest."""
+    order = {"measured": 0, "sourced": 1, "estimated": 2, "assumed": 3}
+    return max(labels, key=lambda l: order.get(l, 99))
+
+
+def protocols() -> dict:
+    """The 30 protocol rows the Calculator and the Lab use, in headline.csv order.
+
+    Shape per row (same keys as the static prototype, plus `labels` and the
+    per-message `label`):
+      id, protocol, setting, auth, level, params, split, n, total,
+      msgs [{b, opt, conf, label}], svp, svp_p, svp_d, svp_q, adps, lo, hi,
+      fail, fail_label, comp, labels {field: evidence label}
+    Bytes come from handshake/messages.py, security and failure from headline.csv.
+    """
+    by_key = {_key(p.name, p.setting, p.auth, p.level, p.params): p for p in all_protocols()}
+    rows = []
+    for h in read_csv(HEADLINE):
+        if h["variant"] != "base":
+            continue
+        k = _key(h["protocol"], h["setting"], h["auth"], h["level"], h["params"])
+        p = by_key.get(k)
+        if p is None:
+            raise LookupError(f"headline row {k} has no protocol in handshake/messages.py")
+        if int(h["payload_bytes"]) != p.total:
+            raise ValueError(f"{k}: headline payload {h['payload_bytes']} != messages.py total {p.total}")
+        if p.split_known:
+            counted = [f.label for m in p.messages if not m.optional for f in m.fields]
+        else:
+            counted = [f.label for _, f in p.aggregate]
+        sec = h["sec_label"]
+        rows.append({
+            "id": k, "protocol": p.name, "setting": p.setting, "auth": p.auth,
+            "level": p.level, "params": p.params, "split": p.split_known,
+            "n": p.n_messages, "total": p.total,
+            "msgs": [{"b": m.nbytes, "opt": m.optional, "conf": m.confirms_key_to, "label": m.label}
+                     for m in p.messages],
+            "svp": float(h["core_svp_c"]), "svp_p": float(h["core_svp_c_primal"]),
+            "svp_d": float(h["core_svp_c_dual"]), "svp_q": float(h["core_svp_q"]),
+            "adps": float(h["le_adps16_min"]), "lo": float(h["le_band_lo"]), "hi": float(h["le_band_hi"]),
+            "fail": float(h["failure_log2"]), "fail_label": h["failure_label"],
+            "comp": h["sec_components"],
+            "labels": {
+                "total": _weakest(counted), "n": "sourced",
+                "svp": sec, "svp_p": sec, "svp_d": sec, "svp_q": sec,
+                "adps": sec, "lo": sec, "hi": sec, "fail": h["failure_label"],
+            },
+        })
+    meta = read_json("results/headline.meta.json")
+    return {
+        "source": {
+            "file": HEADLINE, "sha256": sha256(HEADLINE),
+            "repo_commit": meta.get("repo_commit"), "date": meta.get("date"),
+            "bytes": "handshake/messages.py",
+            "profile": "default: 2.4 kbps, GEO 0.27 s, p = 0, P = 1000, h = 28, 24 rekeys/day, "
+                       "packet resend, variable framing (link inputs assumed)",
+        },
+        "notes": [
+            "Core-SVP and the estimator columns are estimated (asymptotic, logical cost, not physical).",
+            "Do not compare rows across settings (post-id, predistributed) or authentication (mutual, unilateral).",
+            "Rows with split false give only a lower bound on handshake time; their key point is unknown.",
+        ],
+        "rows": rows,
+    }
+
+
+# ------------------------------------------------------------------ /api/results
+def _expand(spec: dict) -> List[str]:
+    if "path" in spec:
+        return [spec["path"]]
+    rx = re.compile(spec["glob"])
+    folder = spec["glob"].rsplit("/", 1)[0]
+    names = sorted(os.listdir(_abs(folder)))
+    return [f"{folder}/{n}" for n in names if rx.fullmatch(f"{folder}/{n}")]
+
+
+def _label_column(header: List[str]) -> Optional[str]:
+    return "label" if "label" in header else None
+
+
+def _file_entry(rel: str, spec: dict) -> dict:
+    out = {"path": rel, "kind": spec["kind"], "sha256": sha256(rel)}
+    meta = None
+    if spec.get("meta"):
+        meta = read_json(spec["meta"])
+        out["meta_path"] = spec["meta"]
+        out["meta"] = meta
+    if spec["kind"] == "csv":
+        raw = read_csv(rel)
+        header = list(raw[0].keys()) if raw else []
+        out["columns"] = header
+        out["rows"] = [{k: cell(v) for k, v in r.items()} for r in raw]
+        out["label_column"] = _label_column(header)
+    elif spec["kind"] == "json":
+        out["data"] = read_json(rel)
+    else:
+        with open(_abs(rel), encoding="utf-8", errors="replace") as f:
+            out["text"] = f.read()
+    # File-level label: fixed in RESULTS, else the meta label, else None (rows carry it).
+    out["label"] = spec.get("label") or (meta or {}).get("label")
+    return out
+
+
+def modules() -> List[dict]:
+    return [{"module": k, "title": v["title"], "command": v["command"]} for k, v in RESULTS.items()]
+
+
+def results(module: str) -> dict:
+    spec = RESULTS[module]  # KeyError -> 404 in the route
+    files = []
+    for f in spec["files"]:
+        for rel in _expand(f):
+            files.append(_file_entry(rel, f))
+    return {"module": module, "title": spec["title"], "command": spec["command"], "files": files}

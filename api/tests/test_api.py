@@ -1,0 +1,161 @@
+"""Tests for the read-only dashboard API. Run from the repository root:
+
+    python -m pytest api
+"""
+import json
+import math
+import os
+
+import pytest
+from fastapi.testclient import TestClient
+
+from api import data
+from api.main import app
+
+client = TestClient(app)
+HERE = os.path.dirname(os.path.abspath(__file__))
+# sha256 of results/headline.csv named in docs/handoff and headline.meta.json. If the
+# join is rerun on purpose, update it here together with the new meta.
+HEADLINE_SHA256 = "731436287812105306c78486da9e3c0bb972c5738edc3bf3e065a97c9fc07ede"
+
+
+def _prototype():
+    with open(os.path.join(HERE, "fixtures", "prototype_data.json")) as f:
+        return json.load(f)
+
+
+# ------------------------------------------------------------------ health
+def test_health():
+    r = client.get("/api/health")
+    assert r.status_code == 200
+    assert r.json()["status"] == "ok"
+
+
+# ------------------------------------------------------------------ protocols
+def test_protocols_30_rows_from_pinned_headline():
+    body = client.get("/api/protocols").json()
+    assert len(body["rows"]) == 30
+    assert body["source"]["file"] == "results/headline.csv"
+    assert body["source"]["sha256"] == HEADLINE_SHA256
+
+
+def test_protocols_match_the_static_prototype():
+    """Contract: the React port must see the same numbers the static Calculator embedded
+    (claude/site/calculator.html, DATA). Every key the prototype had, same value, same order."""
+    rows = client.get("/api/protocols").json()["rows"]
+    proto = _prototype()
+    assert [r["id"] for r in rows] == [p["id"] for p in proto]
+    for got, want in zip(rows, proto):
+        for k, v in want.items():
+            if k == "msgs":
+                assert [{x: m[x] for x in ("b", "opt", "conf")} for m in got["msgs"]] == v, got["id"]
+            elif isinstance(v, float):
+                assert got[k] == pytest.approx(v, abs=1e-9), (got["id"], k)
+            else:
+                assert got[k] == v, (got["id"], k)
+
+
+def test_every_protocol_number_has_a_label():
+    for r in client.get("/api/protocols").json()["rows"]:
+        for k in ("total", "n", "svp", "svp_p", "svp_d", "svp_q", "adps", "lo", "hi", "fail"):
+            assert r["labels"][k] in data.LABELS, (r["id"], k)
+        for m in r["msgs"]:
+            assert m["label"] in data.LABELS, r["id"]
+
+
+def test_published_anchor_numbers():
+    """Numbers the team quotes, read through the API (sources in integrate/join_security.py)."""
+    rows = {r["id"]: r for r in client.get("/api/protocols").json()["rows"]}
+    assert rows["MLKEM-AKE|post-id|mutual|1|ML-KEM"]["svp_p"] == 118      # Kyber spec, primal
+    assert rows["MLKEM-AKE|post-id|mutual|1|ML-KEM"]["svp"] == 117        # min of primal and dual
+    assert rows["pMAKE|post-id|mutual|1|AFS-MLKEM"]["svp_p"] == 112       # AFS-KEM Table 2
+    assert rows["DUAKE|post-id|unilateral|1|Maul"]["svp_d"] == 98         # DAKE Table 5
+    assert rows["pMAKE|post-id|mutual|3|ML-KEM"]["fail"] == -84           # AFS-KEM Table 2
+    assert rows["pMAKE|post-id|mutual|3|ML-KEM"]["fail_label"] == "sourced"
+
+
+def test_no_classical_minus_quantum_number_is_served():
+    """headline.meta.json forbids presenting core_svp_c - core_svp_q as a quantum gain."""
+    body = client.get("/api/protocols").json()
+    for r in body["rows"]:
+        for k in r:
+            assert "gain" not in k.lower() and "diff" not in k.lower(), k
+
+
+def test_unsplit_rows_have_no_messages():
+    for r in client.get("/api/protocols").json()["rows"]:
+        if not r["split"]:
+            assert r["msgs"] == []
+        else:
+            assert sum(m["b"] for m in r["msgs"] if not m["opt"]) == r["total"]
+
+
+# ------------------------------------------------------------------ results
+def test_results_index_lists_modules():
+    mods = [m["module"] for m in client.get("/api/results").json()["modules"]]
+    assert mods == ["join", "link", "estimator", "g6k", "quantum"]
+
+
+def test_unknown_module_is_404():
+    assert client.get("/api/results/nope").status_code == 404
+    assert client.get("/api/results/..%2Fetc").status_code == 404
+
+
+@pytest.mark.parametrize("module", list(data.RESULTS))
+def test_every_result_file_is_labelled_and_hashed(module):
+    body = client.get(f"/api/results/{module}").json()
+    assert body["files"], module
+    for f in body["files"]:
+        assert len(f["sha256"]) == 64
+        assert f["sha256"] == data.sha256(f["path"])
+        if f["kind"] == "csv":
+            assert f["rows"], f["path"]
+            if f["label"] is None:
+                col = f["label_column"]
+                assert col, f"{f['path']}: no file label and no label column"
+                for row in f["rows"]:
+                    assert str(row[col]).split(" ")[0] in data.LABELS, (f["path"], row[col])
+            else:
+                assert f["label"] in data.LABELS
+        else:
+            assert f["label"] in data.LABELS, f["path"]
+
+
+def test_results_are_valid_json_numbers():
+    """inf and nan in the CSVs come out as null, never as invalid JSON."""
+    body = client.get("/api/results/estimator").json()
+    est = next(f for f in body["files"] if f["path"] == "results/estimates.csv")
+    arora = [r for r in est["rows"] if r["attack"] == "arora-gb"]
+    assert arora and all(r["log2_operations"] is None for r in arora)
+    for f in body["files"]:
+        for r in f.get("rows", []):
+            for v in r.values():
+                assert not (isinstance(v, float) and not math.isfinite(v))
+
+
+def test_join_serves_headline_with_meta():
+    body = client.get("/api/results/join").json()
+    (f,) = body["files"]
+    assert f["sha256"] == HEADLINE_SHA256
+    assert f["label"] == "estimated"
+    assert len(f["rows"]) == 30
+    assert f["meta"]["repo_commit"] == "9cdb8e594442e39d81c90c55d5d71436579ae421"
+
+
+def test_g6k_measured_rows_and_logs():
+    body = client.get("/api/results/g6k").json()
+    summary = next(f for f in body["files"] if f["path"] == "results/g6k_kyberlike_summary.csv")
+    assert summary["label"] == "measured"
+    r = next(x for x in summary["rows"] if x["n"] == 120 and x["seed"] == 1)
+    assert r["measured_beta"] == 48 and r["time_s"] == 283.4 and r["secret_recovered"] is True
+    logs = [f for f in body["files"] if f["kind"] == "text"]
+    assert len(logs) == 18
+    n120 = next(f for f in logs if f["path"] == "results/g6k_kyberlike_n120_s1.log")
+    assert "measured beta = 48" in n120["text"]
+
+
+def test_cell_parsing():
+    assert data.cell("12") == 12 and data.cell("-139.1") == -139.1
+    assert data.cell("inf") is None and data.cell("") is None and data.cell("nan") is None
+    assert data.cell("True") is True and data.cell("2^5") == "2^5"
+    assert data.cell("7d59f866655362ea8eab803dbc833710c2bc362a").startswith("7d59")
