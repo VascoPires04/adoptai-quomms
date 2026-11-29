@@ -1,0 +1,2 @@
+d52_s5_b20: 4 solutions <= R (6 listed), lambda1/R = 0.974, full nodes 2^31.0, pruned 2^18.1 (succ 0.04, measured single 2^13.1), 136.3s
+d56_s5_b20: 8 solutions <= R (13 listed), lambda1/R = 0.973, full nodes 2^64.0, pruned 2^19.3 (succ 0.02, measured single 2^13.2), 3736.3s
