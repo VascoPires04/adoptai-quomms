@@ -56,10 +56,7 @@ function Dependencies() {
   const up = () => { if (!drag) return; setDrag(false); setRot((r) => snap(r)) }
 
   return <section className="sec">
-    <div className="head"><div><div className="eyebrow">THE CHOICE IS NOT ONE NUMBER</div><h2>Ten things the right answer depends on</h2><p className="sub">The same protocol can be a sound choice for one system and a poor one for another.</p></div>
-      <div className="ctl"><span className="cnt">{String(cur + 1).padStart(2, '0')} / {N}</span>
-        <button className="arr" aria-label="Previous" onClick={() => go(-1)}>←</button>
-        <button className="arr" aria-label="Next" onClick={() => go(1)}>→</button></div></div>
+    <div className="head"><div><div className="eyebrow">THE CHOICE IS NOT ONE NUMBER</div><h2>Ten things the right answer depends on</h2><p className="sub">The same protocol can be a sound choice for one system and a poor one for another.</p></div></div>
     <div className="ringw" tabIndex={0} aria-roledescription="carousel" aria-label="Ten things the right answer depends on"
       onMouseEnter={() => { hold.current = true }} onMouseLeave={() => { hold.current = false; up() }}
       onFocus={() => { hold.current = true }} onBlur={() => { hold.current = false }}
@@ -80,6 +77,10 @@ function Dependencies() {
       </div>
     </div>
     <div className="dots">{DEP.map((d, i) => <i key={d[0]} className={i === cur ? 'on' : undefined} onClick={() => to(i)} />)}</div>
+    <div className="ctl ctlb">
+      <button className="arr" aria-label="Previous" onClick={() => go(-1)}>←</button>
+      <span className="cnt">{String(cur + 1).padStart(2, '0')} / {N}</span>
+      <button className="arr" aria-label="Next" onClick={() => go(1)}>→</button></div>
   </section>
 }
 
