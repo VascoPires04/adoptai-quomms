@@ -84,6 +84,7 @@ function Team() {
 export function Landing() {
   return <>
     <Nav page="home" sticky />
+    <div className="fade-top" aria-hidden="true" />
     <div className="wrap">
       <section className="hero">
         <Lattice id="cv" />
