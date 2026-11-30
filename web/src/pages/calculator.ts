@@ -79,7 +79,9 @@ function render(){
   ['Failure rate',`2<sup style="font-size:14px">${D.fail}</sup>`,'',(()=>{const m=rowsAll.find(x=>x.d.level===D.level&&x.d.params==='ML-KEM'&&x.d.protocol.startsWith('MLKEM'));return m&&m.d.fail<D.fail?`higher than ML-KEM 2<sup>${m.d.fail}</sup>`:`${D.fail_label}`})(),LT[D.fail_label]||'e']
  ];
  $('kp').innerHTML=kv.map((k,i)=>`<div class="k ${i===1?'sel':''}"><div class="cap"><span>${k[0]}</span><span class="tg t-${k[4]}">${{e:'est',m:'meas',s:'src',a:'ass'}[k[4]]}</span></div><div class="kv">${k[1]}<small>${k[2]}</small></div><div class="ks">${k[3]}</div></div>`).join('');
- if(NO)$('kp').innerHTML='<div style="grid-column:1/-1;padding:34px 16px;text-align:center;color:var(--mu);font-size:12.5px">Click a point in the chart to see its numbers</div>';
+ // nothing selected yet: the same five cards with their titles, no numbers. Handshake and
+ // failure tags depend on the protocol (sourced or estimated), so they appear once a point is chosen.
+ if(NO)$('kp').innerHTML=kv.map((k,i)=>`<div class="k"><div class="cap"><span>${k[0]}</span>${i===0||i===4?'':'<span class="tg t-e">est</span>'}</div><div class="kv" style="color:var(--mu);opacity:.45">—<small>${k[2]}</small></div><div class="ks">${i===0?'Click a point in the chart to see its numbers':''}</div></div>`).join('');
  // ---- chart
  const W=760,H=400,pl=50,pr=22,pt=18,pb=48;
  const fams=[...new Set(rowsAll.map(x=>FAM(x.d)))];
@@ -125,7 +127,7 @@ function render(){
  const lab={pass:'pass',fail:'fail',unk:'unknown',lb:'lower',no:''};const cc={pass:'t-m',fail:'',unk:'t-a',lb:'t-e'};
  $('tbl').innerHTML=`<tr><th>Protocol</th><th>Bytes</th><th>Time</th><th>Bits</th><th>${anyL?'Limits':'Bound'}</th></tr>`+lv.map(x=>{const v=verdict(x.d,x.r);const lbT=x.r.bound==='lb'||S.p>0;
   return `<tr class="${x.d.id===S.sel?'sel':''}" data-id="${x.d.id}"><td>${NAME(x.d)}</td><td>${fB(x.d.total)}</td><td>${lbT?'≥ ':''}${fT(x.r.ths)}</td><td>${ybits(x.d).toFixed(0)}</td><td>${anyL?`<span class="tg ${cc[v]}" ${v==='fail'?'style="color:var(--bad)"':''}>${lab[v]||'—'}</span>`:`<span class="tg ${lbT?'t-e':'t-m'}">${lbT?'lower':'exact'}</span>`}</td></tr>`}).join('');
- if(NO){$('tt').textContent='Compare protocols';$('tbl').innerHTML='<tr><td style="text-align:left;color:var(--mu);white-space:normal;border:0">Click a point in the chart to compare the protocols at that level.</td></tr>'}
+ if(NO){$('tt').textContent='Compare protocols';$('tbl').innerHTML=`<tr><th>Protocol</th><th>Bytes</th><th>Time</th><th>Bits</th><th>${anyL?'Limits':'Bound'}</th></tr>`+[...new Set(rowsAll.map(x=>NAME(x.d)))].map(n=>`<tr style="cursor:default"><td>${n}</td><td style="color:var(--ln2)">—</td><td style="color:var(--ln2)">—</td><td style="color:var(--ln2)">—</td><td style="color:var(--ln2)">—</td></tr>`).join('')+'<tr style="cursor:default"><td colspan="5" style="text-align:left;color:var(--mu);white-space:normal;border:0;padding-top:10px">Click a point in the chart to compare the protocols at that level.</td></tr>'}
  document.querySelectorAll('#tbl tr[data-id]').forEach(tr=>tr.onclick=()=>{S.sel=tr.dataset.id;render()});
 }
 // ---- start: protocol rows from the API
