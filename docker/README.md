@@ -65,4 +65,5 @@ python3 -m venv .venv-api && .venv-api/bin/pip install -r api/requirements.txt
 ```
 
 Read-only endpoints work; Lab runs need the tools (set `QUOMMS_SAGE`, `QUOMMS_QPYTHON`,
-`QUOMMS_G6K_PYTHON` to interpreters that have them).
+`QUOMMS_G6K_PYTHON` to interpreters that have them; `QUOMMS_SAGE` may be a whole command,
+e.g. `conda run --no-capture-output -n sage python`).

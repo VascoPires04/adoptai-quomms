@@ -1,6 +1,6 @@
 """Lattice-estimator on any LWE / Module-LWE parameters, for the dashboard Lab.
 
-    sage -python estimator/run_custom.py PARAMS.json OUT.json
+    conda run -n sage python estimator/run_custom.py PARAMS.json OUT.json   (in the container)
 
 PARAMS.json (written by api/tools.py after validation):
   {"n": 512, "q": 3329, "m": null,
@@ -170,5 +170,5 @@ def main(params_path, out_path):
 
 if __name__ == "__main__":
     if len(sys.argv) != 3:
-        sys.exit("usage: sage -python estimator/run_custom.py PARAMS.json OUT.json")
+        sys.exit("usage: python estimator/run_custom.py PARAMS.json OUT.json  (a python that can import Sage)")
     main(sys.argv[1], sys.argv[2])

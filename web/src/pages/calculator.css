@@ -60,3 +60,6 @@ td:first-child{font-family:Inter;font-size:12px}tr.sel td{background:color-mix(i
 @media(max-width:860px){.app{grid-template-columns:1fr}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--ln)}.kp{grid-template-columns:1fr 1fr}main{padding:18px 16px}}
 /* phones: the menu scrolls sideways inside itself instead of widening the page */
 @media(max-width:600px){nav{gap:16px;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav a,nav .logo{flex:none;white-space:nowrap}nav a{font-size:11.5px}}
+
+/* the logo links to the landing page and keeps its look */
+nav a.logo{color:var(--tx);font-size:12.5px;letter-spacing:.24em;font-weight:700;text-decoration:none;box-shadow:none}

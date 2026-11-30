@@ -38,11 +38,13 @@ def test_accepts_other_schemes():
 
 
 def test_command_writes_params_file(tmp_path, monkeypatch):
-    monkeypatch.setenv("QUOMMS_SAGE", "sage")
+    monkeypatch.setenv("QUOMMS_SAGE", "/opt/conda/bin/conda run --no-capture-output -n sage python")
     p = T.validate({"mode": "rough"})
     argv = T.command(p, str(tmp_path))
-    assert argv[:3] == ["sage", "-python", "estimator/run_custom.py"]
-    assert json.load(open(argv[3]))["mode"] == "rough"
+    assert argv[:7] == ["/opt/conda/bin/conda", "run", "--no-capture-output", "-n", "sage", "python",
+                        "estimator/run_custom.py"]
+    assert "-python" not in argv                     # Sage 10.10's sage CLI rejects it
+    assert json.load(open(argv[7]))["mode"] == "rough"
     assert T.max_seconds(p) == 300
 
 
@@ -76,8 +78,8 @@ def _sage_ok():
     if not sage:
         return False
     try:
-        cmd = [sage, "-python"] if os.path.basename(sage).startswith("sage") else [sage]
-        r = subprocess.run(cmd + ["-c", "import sys; sys.path.insert(0, %r); import estimator" %
+        import shlex
+        r = subprocess.run(shlex.split(sage) + ["-c", "import sys; sys.path.insert(0, %r); import estimator" %
                                   os.environ.get("QUOMMS_ESTIMATOR_PATH", os.path.join(ROOT, "external", "lattice-estimator"))],
                            capture_output=True, timeout=300)
         return r.returncode == 0

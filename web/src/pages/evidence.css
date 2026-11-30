@@ -31,3 +31,6 @@ td small{display:block;color:var(--mu);font-size:13.5px}
 @media(max-width:620px){.def div{grid-template-columns:1fr;gap:6px}.tw{overflow-x:auto}table{min-width:560px}}
 /* phones: the menu scrolls sideways inside itself instead of widening the page */
 @media(max-width:600px){.bar{gap:16px;overflow-x:auto;scrollbar-width:none}.bar::-webkit-scrollbar{display:none}.bar a,.bar .logo{flex:none;white-space:nowrap}.bar a{font-size:13px}}
+
+/* the logo links to the landing page and keeps its look */
+.bar a.logo{color:var(--tx);font-size:13px;letter-spacing:.22em;font-weight:700;text-decoration:none;box-shadow:none}

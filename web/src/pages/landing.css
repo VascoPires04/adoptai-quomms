@@ -42,3 +42,6 @@ footer{border-top:1px solid var(--ln);padding:28px 0 40px;color:var(--mu);font-s
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fl{animation:none}}
 /* phones: the menu scrolls sideways inside itself instead of widening the page */
 @media(max-width:600px){nav{gap:16px;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav a,nav .logo{flex:none;white-space:nowrap}nav a{font-size:11.5px}}
+
+/* the logo links to the landing page and keeps its look */
+nav a.logo{color:var(--tx);font-size:13px;letter-spacing:.22em;font-weight:700;text-decoration:none;box-shadow:none}
