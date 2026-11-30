@@ -1,5 +1,5 @@
-fastapi==0.115.14
-uvicorn==0.32.1
-# tests
-httpx==0.28.1
+fastapi==0.165.0
+uvicorn==0.55.0
+# tests (starlette's TestClient wants httpx2; plain httpx gives a deprecation warning)
+httpx2==2.16.2
 pytest==8.4.2
