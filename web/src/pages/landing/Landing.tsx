@@ -59,7 +59,6 @@ function Dependencies() {
     <div className="head"><div><div className="eyebrow">THE CHOICE IS NOT ONE NUMBER</div><h2>Ten things the right answer depends on</h2><p className="sub">The same protocol can be a sound choice for one system and a poor one for another.</p></div></div>
     <div className="ringw" tabIndex={0} aria-roledescription="carousel" aria-label="Ten things the right answer depends on"
       onMouseEnter={() => { hold.current = true }} onMouseLeave={() => { hold.current = false; up() }}
-      onFocus={() => { hold.current = true }} onBlur={() => { hold.current = false }}
       onKeyDown={(e) => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1) }}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       style={{ '--w': geo.w + 'px' } as CSSProperties}>
