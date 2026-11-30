@@ -96,7 +96,6 @@ footer{border-top:1px solid var(--ln);margin-top:84px;padding-top:26px;padding-b
  td:nth-child(4){font-size:14px;margin-bottom:8px}
 }
 
-/* logo files: drawn in the page's light tone on the same dark tile as the monograms */
-.mk img{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+/* logo files: original colours, on the same dark tile as the monograms */
+.mk img{position:absolute;inset:9px;width:calc(100% - 18px);height:calc(100% - 18px);object-fit:contain}
 .mk.has-img span{visibility:hidden}
-.mk.has-img:after{content:"";position:absolute;inset:10px;background:var(--tx);-webkit-mask:var(--logo) center/contain no-repeat;mask:var(--logo) center/contain no-repeat}
