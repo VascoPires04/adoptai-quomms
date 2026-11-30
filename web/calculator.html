@@ -8,9 +8,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="/src/pages/calculator.css">
+<link rel="stylesheet" href="/src/shared/nav.css">
 </head>
 <body>
-<nav><a class="logo" href="/index.html">QUO<b>MMS</b></a><a href="/calculator.html" class="on">Calculator</a><a href="/lab.html">Lab</a><a href="/evidence.html">Evidence</a><span class="sp"></span></nav>
+<nav class="qnav"><a class="logo" href="/index.html">QUO<b>MMS</b></a><a href="/calculator.html" class="on">Calculator</a><a href="/lab.html">Lab</a><a href="/evidence.html">Evidence</a></nav>
 <div class="app">
 <aside>
  <div class="hl"><i>01</i>Link profile</div>
@@ -32,7 +33,6 @@
   <div class="f"><label>Framing</label><div class="seg" id="sgF"><button data-v="variable">Variable</button><button data-v="fixed">Fixed</button></div></div>
   <div class="hl" style="margin-top:20px"><i>04</i>Limits</div><div id="lims"></div>
  </details>
- <p class="small">Times are expected values with no ARQ timeout; with loss above zero they are lower bounds.</p>
 </aside>
 <main id="main">
  <div class="hd"><h2 id="ttl"></h2><p id="meta"></p></div>
