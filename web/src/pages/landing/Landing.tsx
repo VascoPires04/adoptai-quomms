@@ -33,7 +33,7 @@ function Dependencies() {
   useEffect(() => {
     const size = () => {
       // an ellipse: wide across the screen, shallow in depth, so the side cards stay readable
-      const vw = window.innerWidth, w = Math.min(300, Math.round(vw * 0.68))
+      const vw = window.innerWidth, w = vw < 640 ? Math.round(vw * 0.56) : Math.min(300, Math.round(vw * 0.68))
       setGeo({ w, rx: Math.round(Math.max(w * 1.15, Math.min(vw * 0.42, 660))), rz: Math.round(w * 1.3) })
     }
     size(); window.addEventListener('resize', size)
@@ -62,7 +62,7 @@ function Dependencies() {
           const x = geo.rx * Math.sin(rad), z = geo.rz * (Math.cos(rad) - 1)
           return <div className="dc" key={t} aria-hidden={i !== cur}
             style={{ transform: `translateX(${x.toFixed(1)}px) translateZ(${z.toFixed(1)}px) rotateY(${(-th * 0.55).toFixed(1)}deg)`,
-              opacity: d > 95 ? 0 : 1, filter: `brightness(${(1 - 0.5 * Math.min(1, d / 80)).toFixed(2)})`, zIndex: 200 - Math.round(d), pointerEvents: d > 80 ? 'none' : undefined,
+              opacity: d > (geo.w < 260 ? 40 : 95) ? 0 : 1, filter: `brightness(${(geo.w < 260 ? 1 - 0.8 * Math.min(1, d / 40) : 1 - 0.5 * Math.min(1, d / 80)).toFixed(2)})`, zIndex: 200 - Math.round(d), pointerEvents: d > 80 ? 'none' : undefined,
               '--d': (-(i * 1.3) % 7) + 's' } as CSSProperties}
             onClick={() => { if (!start.current.moved && i !== cur) to(i) }}>
             <div className="fl"><div className="dn">{String(i + 1).padStart(2, '0')}</div><h4>{t}</h4><p>{p}{src && <> <a className="srcl" href={src} target="_blank" rel="noreferrer">Source</a></>}</p><div className="dl">→ {l}</div></div></div>

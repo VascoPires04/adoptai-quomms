@@ -70,3 +70,13 @@ footer{border-top:1px solid var(--ln);padding:28px 0 40px;color:var(--mu);font-s
 .dots i{cursor:pointer}
 @media(prefers-reduced-motion:reduce){.ring .dc{transition:transform .2s,opacity .2s}}
 .ctlb{justify-content:center;margin-top:22px}.ctlb .cnt{min-width:64px;text-align:center}
+@media(max-width:640px){
+ .ringw{height:262px;margin-top:18px}
+ .ring{top:20px;height:218px}
+ .ring .fl{padding:15px 16px 14px}
+ .ring .dn{margin-bottom:11px}
+ .ring .dc h4{font-size:15px;margin-bottom:6px}
+ .ring .dc p{font-size:12.5px;line-height:1.45}
+ .ring .dl{font-size:11px;margin-top:10px}
+ .ctlb{margin-top:16px}
+}
