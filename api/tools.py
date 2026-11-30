@@ -238,6 +238,59 @@ class EstimatorTool(Tool):
             return json.load(f)
 
 
+# ====================================================================== quantum (Qiskit) toy
+Q_MAX_MINUTES = int(os.environ.get("QUOMMS_QUANTUM_MAX_MINUTES", "15"))
+
+
+class QuantumParams(Params):
+    d: int = Field(8, ge=4, le=16, description="lattice dimension of the toy sieve")
+    q: int = Field(31, ge=7, le=1021, description="modulus of the q-ary lattice")
+    b: int = Field(5, ge=3, le=8, description="bits per coordinate in the circuit")
+    N: Literal[4, 8, 16, 32] = Field(8, description="bucket size searched by Grover")
+    seed: int = Field(0, ge=0, le=1_000_000, description="sieve seed")
+    simulate: bool = Field(True, description="exact simulation; off = resource counts only")
+    extra_iterations: int = Field(2, ge=0, le=6, description="iterations past the optimum")
+
+
+# Measured with the Qiskit pins of quantum/requirements.txt on 1 core (simulation included).
+_Q_MEASURED = {(8, 5, 8): 9.0, (12, 5, 16): 90.0}
+
+
+class QuantumTool(Tool):
+    name = "quantum"
+    title = "Grover toy circuit on your sieve setting (Qiskit)"
+    label = "measured"
+    Params = QuantumParams
+    command_hint = "qpython -m quantum.run_custom params.json out.json"
+
+    def qpython(self):
+        return os.environ.get("QUOMMS_QPYTHON", "qpython")
+
+    def command(self, p, workdir):
+        os.makedirs(workdir, exist_ok=True)
+        path = os.path.join(workdir, "params.json")
+        with open(path, "w") as f:
+            json.dump(p, f)
+        return [self.qpython(), "-m", "quantum.run_custom", path, os.path.join(workdir, "out.json")]
+
+    def max_seconds(self, p):
+        return Q_MAX_MINUTES * 60
+
+    def expected_seconds(self, p):
+        if not p["simulate"]:
+            return 5.0
+        return _Q_MEASURED.get((p["d"], p["b"], p["N"]))
+
+    def parse(self, p, workdir, log, partial):
+        path = os.path.join(workdir, "out.json")
+        if not os.path.exists(path):
+            if partial:
+                return {"label": self.label, "note": "stopped before the circuit run finished"}
+            raise ValueError("the quantum run wrote no output")
+        with open(path) as f:
+            return json.load(f)
+
+
 # ====================================================================== self-test (tests only)
 class SelfTestParams(Params):
     seconds: float = Field(0.1, ge=0, le=30)
@@ -271,7 +324,7 @@ class SelfTestTool(Tool):
 
 
 def registry() -> Dict[str, Tool]:
-    tools = [EstimatorTool(), G6KTool()]
+    tools = [EstimatorTool(), G6KTool(), QuantumTool()]
     if os.environ.get("QUOMMS_TEST_TOOLS") == "1":
         tools.append(SelfTestTool())
     return {t.name: t for t in tools}
