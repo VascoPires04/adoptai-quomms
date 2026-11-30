@@ -8,11 +8,12 @@ and on a laptop:
   QUOMMS_QPYTHON     python with Qiskit            (container: "qpython")
 """
 import csv
+import json
 import math
 import os
 import re
 import sys
-from typing import Dict, Literal, Optional
+from typing import Annotated, Dict, List, Literal, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -150,6 +151,93 @@ class G6KTool(Tool):
         return out
 
 
+# ====================================================================== lattice-estimator
+EST_MAX_MINUTES = int(os.environ.get("QUOMMS_ESTIMATOR_MAX_MINUTES", "30"))
+EST_MODELS = ("MATZOV", "ADPS16", "BDGL16", "Kyber", "GJ21", "ADPS16-quantum", "LaaMosPol14", "ChaLoy21")
+
+
+class CBD(Params):
+    kind: Literal["cbd"]
+    eta: int = Field(ge=1, le=64)
+
+
+class Gaussian(Params):
+    kind: Literal["gaussian"]
+    sigma: float = Field(ge=0.1, le=2.0 ** 40)
+
+
+class Uniform(Params):
+    kind: Literal["uniform"]
+    a: int = Field(ge=-(2 ** 20), le=2 ** 20)
+    b: int = Field(ge=-(2 ** 20), le=2 ** 20)
+
+    @model_validator(mode="after")
+    def _order(self):
+        if self.a >= self.b:
+            raise ValueError("uniform needs a < b")
+        return self
+
+
+Dist = Annotated[Union[CBD, Gaussian, Uniform], Field(discriminator="kind")]
+
+
+class EstimatorParams(Params):
+    n: int = Field(512, ge=2, le=8192, description="LWE dimension (Module-LWE: rank x ring degree)")
+    q: int = Field(3329, ge=2, le=2 ** 62, description="modulus")
+    m: Optional[int] = Field(None, ge=1, le=2 ** 20, description="samples; empty = n")
+    secret: Dist = Field(default_factory=lambda: CBD(kind="cbd", eta=3))
+    error: Dist = Field(default_factory=lambda: CBD(kind="cbd", eta=3))
+    models: List[Literal[EST_MODELS]] = Field(default_factory=lambda: ["MATZOV", "ADPS16"],
+                                               min_length=1, max_length=len(EST_MODELS))
+    mode: Literal["rough", "full"] = "full"
+    include_slow: bool = False
+
+    @model_validator(mode="after")
+    def _unique(self):
+        if len(set(self.models)) != len(self.models):
+            raise ValueError("models listed twice")
+        return self
+
+
+class EstimatorTool(Tool):
+    name = "estimator"
+    title = "Lattice-estimator on your LWE / Module-LWE parameters"
+    label = "estimated"
+    Params = EstimatorParams
+    command_hint = "sage -python estimator/run_custom.py params.json out.json"
+
+    def sage(self):
+        return os.environ.get("QUOMMS_SAGE", "sage")
+
+    def command(self, p, workdir):
+        os.makedirs(workdir, exist_ok=True)
+        path = os.path.join(workdir, "params.json")
+        with open(path, "w") as f:
+            json.dump(p, f)
+        prefix = [self.sage(), "-python"] if os.path.basename(self.sage()).startswith("sage") else [self.sage()]
+        return prefix + ["estimator/run_custom.py", path, os.path.join(workdir, "out.json")]
+
+    def max_seconds(self, p):
+        return 300 if p["mode"] == "rough" else EST_MAX_MINUTES * 60
+
+    def expected_seconds(self, p):
+        """Measured on ML-KEM-512 sizes: rough ~6 s; full ~10 s per model (more for large n or slow attacks)."""
+        if p["mode"] == "rough":
+            return 6.0
+        per = 10.0 * max(1.0, p["n"] / 512) * (6 if p["include_slow"] else 1)
+        return 5.0 + per * len(p["models"])
+
+    def parse(self, p, workdir, log, partial):
+        path = os.path.join(workdir, "out.json")
+        if not os.path.exists(path):
+            if partial:
+                return {"label": self.label, "results": [], "cheapest": {},
+                        "note": "stopped before the estimator finished"}
+            raise ValueError("the estimator wrote no output")
+        with open(path) as f:
+            return json.load(f)
+
+
 # ====================================================================== self-test (tests only)
 class SelfTestParams(Params):
     seconds: float = Field(0.1, ge=0, le=30)
@@ -183,7 +271,7 @@ class SelfTestTool(Tool):
 
 
 def registry() -> Dict[str, Tool]:
-    tools = [G6KTool()]
+    tools = [EstimatorTool(), G6KTool()]
     if os.environ.get("QUOMMS_TEST_TOOLS") == "1":
         tools.append(SelfTestTool())
     return {t.name: t for t in tools}
