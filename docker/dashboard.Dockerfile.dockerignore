@@ -1,0 +1,8 @@
+# Used only by docker/dashboard.Dockerfile (BuildKit); the research Dockerfile is unaffected.
+**/node_modules
+web/dist
+runs
+.venv*
+**/__pycache__
+.git
+external/leaky-LWE-Estimator

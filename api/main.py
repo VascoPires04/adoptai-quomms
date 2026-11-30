@@ -18,7 +18,7 @@ import subprocess
 
 from fastapi import Body, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import ValidationError
 
 from . import data, jobs, tools
@@ -137,3 +137,23 @@ def job_cancel(job_id: str, x_access_code: str = Header(None)):
     job = _job(job_id)
     jobs.manager().cancel(job)
     return job.public()
+
+
+# ====================================================================== built web front
+# In the container the Vite build is at QUOMMS_WEB_DIST; every non-API path serves a file
+# from it, or index.html so that client-side routes (/calculator, /lab/g6k) work on reload.
+WEB_DIST = os.environ.get("QUOMMS_WEB_DIST", os.path.join(data.ROOT, "web", "dist"))
+
+
+@app.get("/{path:path}", include_in_schema=False)
+def web(path: str):
+    if path.startswith("api/") or path == "api":
+        raise HTTPException(status_code=404, detail="no such API endpoint")
+    index = os.path.join(WEB_DIST, "index.html")
+    if not os.path.exists(index):
+        raise HTTPException(status_code=404, detail="web front not built (npm run build in web/)")
+    root = os.path.realpath(WEB_DIST)
+    target = os.path.realpath(os.path.join(root, path))
+    if path and target.startswith(root + os.sep) and os.path.isfile(target):
+        return FileResponse(target)
+    return FileResponse(index)
