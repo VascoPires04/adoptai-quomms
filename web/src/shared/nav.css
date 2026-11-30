@@ -6,3 +6,4 @@
 .qnav a.logo{color:#DDE2DE;font-weight:700;letter-spacing:.24em;font-size:12.5px;box-shadow:none}
 .qnav a.logo b{color:#9BB27C;font-weight:700}
 @media(max-width:600px){.qnav{gap:16px;overflow-x:auto;scrollbar-width:none}.qnav::-webkit-scrollbar{display:none}.qnav a{font-size:11.5px}}
+.qnav.sticky{position:sticky;top:0;z-index:20}

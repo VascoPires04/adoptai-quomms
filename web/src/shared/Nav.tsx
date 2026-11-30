@@ -7,7 +7,8 @@ const LINKS: [Page, string, string][] = [
   ['evidence', '/evidence.html', 'Evidence'],
 ]
 
-export function Nav({ page }: { page: Page }) {
-  return <nav className="qnav"><a className="logo" href="/index.html">QUO<b>MMS</b></a>
+/** sticky: the menu stays at the top while the page scrolls (landing, Evidence). */
+export function Nav({ page, sticky = false }: { page: Page; sticky?: boolean }) {
+  return <nav className={sticky ? 'qnav sticky' : 'qnav'}><a className="logo" href="/index.html">QUO<b>MMS</b></a>
     {LINKS.map(([id, href, label]) => <a key={id} href={href} className={id === page ? 'on' : undefined}>{label}</a>)}</nav>
 }
