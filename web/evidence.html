@@ -13,8 +13,10 @@
 <body>
 <nav class="qnav"><a class="logo" href="/index.html">QUO<b>MMS</b></a><a href="/calculator.html">Calculator</a><a href="/lab.html">Lab</a><a href="/evidence.html" class="on">Evidence</a></nav>
 
+<canvas id="cv" class="bgcv" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+<div class="fade-top" aria-hidden="true"></div>
 <header class="hero">
- <canvas id="cv" aria-hidden="true"></canvas>
  <div class="wrap copy">
   <h1>Where every number comes from</h1>
   <p class="lead">Each number carries one of four labels and a source, and can be rebuilt from the repository with pinned tools.</p>
@@ -54,12 +56,12 @@
 <section>
  <div class="head"><h2>Tools</h2><p>Each pinned to an exact version.</p></div>
  <div class="tools">
-  <a class="tool" href="https://github.com/malb/lattice-estimator" target="_blank" rel="noopener"><div class="mk">LE</div><div><h3>lattice-estimator</h3><p>Attack costs for every parameter set under several cost models</p><code title="7d59f866655362ea8eab803dbc833710c2bc362a">7d59f86</code><span class="dot e">Estimated</span></div></a>
-  <a class="tool" href="https://github.com/pq-crystals/security-estimates" target="_blank" rel="noopener"><div class="mk">SE</div><div><h3>security-estimates</h3><p>Core-SVP, classical and quantum, and failure rates</p><code title="75c26949a902ca297b181375bfb7cfaf22cce784">75c2694</code><span class="dot e">Estimated</span></div></a>
-  <a class="tool" href="https://github.com/tlegavre/dake_estimator" target="_blank" rel="noopener"><div class="mk">DK</div><div><h3>dake_estimator</h3><p>Hint-MLWE security of the Maul parameters</p><code title="883bf0f0ae7a227d9ed3cd7dd3574411077d1ce1">883bf0f</code><span class="dot e">Estimated</span></div></a>
-  <a class="tool" href="https://github.com/fplll/g6k" target="_blank" rel="noopener"><div class="mk">G6</div><div><h3>G6K</h3><p>The classical attack, run on small instances</p><code title="c71e084dd003e1ffbfe8c91a7211b0ce9da22245">c71e084</code><span class="dot m">Measured</span></div></a>
-  <a class="tool" href="https://github.com/Qiskit/qiskit-aer" target="_blank" rel="noopener"><div class="mk">QA</div><div><h3>Qiskit Aer</h3><p>Exact simulation of the Grover circuits</p><code>2.6.2 · Aer 0.18.4</code><span class="dot m">Measured</span></div></a>
-  <a class="tool" href="https://www.sagemath.org" target="_blank" rel="noopener"><div class="mk">SM</div><div><h3>SageMath</h3><p>Runs the estimator scripts</p><code>10.10 · Python 3.12</code></div></a>
+  <a class="tool" href="https://github.com/malb/lattice-estimator" target="_blank" rel="noopener"><div class="mk"><span>LE</span><img src="/logos/lattice-estimator.svg" alt="" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()"></div><div><h3>lattice-estimator</h3><p>Attack costs for every parameter set under several cost models</p><code title="7d59f866655362ea8eab803dbc833710c2bc362a">7d59f86</code><span class="dot e">Estimated</span></div></a>
+  <a class="tool" href="https://github.com/pq-crystals/security-estimates" target="_blank" rel="noopener"><div class="mk"><span>SE</span><img src="/logos/security-estimates.svg" alt="" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()"></div><div><h3>security-estimates</h3><p>Core-SVP, classical and quantum, and failure rates</p><code title="75c26949a902ca297b181375bfb7cfaf22cce784">75c2694</code><span class="dot e">Estimated</span></div></a>
+  <a class="tool" href="https://github.com/tlegavre/dake_estimator" target="_blank" rel="noopener"><div class="mk"><span>DK</span><img src="/logos/dake-estimator.svg" alt="" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()"></div><div><h3>dake_estimator</h3><p>Hint-MLWE security of the Maul parameters</p><code title="883bf0f0ae7a227d9ed3cd7dd3574411077d1ce1">883bf0f</code><span class="dot e">Estimated</span></div></a>
+  <a class="tool" href="https://github.com/fplll/g6k" target="_blank" rel="noopener"><div class="mk"><span>G6</span><img src="/logos/g6k.svg" alt="" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()"></div><div><h3>G6K</h3><p>The classical attack, run on small instances</p><code title="c71e084dd003e1ffbfe8c91a7211b0ce9da22245">c71e084</code><span class="dot m">Measured</span></div></a>
+  <a class="tool" href="https://github.com/Qiskit/qiskit-aer" target="_blank" rel="noopener"><div class="mk"><span>QA</span><img src="/logos/qiskit.svg" alt="" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()"></div><div><h3>Qiskit Aer</h3><p>Exact simulation of the Grover circuits</p><code>2.6.2 · Aer 0.18.4</code><span class="dot m">Measured</span></div></a>
+  <a class="tool" href="https://www.sagemath.org" target="_blank" rel="noopener"><div class="mk"><span>SM</span><img src="/logos/sagemath.svg" alt="" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()"></div><div><h3>SageMath</h3><p>Runs the estimator scripts</p><code>10.10 · Python 3.12</code></div></a>
  </div>
 </section>
 
