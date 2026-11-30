@@ -183,16 +183,16 @@ export function Calculator() {
     <div className="f"><label>Security measure</label><select id="met" value={S.met} onChange={(e) => set({ met: e.target.value as Met })}>
       <option value="svp">Core-SVP · classical sieve</option><option value="adps">Estimator · ADPS16, cheapest attack</option><option value="band">Estimator · cost-model band</option></select></div>
     <div className="f"><label>If the margin shrinks by <b id="vM">{S.shrink + ' bits'}</b></label><Range id="M" min={0} max={60} value={S.shrink} onValue={(v) => set({ shrink: v })} /></div>
+    <div className="hl"><i>04</i>Requirements</div>
+    <div id="lims">{([['key', 'Time to key ≤', 's'], ['hs', 'Handshake ≤', 's'], ['air', 'Airtime / day ≤', 's'], ['bits', 'Security ≥', 'bit']] as [LimKey, string, string][]).map(([k, l, u]) =>
+      <div className="lim" key={k}><input type="checkbox" id={`c_${k}`} checked={S.lim[k][0]} onChange={(e) => set({ lim: { ...S.lim, [k]: [e.target.checked, S.lim[k][1]] } })} />
+        <label htmlFor={`c_${k}`}>{l}</label>
+        <span><input type="number" id={`n_${k}`} value={S.lim[k][1]} disabled={!S.lim[k][0]} onChange={(e) => set({ lim: { ...S.lim, [k]: [S.lim[k][0], +e.target.value] } })} /> {u}</span></div>)}</div>
     <details className="adv"><summary>Advanced inputs <span className="pl">＋</span></summary>
       <div className="f" style={{ marginTop: 10 }}><label>Header per packet <b id="vH">{S.h + ' B'}</b></label><Range id="H" min={0} max={60} value={S.h} onValue={(v) => set({ h: v })} /></div>
       <div className="f"><label>Rekeys per day <b id="vK">{S.r + ' /day'}</b></label><Range id="K" min={1} max={96} value={S.r} onValue={(v) => set({ r: v })} /></div>
       <div className="f"><label>Resend unit</label><Seg id="sgU" value={S.unit} options={[['packet', 'Packet'], ['message', 'Message']]} onPick={(v) => set({ unit: v })} /></div>
       <div className="f"><label>Framing</label><Seg id="sgF" value={S.framing} options={[['variable', 'Variable'], ['fixed', 'Fixed']]} onPick={(v) => set({ framing: v })} /></div>
-      <div className="hl" style={{ marginTop: 20 }}><i>04</i>Limits</div>
-      <div id="lims">{([['key', 'Time to key ≤', 's'], ['hs', 'Handshake ≤', 's'], ['air', 'Airtime / day ≤', 's'], ['bits', 'Security ≥', 'bit']] as [LimKey, string, string][]).map(([k, l, u]) =>
-        <div className="lim" key={k}><input type="checkbox" id={`c_${k}`} checked={S.lim[k][0]} onChange={(e) => set({ lim: { ...S.lim, [k]: [e.target.checked, S.lim[k][1]] } })} />
-          <label htmlFor={`c_${k}`}>{l}</label>
-          <span><input type="number" id={`n_${k}`} value={S.lim[k][1]} disabled={!S.lim[k][0]} onChange={(e) => set({ lim: { ...S.lim, [k]: [S.lim[k][0], +e.target.value] } })} /> {u}</span></div>)}</div>
     </details>
     {!ran && <button className="btn calc" onClick={calculate}>Calculate</button>}
   </aside>

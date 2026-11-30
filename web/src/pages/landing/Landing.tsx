@@ -7,7 +7,7 @@ import { TEAM } from './team'
 const DEP: [string, string, string, string?][] = [
   ['Operational constraints', 'Bit rate, delay, loss and the hardware on board.', 'Calculator · Link'],
   ['Message sensitivity', 'How long the data must stay confidential.', 'Lab · Mosca'],
-  ['Decision-makers', 'Risk appetite, budget and mission lifetime.', 'Calculator · Limits'],
+  ['Decision-makers', 'Risk appetite, budget and mission lifetime.', 'Calculator · Requirements'],
   ['Evaluation model', 'The cost model and the attack set move the answer by 20 to 25 bits.', 'Calculator · Evaluation'],
   ['State of the art', 'A new attack can shift a margin overnight. In July 2026 a key-recovery attack forced HAWK, a lattice-based signature, out of the NIST process.', 'Calculator · Margin', 'https://hawk-sign.info/'],
   ['Quantum assumptions', 'Free QRAM, error correction and hardware decide whether any gain exists.', 'Lab · Quantum'],
