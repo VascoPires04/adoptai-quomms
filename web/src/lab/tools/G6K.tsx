@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useApi, useJob, type ToolsInfo } from '../api'
-import { Chart, Cmd, Field, fT, Kpis, Num, Range, RunPanel, Seg, Src, Table } from '../ui'
+import { Chart, Cmd, Field, fT, Kpis, Legend, Num, Range, RunPanel, Seg, Src, Table } from '../ui'
 
 interface P { n: number; m: number | null; q: number; eta: number; seed: number; threads: number; max_minutes: number; extra_dim4free: 0 | 12 }
 interface Step { tour: string; beta: number; r00: number; target: number; walltime_s: number }
@@ -55,7 +55,7 @@ export function G6K() {
     <Src kind="server">G6K c71e084 · primal attack, progressive BKZ · outputs measured on this server</Src>
     {!busy && warn}
     <RunPanel job={job} log={log} error={error} busy={busy} onRun={() => submit({ ...p, threads })} onCancel={cancel} />
-    {r ? <G6KResult r={r} /> : !job && <p className="note">Builds an LWE instance b = A s + e mod q with your n, q and η, then runs BKZ with growing block size until the planted short vector appears. The block size at success is the quantity the lattice-estimator predicts (β): run the Estimator card with the same n, q, η and m to compare.</p>}
+    {r && <G6KResult r={r} />}
     <div className="h4">Run it yourself</div>
     <Cmd text={cmd} />
   </>
@@ -76,10 +76,9 @@ function G6KResult({ r }: { r: Result }) {
         { name: 'r00', color: '#9BB27C', points: st.map((s) => [s.beta, s.r00]) },
         { name: 'target', color: '#C9A15B', dashed: true, dots: false, points: [[st[0].beta, st[0].target], [st[st.length - 1].beta, st[0].target]] },
       ]} />
-      <p className="note"><span style={{ color: '#9BB27C' }}>●</span> squared length of the first basis vector · <span style={{ color: '#C9A15B' }}>- -</span> squared length of the planted vector (e, s, 1): the attack succeeds when the green line reaches it.</p>
+      <Legend items={[['#9BB27C', 'shortest basis vector'], ['#C9A15B', 'planted vector (e, s, 1)']]} />
     </>}
     {st.length > 0 && <><div className="h4">Tours</div>
       <Table head={['Tour', 'β', '‖b₀‖²', 'Wall time']} rows={st.slice(-12).map((s) => [s.tour, s.beta, s.r00.toFixed(0), fT(s.walltime_s)])} /></>}
-    <p className="note">{r.caveat}</p>
   </>
 }

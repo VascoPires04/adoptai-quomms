@@ -51,7 +51,6 @@ export function Estimator() {
     <Field label="Start from"><Select value={preset} onChange={(v) => { if (PRESETS[v]) setP({ ...p, ...PRESETS[v] }); setPreset(v) }}
       options={[...Object.keys(PRESETS).map((k) => [k, k] as [string, string]), ['custom', 'Your parameters']]} /></Field>
     <Field label="Dimension n" value={p.n}><Num value={p.n} min={2} max={8192} onChange={(v) => v != null && set({ n: v })} /></Field>
-    <p className="note" style={{ margin: '-8px 0 12px' }}>Module-LWE of rank k over a degree-N ring: n = k · N.</p>
     <Field label="Modulus q" value={p.q}><Num value={p.q} min={2} max={2 ** 62} onChange={(v) => v != null && set({ q: v })} /></Field>
     <Field label="Samples m" value={p.m ?? 'n'}><Num value={p.m} min={1} max={2 ** 20} placeholder="n" onChange={(v) => set({ m: v })} /></Field>
     <DistEditor label="Secret distribution" value={p.secret} onChange={(d) => set({ secret: d })} />
@@ -72,7 +71,7 @@ export function Estimator() {
     <Src kind="server">lattice-estimator 7d59f86 in Sage · outputs estimated (log2 operations)</Src>
     <RunPanel job={job} log={log} error={error} busy={busy} disabled={bad}
       onRun={() => submit(p.mode === 'rough' ? { ...p, models: ['ADPS16'] } : (p as any))} onCancel={cancel} />
-    {r ? <EstimatorResult r={r} /> : !job && <p className="note">Set your scheme on the left and run. The quick mode takes a few seconds; every attack takes about ten seconds per cost model at ML-KEM sizes, more for larger n.</p>}
+    {r && <EstimatorResult r={r} />}
     <div className="h4">Run it yourself</div>
     <Cmd text="conda run -n sage python estimator/run_custom.py params.json out.json" />
   </>
@@ -98,7 +97,6 @@ function EstimatorResult({ r }: { r: Result }) {
         const min = r.cheapest[m]?.attack === a
         return <span style={min ? { color: 'var(--ac)' } : undefined}>{x.log2_rop.toFixed(1)}<span style={{ color: 'var(--mu)' }}> · β {x.beta}</span></span>
       })])} />
-    <p className="note">Green is the cheapest attack for that cost model. (q) marks an idealised quantum cost model; read it on its own, not as a difference from a classical one. {r.caveat}</p>
     <p className="note mono" style={{ fontSize: 10.5 }}>{r.parameters.estimator_repr} · estimator {r.estimator_commit.slice(0, 7)} · {r.seconds} s</p>
   </>
 }
