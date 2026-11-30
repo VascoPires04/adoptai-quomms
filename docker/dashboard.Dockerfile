@@ -27,7 +27,7 @@ COPY --from=web /web/dist /opt/web
 
 # Which interpreter runs which tool (see api/tools.py)
 ENV QUOMMS_G6K_PYTHON=/opt/g6k/g6k-env/bin/python \
-    QUOMMS_SAGE=sage \
+    QUOMMS_SAGE="/opt/conda/bin/conda run --no-capture-output -n sage python" \
     QUOMMS_QPYTHON=qpython \
     QUOMMS_RUNS_DIR=/runs \
     QUOMMS_WEB_DIST=/opt/web

@@ -48,7 +48,7 @@ export function Estimator() {
     p.secret.kind === 'uniform' && p.secret.a >= p.secret.b || p.error.kind === 'uniform' && p.error.a >= p.error.b ? 'Uniform needs a < b.' : null
 
   const side = <>
-    <Field label="Start from"><Select value={preset} onChange={(v) => { if (PRESETS[v]) { setP({ ...p, ...PRESETS[v] }); setPreset(v) } }}
+    <Field label="Start from"><Select value={preset} onChange={(v) => { if (PRESETS[v]) setP({ ...p, ...PRESETS[v] }); setPreset(v) }}
       options={[...Object.keys(PRESETS).map((k) => [k, k] as [string, string]), ['custom', 'Your parameters']]} /></Field>
     <Field label="Dimension n" value={p.n}><Num value={p.n} min={2} max={8192} onChange={(v) => v != null && set({ n: v })} /></Field>
     <p className="note" style={{ margin: '-8px 0 12px' }}>Module-LWE of rank k over a degree-N ring: n = k · N.</p>
@@ -74,7 +74,7 @@ export function Estimator() {
       onRun={() => submit(p.mode === 'rough' ? { ...p, models: ['ADPS16'] } : (p as any))} onCancel={cancel} />
     {r ? <EstimatorResult r={r} /> : !job && <p className="note">Set your scheme on the left and run. The quick mode takes a few seconds; every attack takes about ten seconds per cost model at ML-KEM sizes, more for larger n.</p>}
     <div className="h4">Run it yourself</div>
-    <Cmd text="sage -python estimator/run_custom.py params.json out.json" />
+    <Cmd text="conda run -n sage python estimator/run_custom.py params.json out.json" />
   </>
   return { side, main }
 }

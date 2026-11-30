@@ -4,7 +4,9 @@ shell string), and parses the tool's output into a labelled result.
 Interpreters are set by environment variables so the same code runs in the container
 and on a laptop:
   QUOMMS_G6K_PYTHON  python with fpylll and G6K   (container: "python", the G6K venv)
-  QUOMMS_SAGE        Sage                          (container: "sage")
+  QUOMMS_SAGE        a python that can import Sage, as a command line
+                     (container: "/opt/conda/bin/conda run --no-capture-output -n sage python";
+                     Sage 10.10's `sage` no longer accepts -python)
   QUOMMS_QPYTHON     python with Qiskit            (container: "qpython")
 """
 import csv
@@ -12,6 +14,7 @@ import json
 import math
 import os
 import re
+import shlex
 import sys
 from typing import Annotated, Dict, List, Literal, Optional, Union
 
@@ -204,18 +207,18 @@ class EstimatorTool(Tool):
     title = "Lattice-estimator on your LWE / Module-LWE parameters"
     label = "estimated"
     Params = EstimatorParams
-    command_hint = "sage -python estimator/run_custom.py params.json out.json"
+    command_hint = "conda run -n sage python estimator/run_custom.py params.json out.json"
 
-    def sage(self):
-        return os.environ.get("QUOMMS_SAGE", "sage")
+    def sage(self) -> list:
+        """The interpreter as an argv prefix (QUOMMS_SAGE may hold a whole command)."""
+        return shlex.split(os.environ.get("QUOMMS_SAGE", "python"))
 
     def command(self, p, workdir):
         os.makedirs(workdir, exist_ok=True)
         path = os.path.join(workdir, "params.json")
         with open(path, "w") as f:
             json.dump(p, f)
-        prefix = [self.sage(), "-python"] if os.path.basename(self.sage()).startswith("sage") else [self.sage()]
-        return prefix + ["estimator/run_custom.py", path, os.path.join(workdir, "out.json")]
+        return self.sage() + ["estimator/run_custom.py", path, os.path.join(workdir, "out.json")]
 
     def max_seconds(self, p):
         return 300 if p["mode"] == "rough" else EST_MAX_MINUTES * 60

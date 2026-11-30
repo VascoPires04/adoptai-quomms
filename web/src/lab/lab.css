@@ -89,3 +89,6 @@ svg text{font-family:'IBM Plex Mono',monospace}svg{max-width:680px;display:block
  .kv{font-size:20px}
  .cmd{font-size:10.5px}
 }
+
+/* the logo links to the landing page and keeps its look */
+nav a.logo{color:var(--tx);font-size:12.5px;letter-spacing:.24em;font-weight:700;text-decoration:none;box-shadow:none}
