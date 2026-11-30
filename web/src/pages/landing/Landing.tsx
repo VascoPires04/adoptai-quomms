@@ -3,18 +3,18 @@ import { Lattice } from '../../shared/Lattice'
 import { Nav } from '../../shared/Nav'
 import { TEAM } from './team'
 
-// What the right answer depends on: [title, text, where in the tool]
-const DEP: [string, string, string][] = [
+// What the right answer depends on: [title, text, where in the tool, source link]
+const DEP: [string, string, string, string?][] = [
   ['Operational constraints', 'Bit rate, delay, loss and the hardware on board.', 'Calculator · Link'],
-  ['Message sensitivity', 'How long the data must stay confidential.', 'Scenario panel'],
-  ['Decision-makers', 'Risk appetite, budget and mission lifetime.', 'Scenario panel'],
+  ['Message sensitivity', 'How long the data must stay confidential.', 'Lab · Mosca'],
+  ['Decision-makers', 'Risk appetite, budget and mission lifetime.', 'Calculator · Limits'],
   ['Evaluation model', 'The cost model and the attack set move the answer by 20 to 25 bits.', 'Calculator · Evaluation'],
-  ['State of the art', 'A new attack can shift a margin overnight. HAWK was withdrawn in 2026.', 'Margin slider'],
+  ['State of the art', 'A new attack can shift a margin overnight. In July 2026 a key-recovery attack forced HAWK, a lattice-based signature, out of the NIST process.', 'Calculator · Margin', 'https://hawk-sign.info/'],
   ['Quantum assumptions', 'Free QRAM, error correction and hardware decide whether any gain exists.', 'Lab · Quantum'],
   ['Your inputs', 'Every value you set is visible, labelled and editable.', 'Evidence'],
   ['Protocol and keys', 'Standard, DAKE or pMAKE. Static keys sent or pre-installed.', 'Calculator · Protocol'],
-  ['Updatability', 'Can the system be updated, and how long does a migration take?', 'Scenario panel'],
-  ['Policy and standards', 'Level and hybrid requirements set by national agencies.', 'Evidence'],
+  ['Updatability', 'Can the system be updated, and how long does a migration take?', 'Lab · Mosca'],
+  ['Policy and standards', 'Level and hybrid requirements set by national agencies.', 'Lab · Handshake'],
 ]
 
 /** Carousel of the ten dependencies: snap scrolling, depth effect, drag with the mouse. */
@@ -63,9 +63,9 @@ function Dependencies() {
       <div className="ctl"><span className="cnt">{String(cur + 1).padStart(2, '0')} / {DEP.length}</span>
         <button className="arr" aria-label="Previous" disabled={cur === 0} onClick={() => go(-1)}>←</button>
         <button className="arr" aria-label="Next" disabled={cur === DEP.length - 1} onClick={() => go(1)}>→</button></div></div>
-    <div className="track" ref={track}>{DEP.map(([t, p, l], i) =>
+    <div className="track" ref={track}>{DEP.map(([t, p, l, src], i) =>
       <div className="dc" key={t} style={{ '--d': (-(i * 1.3) % 7) + 's' } as CSSProperties}>
-        <div className="fl"><div className="dn">{String(i + 1).padStart(2, '0')}</div><h4>{t}</h4><p>{p}</p><div className="dl">→ {l}</div></div></div>)}</div>
+        <div className="fl"><div className="dn">{String(i + 1).padStart(2, '0')}</div><h4>{t}</h4><p>{p}{src && <> <a className="srcl" href={src} target="_blank" rel="noreferrer">Source</a></>}</p><div className="dl">→ {l}</div></div></div>)}</div>
     <div className="dots">{DEP.map((d, i) => <i key={d[0]} className={i === cur ? 'on' : undefined} />)}</div>
   </section>
 }
@@ -73,7 +73,7 @@ function Dependencies() {
 function Team() {
   return <section className="sec team">
     <h2>About us</h2>
-    <p className="sub">Six students in quantum information, cryptography and AI, between Delft, Lisbon and Paris.</p>
+    <p className="sub">A team of six in quantum information, cryptography and AI, between Delft, Lisbon and Paris.</p>
     <div className="members">{TEAM.map((m) =>
       <article className="mb" key={m.name}><div className="av"><img src={m.photo} alt={m.name} /><span>{m.initials}</span></div><h4>{m.name}</h4><p>{m.education}</p><p className="role">{m.role}</p>
         <div className="lk"><a href={m.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a><a href={m.github} target="_blank" rel="noopener">GitHub ↗</a></div></article>)}</div>

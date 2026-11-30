@@ -62,11 +62,16 @@ function Home() {
 
 function ToolView({ m }: { m: Mod }) {
   const { side, main } = m.fn()
+  const [inOpen, setInOpen] = useState(false)
   return <>
     <div className="crumb"><a onClick={() => { location.hash = '' }}>← Lab</a><span>/</span><span style={{ color: 'var(--tx)' }}>{m.t}</span>
       <span style={{ flex: 1 }} /><a className="how" onClick={() => document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' })}><Info />How it works</a>
       {m.server && <Backend />}</div>
-    <div className="app"><aside><div className="hl"><i>{m.n}</i>{m.t}</div>{side}</aside><div className="res">{main}</div></div>
+    <div className="app"><aside className={inOpen ? 'open' : undefined}>
+      {/* phones: the inputs fold behind one bar, so the results come first */}
+      <button className="intog" aria-expanded={inOpen} onClick={() => setInOpen(!inOpen)}>
+        <span><b>Inputs</b>{inOpen ? 'Tap to hide' : 'Tap to change the parameters'}</span><i>{inOpen ? '−' : '+'}</i></button>
+      <div className="hl"><i>{m.n}</i>{m.t}</div>{side}</aside><div className="res">{main}</div></div>
     <Learn id={m.id} />
   </>
 }

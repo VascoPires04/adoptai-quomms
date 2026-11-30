@@ -10,7 +10,7 @@ import { Nav } from '../../shared/Nav'
 interface Row extends ProtocolRow {
   protocol: string; setting: string; auth: string; level: number; params: string
   svp: number; svp_p: number; svp_d: number; svp_q: number; adps: number; lo: number; hi: number
-  fail: number; fail_label: string; comp: string; labels: Record<string, string>
+  fail: number; fail_label: string; fail_caveat?: string; comp: string; labels: Record<string, string>
 }
 type View = 'bytes' | 'time' | 'fail'
 type Met = 'svp' | 'adps' | 'band'
@@ -37,7 +37,7 @@ const INITIAL: State = {
 }
 const COL: Record<string, string> = {
   'MLKEM-AKE': '#3B82E0', 'MLKEM-UAKE': '#3B82E0', DAKE: '#E0592A', DUAKE: '#E0592A',
-  'pMAKE|ML-KEM': '#1FA67A', 'pUAKE|ML-KEM': '#1FA67A', 'pMAKE|AFS-MLKEM': '#1FA67A', 'pUAKE|AFS-MLKEM': '#1FA67A',
+  'pMAKE|ML-KEM': '#1FA67A', 'pUAKE|ML-KEM': '#1FA67A', 'pMAKE|AFS-MLKEM': '#A78BFA', 'pUAKE|AFS-MLKEM': '#A78BFA',
 }
 const LT: Record<string, string> = { sourced: 's', estimated: 'e', measured: 'm', assumed: 'a' }
 const TAGTXT: Record<string, string> = { e: 'Estimated', m: 'Measured', s: 'Sourced', a: 'Your input' }
@@ -48,9 +48,12 @@ const isAFS = (d: Row) => d.params === 'AFS-MLKEM'
 const isDK = (d: Row) => d.protocol === 'DAKE' || d.protocol === 'DUAKE'
 const isStd = (d: Row) => d.protocol.startsWith('MLKEM')
 const ckey = (d: Row) => COL[d.protocol + '|' + d.params] || COL[d.protocol]
-const FAM = (d: Row) => d.protocol === 'MLKEM-AKE' || d.protocol === 'MLKEM-UAKE' ? 'Standard ML-KEM' : (d.protocol === 'DAKE' || d.protocol === 'DUAKE') ? 'DAKE (Maul)'
+const FAM = (d: Row) => d.protocol === 'MLKEM-AKE' || d.protocol === 'MLKEM-UAKE' ? 'ML-KEM AKE (baseline)' : (d.protocol === 'DAKE' || d.protocol === 'DUAKE') ? 'DAKE (Maul)'
   : d.params === 'AFS-MLKEM' ? (d.protocol === 'pMAKE' ? 'pMAKE · AFS' : 'pUAKE · AFS') : (d.protocol === 'pMAKE' ? 'pMAKE · ML-KEM' : 'pUAKE · ML-KEM')
 const NAME = FAM
+// maturity: the baseline uses only the FIPS 203 KEM; every other protocol comes from a recent preprint
+const MAT = (d: Row) => isStd(d) ? 'FIPS 203 KEM' : d.protocol.startsWith('D') ? 'Preprint 2025' : 'Preprint 2026'
+const Mat = ({ d }: { d: Row }) => <span className="tg t-a mat">{MAT(d)}</span>
 
 function fwd(d: Row, S: State): Res {
   const r = forward(d, { R: S.R, t_p: S.T, P: S.P, h: S.h, p: S.p, r: S.r, resend_unit: S.unit, framing: S.framing })
@@ -109,6 +112,7 @@ export function Calculator() {
   const [rows, setRows] = useState<Row[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [S, setS] = useState<State>(INITIAL)
+  const [inOpen, setInOpen] = useState(false)
   const [tip, setTip] = useState<{ node: ReactNode; x: number; y: number; on: boolean }>({ node: null, x: 0, y: 0, on: false })
   const width = useWidth()
   const ttl = useRef<HTMLHeadingElement>(null)
@@ -127,6 +131,8 @@ export function Calculator() {
 
   const rowsAll: Item[] = useMemo(() => (rows ?? []).filter((d) => d.setting === S.setting && d.auth === S.auth).map((d) => ({ d, r: fwd(d, S) })), [rows, S])
   const cur = rowsAll.find((x) => x.d.id === S.sel)
+    ?? rowsAll.find((x) => x.d.level === 3 && x.d.params === 'ML-KEM' && (x.d.protocol === 'pMAKE' || x.d.protocol === 'pUAKE'))
+    ?? rowsAll.find((x) => x.d.level === 3)
   const NO = !cur
 
   // narrow screens: the numbers sit above the chart, so bring them into view after a pick
@@ -152,7 +158,11 @@ export function Calculator() {
   const profile = Object.entries(PROFILES).find(([, v]) => v.R === S.R && v.T === S.T && S.p === 0 && S.P === 1000 && S.h === 28 && S.r === 24 && S.unit === 'packet' && S.framing === 'variable')
   const ge = S.p > 0 ? '≥ ' : ''
 
-  const aside = <aside>
+  const MET: Record<string, string> = { svp: 'Core-SVP', adps: 'ADPS16', band: 'Estimator band' }
+  const aside = <aside className={inOpen ? 'open' : undefined}>
+    {/* phones: the inputs fold behind one bar, so the numbers come first */}
+    <button className="intog" aria-expanded={inOpen} onClick={() => setInOpen(!inOpen)}>
+      <span><b>Inputs</b>{`${profile ? profile[0] : 'Custom link'} · ${S.auth} · ${MET[S.met] ?? ''}`}</span><i>{inOpen ? '−' : '+'}</i></button>
     <div className="hl"><i>01</i>Link profile</div>
     <div className="f"><select id="prof" value={profile ? profile[0] : 'custom'} onChange={(e) => {
       const q = PROFILES[e.target.value]
@@ -188,17 +198,17 @@ export function Calculator() {
 
   const pivot = cur || rowsAll.find((x) => x.d.level === 3) || rowsAll[0]
   const D = pivot.d, R = pivot.r
-  // baseline: standard L1 in the same group only
-  const base = rowsAll.find((x) => x.d.level === 1 && (x.d.protocol === 'MLKEM-AKE' || x.d.protocol === 'MLKEM-UAKE'))
+  // baseline: the ML-KEM AKE at the same level, same group only
+  const base = rowsAll.find((x) => x.d.level === D.level && (x.d.protocol === 'MLKEM-AKE' || x.d.protocol === 'MLKEM-UAKE'))
   const hi14 = Math.round(0.12 * D.svp)
   const mlkem = rowsAll.find((x) => x.d.level === D.level && x.d.params === 'ML-KEM' && x.d.protocol.startsWith('MLKEM'))
   const kv: [string, ReactNode, string, ReactNode, string][] = [
-    ['Handshake', fB(D.total), 'B', `${fB(R.bytes)} B on the wire with headers` + (base ? (D.id === base.d.id ? ' · the standard L1 baseline' : ` · standard L1 ${fB(base.d.total)} B`) : ''), LT[D.labels?.total] || 's'],
+    ['Handshake', fB(D.total), 'B', `${fB(R.bytes)} B on the wire with headers` + (base ? (D.id === base.d.id ? ' · the baseline' : ` · baseline ${fB(base.d.total)} B`) : ''), LT[D.labels?.total] || 's'],
     ['Time to key', R.tkey != null ? ge + fT(R.tkey).replace(' s', '') : ge + fT(R.ths).replace(' s', ''), 's',
-      R.tkey != null ? (base && D.id === base.d.id ? '' : base && base.r.tkey == null ? `standard L1 ≥ ${fT(base.r.ths)} (total handshake)` : base ? `standard L1 ${ge}${fT(base.r.tkey)}` : 'until the key is confirmed') : 'key point unknown: total handshake, lower bound', 'e'],
+      R.tkey != null ? (base && D.id === base.d.id ? '' : base && base.r.tkey == null ? `baseline ≥ ${fT(base.r.ths)} (full handshake)` : base ? `baseline ${ge}${fT(base.r.tkey)}` : 'until the key is confirmed') : 'key point unknown: total handshake, lower bound', 'e'],
     ['Security', ybits(D, S).toFixed(D.lo && S.met !== 'svp' ? 1 : 0), 'bits', (S.met === 'svp' ? 'Core-SVP, classical' : S.met === 'adps' ? 'ADPS16, cheapest attack' : 'lower end of the MATZOV/BDGL16/GJ21 band') + (S.shrink ? ` · −${S.shrink} margin` : ''), 'e'],
-    ['Quantum band', `0 – ${hi14}`, 'bits', D.level === 1 ? 'idealised ceiling · realistic ≈ 0–4' : 'idealised ceiling · realistic band not computed', 'e'],
-    ['Failure rate', <>2<sup style={{ fontSize: 14 }}>{D.fail}</sup></>, '', mlkem && mlkem.d.fail < D.fail ? <>higher than ML-KEM 2<sup>{mlkem.d.fail}</sup></> : `${D.fail_label}`, LT[D.fail_label] || 'e'],
+    ['Quantum band', `0 – ${hi14}`, 'bits', D.level === 1 ? 'possible reduction, idealised · with QRAM cost ≈ 0–4' : 'possible reduction, idealised · QRAM-cost band not computed', 'e'],
+    ['Failure rate', <>2<sup style={{ fontSize: 14 }}>{D.fail}</sup></>, '', D.fail_caveat ? <span style={{ color: 'var(--bad)' }} title="Failure boosting has been studied for fixed keys only at rates up to 2^-120 (ePrint 2021/193). The AFS authors argue that per-session re-randomisation blocks it (informal).">Static keys: failure-boosting risk not quantified at this rate (ePrint 2021/193)</span> : mlkem && mlkem.d.fail < D.fail ? <>higher than ML-KEM 2<sup>{mlkem.d.fail}</sup></> : D.fail_label === 'sourced' ? 'as printed in the source' : 'from the component rates', LT[D.fail_label] || 'e'],
   ]
 
   // ---- chart
@@ -208,7 +218,8 @@ export function Calculator() {
   const vis = rowsAll.filter((x) => !S.hide[FAM(x.d)])
   const XF = ({ time: (x: Item) => x.r.ths, bytes: (x: Item) => x.r.bytes, fail: (x: Item) => x.d.fail } as Record<View, (x: Item) => number>)[S.view]
   const xs = vis.map(XF), ys = vis.flatMap((x) => { const sp = yspan(x.d, S); return [ybits(x.d, S), ...(sp ? [sp[0] - S.shrink, sp[1] - S.shrink] : [])] })
-  const NIST: [number, string][] = (S.met === 'band' || S.view === 'bytes') ? [[143, '1'], [207, '3'], [272, '5']] : []
+  // NIST categories are gate counts: drawn only against the estimator band, which is in gate counts too
+  const NIST: [number, string][] = S.met === 'band' ? [[143, '1'], [207, '3'], [272, '5']] : []
   const bz = S.view === 'bytes', mn = Math.min(...xs), mxx = Math.max(...xs)
   const xmin = S.view === 'fail' ? Math.floor(mn / 10) * 10 - 5 : bz ? Math.max(0, Math.floor(mn / 500) * 500 - 500) : 0
   const xmax = S.view === 'fail' ? Math.ceil(mxx / 10) * 10 + 5 : bz ? Math.ceil(mxx / 500) * 500 + 500 : Math.max(...xs, 1) * 1.12
@@ -238,8 +249,9 @@ export function Calculator() {
       return <Fragment key={d.id}>
         {span}
         {S.met === 'svp' && <line x1={px - 9} x2={px + 9} y1={Y(d.svp_q - S.shrink)} y2={Y(d.svp_q - S.shrink)} stroke={c} strokeWidth="2" />}
-        {d.id === S.sel && <circle cx={px} cy={py} r="11" fill="none" stroke="#DDE2DE" strokeWidth="1" strokeDasharray="2 3" />}
-        <g className="pt" data-id={d.id} onClick={() => pick(d.id, true)} onMouseLeave={tipOff}
+        {d.id === cur?.d.id && <circle cx={px} cy={py} r="11" fill="none" stroke="#DDE2DE" strokeWidth="1" strokeDasharray="2 3" />}
+        <g className="pt" data-id={d.id} role="button" tabIndex={0} aria-label={`${NAME(d)}, level ${d.level}`} onClick={() => pick(d.id, true)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(d.id, true) } }} onMouseLeave={tipOff}
           onMouseMove={(e) => tipOn(e, <><b>{NAME(d)}</b> · level {d.level}<div>{ge}{fT(x.r.ths)} full handshake · {x.r.bound === 'lb' ? 'lower bound, split unknown' : 'exact split'}</div>
             <div>{fB(d.total)} B payload · {fB(x.r.bytes)} B on the wire · {x.r.packets} packets</div>
             <div>{S.met === 'svp' ? `Quantum Core-SVP tick ${d.svp_q} bits · ` : ''}{ybits(d, S).toFixed(0)} bits ({S.met === 'svp' ? 'Core-SVP' : S.met === 'adps' ? 'ADPS16' : 'band low'}){S.shrink ? ` after −${S.shrink}` : ''}</div>
@@ -264,7 +276,7 @@ export function Calculator() {
       {aside}
       <main id="main">
         {/* the title row is always there (no jump when a point is picked); placeholder until then */}
-        <div className="hd"><h2 id="ttl" ref={ttl} style={NO ? { color: 'var(--mu)' } : undefined}>{NO ? 'No protocol selected' : `${NAME(D)} · level ${D.level}`}</h2><p id="meta" /></div>
+        <div className="hd"><h2 id="ttl" ref={ttl} style={NO ? { color: 'var(--mu)' } : undefined}>{NO ? 'No protocol selected' : `${NAME(D)} · level ${D.level}`}</h2>{!NO && <Mat d={D} />}<p id="meta" /></div>
         <div className="kp" id="kp">{NO
           // nothing selected yet: the same five cards with their titles, no numbers. Handshake and
           // failure tags depend on the protocol (sourced or estimated), so they appear once a point is chosen.
@@ -284,13 +296,13 @@ export function Calculator() {
                 : R.per ? (() => { const tot = R.ths; let t = 0; return R.per.map((m) => { const el = <div className="mr" key={m.i}><span>{`Msg ${m.i} →`}</span><div className="mb"><i className="a" style={{ left: `${t / tot * 100}%`, width: `${m.a / tot * 100}%` }} /><i className="p" style={{ left: `${(t + m.a) / tot * 100}%`, width: `${m.p / tot * 100}%` }} /></div><span style={{ textAlign: 'right', color: '#DDE2DE' }}>{`${(m.a + m.p).toFixed(1)} s`}</span></div>; t += m.a + m.p; return el }) })()
                 : <><div className="mr"><span>{`All ${D.n}`}</span><div className="mb"><i className="u" style={{ left: 0, width: '100%' }} /></div><span style={{ textAlign: 'right', color: '#DDE2DE' }}>{`≥ ${R.ths.toFixed(1)} s`}</span></div><p className="small">The paper gives only the number of messages, not which item goes in which one. Per-message times are unknown, so only a lower bound for the whole handshake is shown.</p></>}</div></div>
             <div className="pn"><div className="ph"><h3 id="tt">{NO ? 'Compare protocols' : `Level ${D.level}, all protocols`}</h3><p>same setting only</p></div>
-              <div className="pd"><table id="tbl"><tbody>{head}{NO
+              <div className="pd"><table id="tbl" className="rt"><tbody>{head}{NO
                 ? <>{[...new Set(rowsAll.map((x) => NAME(x.d)))].map((n) => <tr key={n} style={{ cursor: 'default' }}><td>{n}</td><td style={dash}>—</td><td style={dash}>—</td><td style={dash}>—</td><td style={dash}>—</td></tr>)}
                   <tr style={{ cursor: 'default' }}><td colSpan={5} style={{ textAlign: 'left', color: 'var(--mu)', whiteSpace: 'normal', border: 0, paddingTop: 10 }}>Click a point in the chart to compare the protocols at that level.</td></tr></>
                 : lv.map((x) => { const v = verdict(x.d, x.r, S), lbT = x.r.bound === 'lb' || S.p > 0
-                  return <tr key={x.d.id} className={x.d.id === S.sel ? 'sel' : undefined} data-id={x.d.id} onClick={() => pick(x.d.id)}>
-                    <td>{NAME(x.d)}</td><td>{fB(x.d.total)}</td><td>{`${lbT ? '≥ ' : ''}${fT(x.r.ths)}`}</td><td>{ybits(x.d, S).toFixed(0)}</td>
-                    <td>{anyL ? <span className={`tg ${cc[v]}`} style={v === 'fail' ? { color: 'var(--bad)' } : undefined}>{lab[v] || '—'}</span> : <span className={`tg ${lbT ? 't-e' : 't-m'}`}>{lbT ? 'Lower bound' : 'Exact'}</span>}</td></tr> })}</tbody></table></div></div>
+                  return <tr key={x.d.id} className={x.d.id === cur?.d.id ? 'sel' : undefined} data-id={x.d.id} onClick={() => pick(x.d.id)}>
+                    <td>{NAME(x.d)}<Mat d={x.d} /></td><td data-l="Bytes">{fB(x.d.total)}</td><td data-l="Time">{`${lbT ? '≥ ' : ''}${fT(x.r.ths)}`}</td><td data-l="Bits">{ybits(x.d, S).toFixed(0)}</td>
+                    <td data-l={anyL ? 'Limits' : 'Bound'}>{anyL ? <span className={`tg ${cc[v]}`} style={v === 'fail' ? { color: 'var(--bad)' } : undefined}>{lab[v] || '—'}</span> : <span className={`tg ${lbT ? 't-e' : 't-m'}`}>{lbT ? 'Lower bound' : 'Exact'}</span>}</td></tr> })}</tbody></table></div></div>
           </div>
         </div>
         <p className="foot">Handshake bytes come from the cited papers (sourced; a total is estimated where an item size is derived, see the tag); link settings are your inputs; times, Core-SVP and the quantum band are estimated (asymptotic, logical cost, not physical). Nothing here says a configuration is secure for a number of years.</p>

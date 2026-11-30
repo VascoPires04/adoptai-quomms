@@ -51,12 +51,14 @@ function idealCurve(M: number, N: number, kMax: number): [number, number][] {
 
 function QuantumResult({ r }: { r: Result }) {
   const g = r.grover, res = r.resources, i = r.instance
+  const pOpt = g.curve.find((c) => c.k === g.k_optimal)?.p_success ?? null
+  const pIdeal = Math.sin((2 * g.k_optimal + 1) * Math.asin(Math.sqrt(i.M / i.N))) ** 2
   return <>
     <Kpis items={[
       { cap: 'Logical qubits', value: res.qubits, label: 'measured', sub: `index ${Math.log2(i.N)}, data ${i.d}×${i.b}, accumulator ${res.accumulator_bits}` },
       { cap: 'Toffolis per oracle call', value: fB(res.oracle_toffoli), label: 'measured', sub: `${fB(res.iteration_toffoli)} per Grover iteration` },
       { cap: 'Partners in the bucket', value: `${i.M} / ${i.N}`, label: 'measured', sub: i.M === i.M_exact ? 'same as on the exact data' : `${i.M_exact} on the exact data (rounding to ${i.b} bits)` },
-      { cap: 'Best P(partner)', value: g.best ? g.best.p_success.toFixed(3) : '—', label: 'measured', sub: g.best ? `after k = ${g.best.k} iterations` : 'resources only' },
+      { cap: 'P(partner) at the optimum', value: pOpt != null ? pOpt.toFixed(3) : '—', label: 'measured', tag: 'Simulated', sub: pOpt != null ? `k = ${g.k_optimal} iterations · ideal ${pIdeal.toFixed(3)}` : 'resources only' },
     ]} />
     {g.curve.length > 0 && <>
       <div className="h4">Probability of measuring a partner after k Grover iterations</div>
@@ -64,7 +66,7 @@ function QuantumResult({ r }: { r: Result }) {
         { name: 'ideal', color: '#C9A15B', dashed: true, dots: false, points: idealCurve(i.M, i.N, g.curve[g.curve.length - 1].k) },
         { name: 'simulated', color: '#9BB27C', line: false, points: g.curve.map((c) => [c.k, c.p_success]) },
       ]} />
-      <Legend items={[['#9BB27C', 'simulated circuit (measured)'], ['#C9A15B', 'ideal Grover, sin²((2k+1)θ)']]} />
+      <Legend items={[['#9BB27C', 'simulated circuit'], ['#C9A15B', 'ideal Grover, sin²((2k+1)θ)']]} />
     </>}
   </>
 }
