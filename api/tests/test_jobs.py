@@ -162,9 +162,11 @@ def test_web_front_served_with_spa_fallback(tmp_path, monkeypatch):
     assert client.get("/api/nope").status_code == 404
 
 
-def test_log_does_not_show_server_paths():
+def test_log_shows_only_tool_output():
+    import os
     from api import jobs
     job = wait(submit({"seconds": 0, "lines": 1}).json()["id"])
     text = client.get(f"/api/jobs/{job['id']}/log").json()["text"]
-    assert jobs.RUNS_DIR not in text and "<run>" in text
-    assert text.startswith("$ python")
+    assert text == "line 0\n"                      # no command line, no server paths
+    with open(os.path.join(jobs.RUNS_DIR, job["id"], "command.txt")) as f:
+        assert "-c" in f.read()                     # kept on the server for us

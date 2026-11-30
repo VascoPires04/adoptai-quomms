@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { forward, minBitrate, type LinkProfile, type ProtocolRow } from '../../lib/linkModel'
 import { useApi } from '../api'
-import { Cmd, Field, fB, fR, fT, Kpis, Num, Range, Seg, Select, Src, Table } from '../ui'
+import { Field, fB, fR, fT, Kpis, Num, Range, Seg, Select, Table } from '../ui'
 
 export interface Row extends ProtocolRow {
   protocol: string; setting: string; auth: string; level: number; params: string; fail: number; fail_label: string
@@ -72,15 +72,13 @@ export function Handshake() {
   if (src === 'yours') {
     const tot = c.msgs.reduce((a, m) => a + m.b, 0)
     main = <>
-      <Src kind="browser">your message sizes · assumed</Src>
       <Kpis items={[{ cap: 'Total payload', value: fB(tot), unit: 'B', label: 'assumed' }, { cap: 'Messages', value: c.msgs.length, label: 'assumed' },
         { cap: 'Key confirmed after', value: c.msgs.some((m) => m.conf) ? 'msg ' + (c.msgs.map((m, i) => m.conf ? i + 1 : 0).reduce((a, b) => Math.max(a, b), 0)) : '—', label: 'assumed' }]} />
       <Table head={['Message', 'Bytes', 'Share']} rows={c.msgs.map((m, i) => [`Msg ${i + 1}${m.conf ? ' · confirms key' : ''}`, fB(m.b), (m.b / tot * 100).toFixed(0) + ' %'])} />
     </>
-  } else if (error) main = <div className="warn hot">Could not load the protocols: {error}</div>
+  } else if (error) main = <div className="warn hot">The protocol data is not available right now. Try again in a moment.</div>
   else if (!d) main = <p className="empty">Loading…</p>
   else main = <>
-    <Src kind="browser">handshake/messages.py through /api/protocols · sizes from the cited papers</Src>
     <Kpis items={[{ cap: 'Total payload', value: fB(d.total), unit: 'B', label: d.labels.total as any }, { cap: 'Messages', value: d.n, label: 'sourced' },
       { cap: 'Failure rate', value: <>2<sup style={{ fontSize: 13 }}>{d.fail}</sup></>, label: d.fail_label as any }]} />
     {d.split ? <Table head={['Message', 'Bytes', 'Share']} rows={d.msgs.map((m, i) => [`Msg ${i + 1}${m.opt ? ' (optional, not counted)' : ''}${m.conf ? ' · confirms key' : ''}`, fB(m.b), m.opt ? '—' : (m.b / d.total * 100).toFixed(0) + ' %'])} />
@@ -125,8 +123,7 @@ export function Link() {
 
   const res = rows.map((x) => ({ ...x, r: forward(x.d, prof), m: minBitrate(x.d, prof, tmax, 'key') }))
   const main = <>
-    <Src kind="browser">link/model.py ported to TypeScript (parity-tested) · inputs assumed, outputs estimated</Src>
-    {error && <div className="warn hot">Could not load the studied protocols: {error}</div>}
+    {error && <div className="warn hot">The protocol data is not available right now. Try again in a moment.</div>}
     <Table head={['Protocol', 'Bytes', 'Packets', 'Time to key', 'Handshake', 'Airtime/day', 'Duty']} rows={res.map(({ name, mine, r }) => [
       mine ? <b>{name}</b> : name, fB(r.unpaddedBytes), r.packets, r.tKey != null ? ge + fT(r.tKey) : '—',
       (r.bound === 'lower bound' || prof.p > 0 ? '≥ ' : '') + fT(r.tHs), r.airtimePerDay.toFixed(0) + ' s', (r.duty * 100).toFixed(2) + ' %'])} />
@@ -134,8 +131,6 @@ export function Link() {
     <Table head={['Protocol', 'Rate needed', 'Note']} rows={res.map(({ name, mine, m }) => [mine ? <b>{name}</b> : name,
       m.rMin != null ? fR(m.rMin) : m.reason === 'delay floor' ? 'impossible' : '—',
       m.reason === 'delay floor' ? 'the one-way delays alone take longer' : m.reason === '' ? 'messages up to the key confirmation' : m.reason === 'no key confirmation' ? 'no message marked as confirming the key' : 'no key point known'])} />
-    <div className="h4">Run it yourself</div>
-    <Cmd text="python3 link/run.py results/link_model.csv" />
   </>
   return { side, main }
 }
@@ -151,7 +146,6 @@ export function Mosca() {
   </>
   const seg = (l: number, w: number, c: string) => <i style={{ position: 'absolute', top: 0, height: '100%', left: `${l / mx * 100}%`, width: `${w / mx * 100}%`, background: c }} />
   const main = <>
-    <Src kind="browser">Mosca inequality: X + Y against Z</Src>
     <Kpis items={[{ cap: 'X + Y', value: tot, unit: 'years', label: 'assumed', sub: 'secrecy plus migration' },
       { cap: 'Threat horizon Z', value: o.Z, unit: 'years', label: 'assumed', sub: 'your assumption' },
       { cap: 'Z − (X + Y)', value: (gap > 0 ? '+' : '') + gap, unit: 'years', label: 'assumed', sub: gap > 0 ? 'migration ends before the horizon' : gap === 0 ? 'migration ends exactly at the horizon' : 'secrecy plus migration run past the horizon' }]} />

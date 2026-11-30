@@ -163,10 +163,9 @@ class JobManager:
         cap = job.tool.max_seconds(job.params)
         job.save()
         with open(job.log_path, "ab", buffering=0) as log:
-            # shown to visitors: no server paths (run folder and repository root are shortened)
-            shown = [a.replace(job.dir, "<run>").replace(data.ROOT + os.sep, "") for a in argv]
-            shown = [os.path.basename(a) if os.path.isabs(a) and not a.startswith("<run>") else a for a in shown]
-            log.write(("$ " + " ".join(shown) + "\n").encode())
+            # the command stays on the server (runs/<id>/command.txt); visitors see only the tool output
+            with open(os.path.join(job.dir, "command.txt"), "w") as f:
+                f.write(" ".join(argv) + "\n")
             job.proc = subprocess.Popen(argv, cwd=data.ROOT, stdout=log, stderr=subprocess.STDOUT,
                                         stdin=subprocess.DEVNULL, start_new_session=True,
                                         env=job.tool.env())
