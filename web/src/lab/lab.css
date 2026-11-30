@@ -2,10 +2,6 @@
 *{box-sizing:border-box;margin:0}
 body{background:var(--bg);color:var(--tx);font:13px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
 .mono,.kv,.tg,.hl,.cap{font-family:'IBM Plex Mono',monospace}
-nav{height:48px;display:flex;align-items:center;gap:26px;padding:0 max(20px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--ln)}
-.logo{font-weight:700;letter-spacing:.24em;font-size:12.5px}.logo b{color:var(--ac)}
-nav a{color:var(--mu);font-size:12px;letter-spacing:.05em;text-decoration:none;height:48px;display:flex;align-items:center;cursor:pointer}nav a.on{color:var(--tx);box-shadow:inset 0 -1px var(--ac)}
-nav .sp{flex:1}
 .tg{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--c,var(--mu));white-space:nowrap}.tg:before{content:"[ "}.tg:after{content:" ]"}
 .t-e{--c:var(--ac2)}.t-m{--c:var(--ac)}.t-s{--c:var(--sr)}.t-a{--c:var(--mu)}.t-b{--c:var(--bad)}
 .hl{font-size:10px;letter-spacing:.2em;color:var(--mu);text-transform:uppercase;display:flex;gap:10px;align-items:center;margin:22px 0 14px}.hl i{font-style:normal;color:var(--ac)}.hl:after{content:"";flex:1;height:1px;background:var(--ln)}
@@ -76,8 +72,6 @@ svg text{font-family:'IBM Plex Mono',monospace}svg{max-width:680px;display:block
 .empty{color:var(--mu);font-size:12.5px;padding:40px 0;text-align:center}
 @media(max-width:900px){.app{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--ln)}}
 .f>label.chk{justify-content:flex-start;margin-bottom:0}
-/* phones: the menu scrolls sideways inside itself instead of widening the page */
-@media(max-width:600px){nav{gap:16px;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav a,nav .logo{flex:none;white-space:nowrap}nav a{font-size:11.5px}}
 .bk{flex-wrap:wrap;row-gap:4px}
 @media(max-width:700px){
  .wrap{padding:18px 14px 36px}
@@ -90,5 +84,3 @@ svg text{font-family:'IBM Plex Mono',monospace}svg{max-width:680px;display:block
  .cmd{font-size:10.5px}
 }
 
-/* the logo links to the landing page and keeps its look */
-nav a.logo{color:var(--tx);font-size:12.5px;letter-spacing:.24em;font-weight:700;text-decoration:none;box-shadow:none}
