@@ -58,3 +58,14 @@ footer{border-top:1px solid var(--ln);padding:28px 0 40px;color:var(--mu);font-s
 .av span{position:relative;z-index:-1}
 .srcl{color:var(--ac);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--ac) 40%,transparent);white-space:nowrap}.srcl:hover{border-color:var(--ac)}
 .dgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-top:36px}.dgrid .dc{user-select:auto}.dgrid .fl{animation:none}.dgrid .dc h4{font-size:15.5px}.dgrid .dc p{font-size:12.5px}
+
+/* dependency ring: cards on a cylinder that turns in depth */
+.ringw{position:relative;height:330px;perspective:1500px;perspective-origin:50% 40%;margin:30px calc(50% - 50vw) 0;overflow:hidden;cursor:grab;touch-action:pan-y;outline:none;
+ -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18%,#000 82%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 18%,#000 82%,transparent 100%)}
+.ringw:active{cursor:grabbing}
+.ring{position:absolute;left:50%;top:34px;width:var(--w);height:262px;margin-left:calc(var(--w) / -2);transform-style:preserve-3d;transition:transform .9s cubic-bezier(.22,.7,.2,1)}
+.ring.drag{transition:none}
+.ring .dc{position:absolute;inset:0;flex:none;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:opacity .6s;user-select:none;will-change:auto}
+.ring .fl{height:100%}
+.dots i{cursor:pointer}
+@media(prefers-reduced-motion:reduce){.ring{transition:transform .2s}}
