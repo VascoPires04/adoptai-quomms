@@ -113,3 +113,19 @@ svg text{font-family:'IBM Plex Mono',monospace}svg{max-width:680px;display:block
 @media(max-width:1000px){.learn{grid-template-columns:1fr;gap:10px}.learn .lf{max-width:560px;margin-top:10px}}
 @media(max-width:700px){.eq{grid-template-columns:1fr;gap:6px}.learn{margin-top:36px;padding-top:28px}.learn .lead{font-size:15px}.learn figure{padding:16px 14px 12px}}
 .ef .br{font-size:1.45em;line-height:0;vertical-align:-.12em;color:var(--mu)}
+
+/* Type: sans for the interface, tabular figures for numbers, mono only for logs */
+body{font-family:Inter,system-ui,sans-serif}
+.kv,td,.f>label b,.status,.lim input[type=number],input[type=number],.mr span{font-variant-numeric:tabular-nums}
+.mono,.kv,.tg,.hl,.cap,.f>label b,.lim input[type=number],.hd p,svg text,.mr,th,td,.crumb,.bk,.bk input,.status,input[type=number]{font-family:Inter,system-ui,sans-serif}
+.hl{font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--tx)}.hl i{display:none}
+.tg{display:inline-block;font-size:10.5px;font-weight:500;letter-spacing:0;text-transform:none;line-height:1.5;padding:0 7px;border:1px solid color-mix(in srgb,var(--c,var(--mu)) 45%,transparent);border-radius:3px}
+.tg:before,.tg:after{content:none}
+.cap{font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;align-items:center}
+.kv{font-weight:600;letter-spacing:-.025em}
+.f>label b{font-weight:600;font-size:12.5px}
+th{font-size:11.5px;font-weight:500;letter-spacing:0;text-transform:none}
+td{font-size:12.5px}
+.crumb{font-size:12.5px;letter-spacing:0}
+.hd p{font-size:12.5px;letter-spacing:0}
+.pn:before,.pn:after,.cd:before,.cd:after{content:none}

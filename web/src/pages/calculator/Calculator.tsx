@@ -40,7 +40,7 @@ const COL: Record<string, string> = {
   'pMAKE|ML-KEM': '#1FA67A', 'pUAKE|ML-KEM': '#1FA67A', 'pMAKE|AFS-MLKEM': '#1FA67A', 'pUAKE|AFS-MLKEM': '#1FA67A',
 }
 const LT: Record<string, string> = { sourced: 's', estimated: 'e', measured: 'm', assumed: 'a' }
-const TAGTXT: Record<string, string> = { e: 'est', m: 'meas', s: 'src', a: 'ass' }
+const TAGTXT: Record<string, string> = { e: 'Estimated', m: 'Measured', s: 'Sourced', a: 'Your input' }
 const NOHOVER = typeof matchMedia !== 'undefined' && matchMedia('(hover: none)').matches
 
 // ---------------------------------------------------------------- helpers
@@ -253,7 +253,7 @@ export function Calculator() {
   // ---- table
   const lv = rowsAll.filter((x) => x.d.level === D.level)
   const anyL = Object.values(S.lim).some((v) => v[0])
-  const lab: Record<string, string> = { pass: 'pass', fail: 'fail', unk: 'unknown', lb: 'lower', no: '' }
+  const lab: Record<string, string> = { pass: 'Pass', fail: 'Fail', unk: 'Unknown', lb: 'Lower bound', no: '' }
   const cc: Record<string, string> = { pass: 't-m', fail: '', unk: 't-a', lb: 't-e' }
   const head = <tr><th>Protocol</th><th>Bytes</th><th>Time</th><th>Bits</th><th>{anyL ? 'Limits' : 'Bound'}</th></tr>
   const dash = { color: 'var(--ln2)' }
@@ -290,10 +290,10 @@ export function Calculator() {
                 : lv.map((x) => { const v = verdict(x.d, x.r, S), lbT = x.r.bound === 'lb' || S.p > 0
                   return <tr key={x.d.id} className={x.d.id === S.sel ? 'sel' : undefined} data-id={x.d.id} onClick={() => pick(x.d.id)}>
                     <td>{NAME(x.d)}</td><td>{fB(x.d.total)}</td><td>{`${lbT ? '≥ ' : ''}${fT(x.r.ths)}`}</td><td>{ybits(x.d, S).toFixed(0)}</td>
-                    <td>{anyL ? <span className={`tg ${cc[v]}`} style={v === 'fail' ? { color: 'var(--bad)' } : undefined}>{lab[v] || '—'}</span> : <span className={`tg ${lbT ? 't-e' : 't-m'}`}>{lbT ? 'lower' : 'exact'}</span>}</td></tr> })}</tbody></table></div></div>
+                    <td>{anyL ? <span className={`tg ${cc[v]}`} style={v === 'fail' ? { color: 'var(--bad)' } : undefined}>{lab[v] || '—'}</span> : <span className={`tg ${lbT ? 't-e' : 't-m'}`}>{lbT ? 'Lower bound' : 'Exact'}</span>}</td></tr> })}</tbody></table></div></div>
           </div>
         </div>
-        <p className="foot">Handshake bytes come from the cited papers (sourced; a total is estimated where an item size is derived, see the tag); link inputs are assumed; times, Core-SVP and the quantum band are estimated (asymptotic, logical cost, not physical). Nothing here says a configuration is secure for a number of years.</p>
+        <p className="foot">Handshake bytes come from the cited papers (sourced; a total is estimated where an item size is derived, see the tag); link settings are your inputs; times, Core-SVP and the quantum band are estimated (asymptotic, logical cost, not physical). Nothing here says a configuration is secure for a number of years.</p>
       </main>
     </div>
     <div className="tip" id="tip" style={{ opacity: tip.on ? 1 : 0, left: tip.x, top: tip.y }}>{tip.node}</div>

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Job, Label } from './api'
 
 export const TAG: Record<Label, [string, string]> = {
-  measured: ['t-m', 'meas'], sourced: ['t-s', 'src'], estimated: ['t-e', 'est'], assumed: ['t-a', 'ass'],
+  measured: ['t-m', 'Measured'], sourced: ['t-s', 'Sourced'], estimated: ['t-e', 'Estimated'], assumed: ['t-a', 'Your input'],
 }
 
 export function Tag({ label, text }: { label: Label; text?: string }) {
@@ -68,7 +68,7 @@ export function Cmd({ text }: { text: string }) {
 
 export function Src({ kind, children }: { kind: 'server' | 'browser'; children: ReactNode }) {
   return <div className="src"><span className={`tg ${kind === 'browser' ? 't-m' : 't-s'}`}>
-    {kind === 'browser' ? 'live · in your browser' : 'live · on the server'}</span>
+    {kind === 'browser' ? 'Live in your browser' : 'Live on the server'}</span>
     <span className="mono" style={{ fontSize: 11, color: 'var(--mu)' }}>{children}</span></div>
 }
 

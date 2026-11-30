@@ -55,3 +55,19 @@ td:first-child{font-family:Inter;font-size:12px}tr.sel td{background:color-mix(i
 @media(max-width:1180px){.grid{grid-template-columns:1fr}.kp{grid-template-columns:repeat(3,1fr)}.k{border-bottom:1px solid var(--ln)}}
 @media(max-width:860px){.app{grid-template-columns:1fr}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--ln)}.kp{grid-template-columns:1fr 1fr}main{padding:18px 16px}}
 
+
+/* Type: sans for the interface, tabular figures for numbers, mono only for logs */
+body{font-family:Inter,system-ui,sans-serif}
+.kv,td,.f>label b,.status,.lim input[type=number],input[type=number],.mr span{font-variant-numeric:tabular-nums}
+.mono,.kv,.tg,.hl,.cap,.f>label b,.lim input[type=number],.hd p,svg text,.mr,th,td,.crumb,.bk,.bk input,.status,input[type=number]{font-family:Inter,system-ui,sans-serif}
+.hl{font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--tx)}.hl i{display:none}
+.tg{display:inline-block;font-size:10.5px;font-weight:500;letter-spacing:0;text-transform:none;line-height:1.5;padding:0 7px;border:1px solid color-mix(in srgb,var(--c,var(--mu)) 45%,transparent);border-radius:3px}
+.tg:before,.tg:after{content:none}
+.cap{font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;align-items:center}
+.kv{font-weight:600;letter-spacing:-.025em}
+.f>label b{font-weight:600;font-size:12.5px}
+th{font-size:11.5px;font-weight:500;letter-spacing:0;text-transform:none}
+td{font-size:12.5px}
+.crumb{font-size:12.5px;letter-spacing:0}
+.hd p{font-size:12.5px;letter-spacing:0}
+.pn:before,.pn:after,.cd:before,.cd:after{content:none}
