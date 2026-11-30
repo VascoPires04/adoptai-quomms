@@ -4,32 +4,22 @@ import type { ReactNode } from 'react'
 const C = { ac: '#9BB27C', ac2: '#C9A15B', sr: '#7FA7B0', mu: '#87928D', ln: '#26303A', ln2: '#3A4752', tx: '#DDE2DE' }
 
 interface Reading { t: string; by: string; href: string }
-interface Topic { lead: string; parts: [string, ReactNode][]; fig: ReactNode; cap: string; read: Reading[] }
+interface Topic { lead: string; parts: [string, ReactNode][]; fig?: ReactNode; cap?: string; read: Reading[] }
 
 const T = (p: { x: number; y: number; a?: 'start' | 'middle' | 'end'; c?: string; s?: number; children: ReactNode }) =>
   <text x={p.x} y={p.y} textAnchor={p.a ?? 'start'} fill={p.c ?? C.mu} fontSize={p.s ?? 10}>{p.children}</text>
 
-// ---- figures (illustrations, not results: no numbers on the axes)
+// ---- formulas
 
-function FigEstimator() {
-  const rows: [string, number, boolean][] = [['primal uSVP', 0.34, true], ['primal BDD', 0.41, false], ['dual', 0.58, false], ['dual hybrid', 0.47, false], ['algebraic', 0.9, false]]
-  const X = (f: number) => 120 + f * 270
-  return <svg viewBox="0 0 420 230" width="100%">
-    {rows.map(([n, f, best], i) => {
-      const y = 30 + i * 34
-      return <g key={n}>
-        <T x={110} y={y + 4} a="end" c={best ? C.tx : C.mu}>{n}</T>
-        <line x1={120} x2={390} y1={y} y2={y} stroke={C.ln} />
-        <line x1={120} x2={X(f)} y1={y} y2={y} stroke={best ? C.ac : C.ln2} strokeWidth="2" />
-        <circle cx={X(f)} cy={y} r={best ? 5 : 4} fill={best ? C.ac : C.ln2} />
-      </g>
-    })}
-    <line x1={X(0.34)} x2={X(0.34)} y1={14} y2={190} stroke={C.ac} strokeDasharray="3 4" />
-    <T x={X(0.34) + 8} y={20} c={C.ac}>reported: the cheapest</T>
-    <line x1={120} x2={390} y1={200} y2={200} stroke={C.ln2} />
-    <T x={120} y={218}>cheaper</T><T x={390} y={218} a="end">more expensive (log₂ operations)</T>
-  </svg>
+const V = ({ children }: { children: ReactNode }) => <i>{children}</i>
+const Fr = ({ n, d }: { n: ReactNode; d: ReactNode }) => <span className="fr"><span>{n}</span><span>{d}</span></span>
+/** One formula per row: what it is, the formula, what it means. */
+function Eqs({ rows }: { rows: [string, ReactNode, ReactNode][] }) {
+  return <div className="eqs">{rows.map(([name, eq, why]) =>
+    <div className="eq" key={name}><span className="en">{name}</span><span className="ef">{eq}</span><span className="ew">{why}</span></div>)}</div>
 }
+
+// ---- figures (illustrations, not results: no numbers on the axes)
 
 function FigG6K() {
   const steps = [10, 15, 20, 25, 30, 35, 40, 41, 42, 43, 44, 45, 46, 47, 48]
@@ -67,24 +57,6 @@ function FigQuantum() {
       </g>
     })}
     <T x={20} y={22}>probability of each of the 8 bucket entries, one partner</T>
-  </svg>
-}
-
-function FigHandshake() {
-  const msgs: [string, number, boolean][] = [['public key', 200, true], ['ciphertext', 190, false], ['key confirmation', 40, true]]
-  return <svg viewBox="0 0 420 230" width="100%">
-    <T x={70} y={22} a="middle" c={C.tx}>Initiator</T><T x={350} y={22} a="middle" c={C.tx}>Responder</T>
-    <line x1={70} x2={70} y1={32} y2={210} stroke={C.ln2} /><line x1={350} x2={350} y1={32} y2={210} stroke={C.ln2} />
-    {msgs.map(([n, w, right], i) => {
-      const y = 62 + i * 52, a = right ? 70 : 350, b = right ? 350 : 70
-      return <g key={n}>
-        <line x1={a} x2={b + (right ? -6 : 6)} y1={y} y2={y} stroke={C.sr} strokeWidth="1.4" />
-        <path d={right ? `M${b - 8},${y - 4} L${b},${y} L${b - 8},${y + 4}` : `M${b + 8},${y - 4} L${b},${y} L${b + 8},${y + 4}`} fill="none" stroke={C.sr} strokeWidth="1.4" />
-        <rect x={210 - w / 2} y={y + 6} width={w} height="7" fill={C.ac2} opacity=".75" />
-        <T x={210} y={y - 7} a="middle">{n}</T>
-      </g>
-    })}
-    <T x={210} y={222} a="middle">bar length: bytes carried by each message</T>
   </svg>
 }
 
@@ -145,7 +117,6 @@ const TOPICS: Record<string, Topic> = {
       ['Reading the result', <>Each row is one attack under one cost model, in log₂ of operations: a value of 143 means about 2¹⁴³ operations. The number that matters is the cheapest attack for each model, since an attacker picks the easiest route. Compare parameter sets under the same model; different models answer different questions and are not meant to be subtracted from each other.</>],
       ['What it does not tell you', <>These are estimates of known attacks under stated models, not measurements. A new attack or a better cost model moves them. They also say nothing about how many years a key stays safe.</>],
     ],
-    fig: <FigEstimator />, cap: 'Every attack is costed; the cheapest one is the figure that counts. Illustration.',
     read: [R.estimator, R.aps, R.fips],
   },
   g6k: {
@@ -164,7 +135,14 @@ const TOPICS: Record<string, Topic> = {
     parts: [
       ['The idea', <>A sieve keeps a list of lattice vectors and keeps looking for pairs whose difference is shorter. For one vector and a bucket of <i>N</i> candidates with <i>M</i> such partners, a classical search checks about <i>N</i>/<i>M</i> candidates. Grover needs about √(<i>N</i>/<i>M</i>) calls to an oracle. The oracle flips the sign of the partners, a diffusion step reflects every amplitude around the average, and each round moves probability towards the partners.</>],
       ['What a run does', <>It runs a small sieve on a random lattice of dimension <i>d</i>, takes one real search problem from it, and rounds the coordinates to <i>b</i> bits. Then it builds the oracle in Qiskit: subtract, square, add up the length, compare. It counts logical qubits, Toffoli gates and depth on the built circuit. If you choose to simulate, Qiskit Aer runs the circuit exactly and measures the probability of getting a partner after each number of iterations <i>k</i>.</>],
-      ['Reading the result', <>The dots are the simulated circuit; the dashed curve is ideal Grover, sin²((2<i>k</i>+1)θ) with sin θ = √(<i>M</i>/<i>N</i>). The probability rises to a peak and then falls again, which is why you can run past the optimum and watch it drop. Qubits and Toffolis are counted on the circuit, not taken from a formula.</>],
+      ['Reading the result', <>
+        <p>The dots are the simulated circuit. The dashed curve is what ideal Grover gives:</p>
+        <Eqs rows={[
+          ['After k rounds', <>P = sin²((2<V>k</V> + 1) θ)</>, <>Probability of measuring a partner after <V>k</V> Grover iterations.</>],
+          ['Angle', <>sin θ = √<Fr n={<V>M</V>} d={<V>N</V>} /></>, <>Set by the share of partners in the bucket: <V>M</V> out of <V>N</V>.</>],
+        ]} />
+        <p>The probability rises to a peak and then falls again, which is why you can run past the optimum and watch it drop. Qubits and Toffolis are counted on the circuit, not taken from a formula.</p>
+      </>],
       ['What it does not tell you', <>These are logical qubits with no error correction, at sizes small enough to simulate. It is one sieve step, not an attack, and the counts should not be scaled up to ML-KEM by hand.</>],
     ],
     fig: <FigQuantum />, cap: 'Grover on a bucket of 8 with one partner: each round shifts probability to the partner.',
@@ -178,14 +156,25 @@ const TOPICS: Record<string, Topic> = {
       ['Reading the result', <>You get the bytes of each message, the total, and which message confirms the key to each side. Compare protocols within one group: groups solve different problems, so comparing across them says little.</>],
       ['What it does not tell you', <>Sizes only. Computation time and the security of each protocol are separate questions.</>],
     ],
-    fig: <FigHandshake />, cap: 'Message sizes decide what goes over the link. Illustration.',
     read: [R.fips],
   },
   link: {
     lead: 'On a fast network a few kilobytes are nothing. On a slow radio link they decide how long a device waits for its key. This tab turns message sizes into time.',
     parts: [
       ['The idea', <>Every message is cut into packets of at most <i>P</i> payload bytes, each with <i>h</i> bytes of header. Sending takes the bits divided by the rate, and every message also waits the one-way delay. With packet loss <i>p</i>, lost packets go again: on average each one is sent 1/(1−<i>p</i>) times, or the whole message is resent if any of its packets is lost.</>],
-      ['What happens', <>For each message: packets = ⌈bytes / <i>P</i>⌉, airtime = 8 × bytes on the wire ÷ rate × the resend factor, and time = delay + airtime. Time to key adds these up until the message that confirms the key. Backwards mode solves the same formula for the lowest rate that meets your time limit. It runs in your browser, so every slider is instant.</>],
+      ['What happens', <>
+        <p>The tool works message by message. Take one message of <V>B</V> bytes:</p>
+        <Eqs rows={[
+          ['Packets', <><V>n</V> = <span className="br">⌈</span><Fr n={<V>B</V>} d={<V>P</V>} /><span className="br">⌉</span></>, <>Cut it into pieces of at most <V>P</V> bytes. Round up: the last piece is only partly full.</>],
+          ['Bytes sent', <><V>W</V> = <V>B</V> + <V>n</V>·<V>h</V></>, <>Every packet carries its own header of <V>h</V> bytes. With fixed framing every packet is padded to full size: <V>W</V> = <V>n</V>·(<V>P</V> + <V>h</V>).</>],
+          ['Resends', <><V>s</V> = <Fr n="1" d={<>1 − <V>p</V></>} /></>, <>With loss <V>p</V>, each packet goes out this many times on average. If a lost packet means resending the whole message, it becomes 1 / (1 − <V>p</V>)<sup><V>n</V></sup>.</>],
+          ['Airtime', <><V>a</V> = <Fr n={<>8 · <V>W</V> · <V>s</V></>} d={<V>R</V>} /></>, <>Bytes times 8 gives bits; divided by the rate <V>R</V> in bit/s gives seconds on the air.</>],
+          ['Message time', <><V>T</V> = <V>t</V><sub>p</sub> + <V>a</V></>, <>Add the one-way delay <V>t</V><sub>p</sub>: the time for the signal to arrive.</>],
+          ['Time to key', <><V>T</V><sub>key</sub> = <V>T</V><sub>1</sub> + <V>T</V><sub>2</sub> + …</>, <>Add up the messages in order, up to the one that confirms the key.</>],
+        ]} />
+        <p><b>Example.</b> An 800-byte ML-KEM-512 public key, packets of 200 bytes with 20-byte headers, a 9600 bit/s link, 100 ms delay, no loss: 4 packets, 880 bytes sent, 8 × 880 / 9600 = 0.73 s on the air, 0.83 s for that message. With 10 % loss the airtime grows to 0.81 s.</p>
+        <p>Backwards mode turns the same sum around and solves for the lowest rate <V>R</V> that meets your time limit. Everything runs in your browser, so the sliders answer instantly.</p>
+      </>],
       ['Reading the result', <>Time to key, airtime per day for your rekey rate, and the share of the link that rekeying takes. Your link settings are assumptions; the outputs are estimates from them.</>],
       ['What it does not tell you', <>Waiting for a timeout before resending is not counted, so with loss the real time is longer. Processing time on the devices is not included either.</>],
     ],
@@ -195,7 +184,8 @@ const TOPICS: Record<string, Topic> = {
   mosca: {
     lead: 'Mosca’s inequality is a simple way to ask whether migration should start now. It takes three numbers, and only you can choose them.',
     parts: [
-      ['The idea', <><i>X</i> is how long your data must stay confidential. <i>Y</i> is how long migrating to post-quantum cryptography will take. <i>Z</i> is how long you think it will be until a quantum computer can break today’s public-key cryptography. Data sent just before the migration ends must still stay secret for <i>X</i> more years, so the exposure runs to <i>X</i> + <i>Y</i> from now. If that is more than <i>Z</i>, someone who records traffic today could read it while it still matters.</>],
+      ['The idea', <><i>X</i> is how long your data must stay confidential. <i>Y</i> is how long migrating to post-quantum cryptography will take. <i>Z</i> is how long you think it will be until a quantum computer can break today’s public-key cryptography. Data sent just before the migration ends must still stay secret for <i>X</i> more years, so the exposure runs to <i>X</i> + <i>Y</i> from now. If that is more than <i>Z</i>, someone who records traffic today could read it while it still matters.
+        <Eqs rows={[['Problem if', <><V>X</V> + <V>Y</V> {'>'} <V>Z</V></>, <>Secrecy plus migration outlast the time you assume is left.</>]]} /></>],
       ['Reading the result', <>A positive gap means migration plus secrecy fit inside the horizon you assumed. A negative gap is the overlap: data that would still be sensitive when it could be broken.</>],
       ['What it does not tell you', <><i>Z</i> is a belief, not a measurement, and nobody knows it. The tool shows the arithmetic for the numbers you choose and gives no verdict.</>],
     ],
@@ -204,17 +194,24 @@ const TOPICS: Record<string, Topic> = {
   },
 }
 
+export function Info() {
+  return <svg className="info" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+    <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.3" />
+    <circle cx="8" cy="4.9" r="0.95" fill="currentColor" /><rect x="7.3" y="6.8" width="1.4" height="5" rx=".5" fill="currentColor" />
+  </svg>
+}
+
 export function Learn({ id }: { id: string }) {
   const t = TOPICS[id]
   if (!t) return null
   return <section className="learn" id="how">
     <div className="lt">
-      <h2>How it works</h2>
+      <h2><Info />How it works</h2>
       <p className="lead">{t.lead}</p>
-      {t.parts.map(([h, body]) => <div key={h} className="lp"><h3>{h}</h3><p>{body}</p></div>)}
+      {t.parts.map(([h, body]) => <div key={h} className="lp"><h3>{h}</h3><div className="lb">{body}</div></div>)}
     </div>
     <div className="lf">
-      <figure>{t.fig}<figcaption>{t.cap}</figcaption></figure>
+      {t.fig && <figure>{t.fig}<figcaption>{t.cap}</figcaption></figure>}
       <h3>Further reading</h3>
       <ul className="lr">{t.read.map((r) => <li key={r.href}>
         <a href={r.href} target={r.href.startsWith('/') ? undefined : '_blank'} rel="noreferrer">{r.t}</a><span>{r.by}</span></li>)}</ul>
