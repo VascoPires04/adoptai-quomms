@@ -24,7 +24,7 @@ function Dependencies() {
   const N = DEP.length, STEP = 360 / N
   const [rot, setRot] = useState(0)          // degrees; card i faces front at rot = -i * STEP
   const [drag, setDrag] = useState(false)
-  const [geo, setGeo] = useState({ w: 280, r: 470 })
+  const [geo, setGeo] = useState({ w: 290, rx: 560, rz: 380 })
   const hold = useRef(false), start = useRef({ x: 0, rot: 0, moved: false })
   const cur = (((Math.round(-rot / STEP)) % N) + N) % N
   const snap = (r: number) => Math.round(r / STEP) * STEP
@@ -33,8 +33,9 @@ function Dependencies() {
 
   useEffect(() => {
     const size = () => {
-      const w = Math.min(280, Math.round(window.innerWidth * 0.68))
-      setGeo({ w, r: Math.round(w / 2 / Math.tan(Math.PI / N) + 26) })
+      // an ellipse: wide across the screen, shallow in depth, so the side cards stay readable
+      const vw = window.innerWidth, w = Math.min(300, Math.round(vw * 0.68))
+      setGeo({ w, rx: Math.round(Math.max(w * 1.15, Math.min(vw * 0.42, 660))), rz: Math.round(w * 1.3) })
     }
     size(); window.addEventListener('resize', size)
     return () => window.removeEventListener('resize', size)
@@ -65,11 +66,14 @@ function Dependencies() {
       onKeyDown={(e) => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1) }}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       style={{ '--w': geo.w + 'px' } as CSSProperties}>
-      <div className={drag ? 'ring drag' : 'ring'} style={{ transform: `translateZ(${-geo.r}px) rotateY(${rot}deg)` }}>
+      <div className={drag ? 'ring drag' : 'ring'}>
         {DEP.map(([t, p, l, src], i) => {
-          const a = (((i * STEP + rot) % 360) + 360) % 360, d = Math.min(a, 360 - a)
+          const th = ((((i * STEP + rot) % 360) + 540) % 360) - 180, d = Math.abs(th), rad = th * Math.PI / 180
+          const x = geo.rx * Math.sin(rad), z = geo.rz * (Math.cos(rad) - 1)
           return <div className="dc" key={t} aria-hidden={i !== cur}
-            style={{ transform: `rotateY(${i * STEP}deg) translateZ(${geo.r}px)`, opacity: 1 - 0.8 * Math.min(1, d / 120), pointerEvents: d > 60 ? 'none' : undefined, '--d': (-(i * 1.3) % 7) + 's' } as CSSProperties}
+            style={{ transform: `translateX(${x.toFixed(1)}px) translateZ(${z.toFixed(1)}px) rotateY(${(-th * 0.55).toFixed(1)}deg)`,
+              opacity: d > 95 ? 0 : 1, filter: `brightness(${(1 - 0.5 * Math.min(1, d / 80)).toFixed(2)})`, zIndex: 200 - Math.round(d), pointerEvents: d > 80 ? 'none' : undefined,
+              '--d': (-(i * 1.3) % 7) + 's' } as CSSProperties}
             onClick={() => { if (!start.current.moved && i !== cur) to(i) }}>
             <div className="fl"><div className="dn">{String(i + 1).padStart(2, '0')}</div><h4>{t}</h4><p>{p}{src && <> <a className="srcl" href={src} target="_blank" rel="noreferrer">Source</a></>}</p><div className="dl">→ {l}</div></div></div>
         })}
