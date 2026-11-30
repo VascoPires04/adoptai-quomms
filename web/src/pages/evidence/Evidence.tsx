@@ -3,13 +3,13 @@ import { Lattice } from '../../shared/Lattice'
 import { Nav } from '../../shared/Nav'
 
 type L = 'm' | 's' | 'e' | 'a'
-const LNAME: Record<L, string> = { m: 'Measured', s: 'Sourced', e: 'Estimated', a: 'Assumed' }
+const LNAME: Record<L, string> = { m: 'Measured', s: 'Sourced', e: 'Estimated', a: 'Your input' }
 
 const LABELS: { k: L; text: string; example: string }[] = [
   { k: 'm', text: 'We ran it and counted: a real attack, a simulated circuit, a counted gate.', example: 'G6K recovered the secret at block size 48 for n = 120' },
   { k: 's', text: 'Printed in a cited standard or paper, with the table or page. Copied, not recomputed.', example: 'ML-KEM-768 ciphertext, 1,088 bytes (FIPS 203)' },
   { k: 'e', text: 'Computed by a model from other numbers. As good as the model and its inputs.', example: 'Core-SVP of ML-KEM-512, 118 bits (primal attack)' },
-  { k: 'a', text: 'A choice, not a finding. Every link parameter and every threat horizon.', example: 'A 2.4 kbps link with 270 ms one-way delay' },
+  { k: 'a', text: 'Set by you for your system: link parameters, rekey rate, how long data must stay secret, the threat horizon.', example: 'A 2.4 kbps link with 270 ms one-way delay' },
 ]
 
 const SOURCES: { icon: 'std' | 'pap'; title: string; href: string; by: string; kind: string; where: [string, string]; feeds: string; label: L }[] = [

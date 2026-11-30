@@ -11,7 +11,7 @@ const DEP: [string, string, string][] = [
   ['Evaluation model', 'The cost model and the attack set move the answer by 20 to 25 bits.', 'Calculator · Evaluation'],
   ['State of the art', 'A new attack can shift a margin overnight. HAWK was withdrawn in 2026.', 'Margin slider'],
   ['Quantum assumptions', 'Free QRAM, error correction and hardware decide whether any gain exists.', 'Lab · Quantum'],
-  ['Assumptions', 'Every assumed input is visible, labelled and editable.', 'Evidence'],
+  ['Your inputs', 'Every value you set is visible, labelled and editable.', 'Evidence'],
   ['Protocol and keys', 'Standard, DAKE or pMAKE. Static keys sent or pre-installed.', 'Calculator · Protocol'],
   ['Updatability', 'Can the system be updated, and how long does a migration take?', 'Scenario panel'],
   ['Policy and standards', 'Level and hybrid requirements set by national agencies.', 'Evidence'],
@@ -92,9 +92,9 @@ export function Landing() {
         <div className="copy">
           <div className="eyebrow">POST-QUANTUM SECURITY ASSESSMENT</div>
           <h1>Which key exchange fits a constrained link, and what does that choice depend on?</h1>
-          <p className="lead">An evidence-labelled framework. Bytes on the wire, time on the link, estimated security and the quantum threat, computed from your constraints and your assumptions. No verdicts, only margins you can inspect.</p>
+          <p className="lead">An evidence-labelled framework. Bytes on the wire, time on the link, estimated security and the quantum threat, computed from your constraints and your inputs. No verdicts, only margins you can inspect.</p>
           <div className="cta"><a className="btn b1" href="/calculator.html">Open the calculator</a><a className="btn b2" href="/evidence.html">Read the method</a></div>
-          <div className="lbls"><span><i style={{ background: 'var(--ac)' }} />Measured</span><span><i style={{ background: 'var(--sr)' }} />Sourced</span><span><i style={{ background: 'var(--ac2)' }} />Estimated</span><span><i style={{ background: 'var(--mu)' }} />Assumed</span></div>
+          <div className="lbls"><span><i style={{ background: 'var(--ac)' }} />Measured</span><span><i style={{ background: 'var(--sr)' }} />Sourced</span><span><i style={{ background: 'var(--ac2)' }} />Estimated</span><span><i style={{ background: 'var(--mu)' }} />Your input</span></div>
         </div>
       </section>
       <Dependencies />

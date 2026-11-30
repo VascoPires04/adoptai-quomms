@@ -48,7 +48,6 @@ function Home() {
   return <>
     <div className="top"><div><h1>Lab</h1><p>Run the analyses on your own parameters.</p></div><Backend /></div>
     <div className="grid">{MODS.map((m) => <button className="cd" key={m.id} onClick={() => { location.hash = m.id }}>
-      <div className="n"><span>{m.n}</span></div>
       <h3>{m.t}</h3><p>{m.d}</p><div className="ft"><span className="tg t-a">{m.speed}</span></div></button>)}</div>
   </>
 }
@@ -56,7 +55,7 @@ function Home() {
 function ToolView({ m }: { m: Mod }) {
   const { side, main } = m.fn()
   return <>
-    <div className="crumb"><a onClick={() => { location.hash = '' }}>← Lab</a><span>/</span><span style={{ color: 'var(--tx)' }}>{m.n} {m.t}</span>
+    <div className="crumb"><a onClick={() => { location.hash = '' }}>← Lab</a><span>/</span><span style={{ color: 'var(--tx)' }}>{m.t}</span>
       <span style={{ flex: 1 }} /><a className="how" onClick={() => document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' })}><Info />How it works</a>
       {m.server && <Backend />}</div>
     <div className="app"><aside><div className="hl"><i>{m.n}</i>{m.t}</div>{side}</aside><div className="res">{main}</div></div>
