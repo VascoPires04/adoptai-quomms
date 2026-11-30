@@ -51,6 +51,7 @@ export function G6K() {
     {!busy && warn}
     <RunPanel job={job} log={log} error={error} busy={busy} onRun={() => submit({ ...p, threads })} onCancel={cancel} />
     {r && <G6KResult r={r} />}
+    <Reference mine={r && r.success && r.instance && r.measured_beta ? [r.instance.n, r.measured_beta] : null} />
   </>
   return { side, main }
 }
@@ -72,6 +73,28 @@ function G6KResult({ r }: { r: Result }) {
       <Legend items={[['#9BB27C', 'shortest basis vector'], ['#C9A15B', 'planted vector (e, s, 1)']]} />
     </>}
     {st.length > 0 && <><div className="h4">Tours</div>
-      <Table head={['Tour', 'β', '‖b₀‖²', 'Wall time']} rows={st.slice(-12).map((s) => [s.tour, s.beta, s.r00.toFixed(0), fT(s.walltime_s)])} /></>}
+      <Table head={['Tour', 'Block size β', '‖b₀‖²', 'Wall time']} rows={st.slice(-12).map((s) => [s.tour, s.beta, s.r00.toFixed(0), fT(s.walltime_s)])} /></>}
+  </>
+}
+
+// Block size the lattice-estimator predicts for the same instances (q = 3329, eta = 3; m from
+// the prediction), from results/predict_kyberlike.txt (estimated). n = 90 to 110 sit at the
+// lowest block size the prediction reports (40), so the line starts at 120.
+const PREDICTED: [number, number][] = [[120, 42], [130, 53], [140, 63], [150, 72], [160, 81]]
+
+/** Our measured runs (3 seeds per n) next to the prediction; the visitor's run is added when it succeeds. */
+function Reference({ mine }: { mine: [number, number] | null }) {
+  const res = useApi<{ files: { rows: { n: number; measured_beta: number; secret_recovered: boolean }[] }[] }>('/api/results/g6k')
+  const runs = (res.data?.files?.[0]?.rows ?? []).filter((x) => x.secret_recovered && x.n >= 120)
+  if (!runs.length) return null
+  const series = [
+    { name: 'predicted', color: '#C9A15B', dashed: true, dots: false, points: PREDICTED },
+    { name: 'measured', color: '#9BB27C', line: false, points: runs.map((x) => [x.n, x.measured_beta] as [number, number]) },
+    ...(mine ? [{ name: 'yours', color: '#7FA7B0', line: false, points: [mine] }] : []),
+  ]
+  return <>
+    <div className="h4">Block size at success: our runs against the estimator</div>
+    <Chart xLabel="LWE dimension n" yLabel="block size β" xTicks={[120, 130, 140, 150, 160]} series={series} />
+    <Legend items={[['#9BB27C', 'measured, 3 seeds per n (G6K, 16 threads)'], ['#C9A15B', 'predicted by the lattice-estimator'], ...(mine ? [['#7FA7B0', 'your run'] as [string, string]] : [])]} />
   </>
 }

@@ -54,7 +54,7 @@ services:
   cloudflared-quick:
     <<: *hardening
     profiles: [quick]
-    image: "cloudflare/cloudflared:${CLOUDFLARED_TAG:-latest}"
+    image: "cloudflare/cloudflared:${CLOUDFLARED_TAG:-2026.8.1}"   # pinned release
     command: ["tunnel", "--no-autoupdate", "--url", "http://app:8000"]
     depends_on: [app]
     networks: [internal, egress]
@@ -64,7 +64,7 @@ services:
   cloudflared-named:
     <<: *hardening
     profiles: [named]
-    image: "cloudflare/cloudflared:${CLOUDFLARED_TAG:-latest}"
+    image: "cloudflare/cloudflared:${CLOUDFLARED_TAG:-2026.8.1}"   # pinned release
     command: ["tunnel", "--no-autoupdate", "run"]
     environment:
       TUNNEL_TOKEN: "${TUNNEL_TOKEN:-}"   # from docker/.env

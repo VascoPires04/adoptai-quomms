@@ -28,8 +28,10 @@ RUN python -c "import fpylll, g6k; print('g6k ok')"
 
 # SageMath (needed by the lattice-estimator) in its own conda environment,
 # kept separate from the G6K virtualenv so the two do not interfere
-RUN curl -L -o /tmp/miniforge.sh \
-      "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-$(uname)-$(uname -m).sh" \
+# Miniforge pinned to a release (was releases/latest)
+ARG MINIFORGE_VERSION=26.5.3-0
+RUN curl -fL -o /tmp/miniforge.sh \
+      "https://github.com/conda-forge/miniforge/releases/download/${MINIFORGE_VERSION}/Miniforge3-${MINIFORGE_VERSION}-$(uname)-$(uname -m).sh" \
     && bash /tmp/miniforge.sh -b -p /opt/conda \
     && rm /tmp/miniforge.sh \
     && /opt/conda/bin/conda create -y -n sage -c conda-forge sage=10.10 python=3.12 \

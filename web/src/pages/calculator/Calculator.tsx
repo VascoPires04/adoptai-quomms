@@ -205,8 +205,8 @@ export function Calculator() {
   const kv: [string, ReactNode, string, ReactNode, string][] = [
     ['Handshake', fB(D.total), 'B', `${fB(R.bytes)} B on the wire with headers` + (base ? (D.id === base.d.id ? ' · the baseline' : ` · baseline ${fB(base.d.total)} B`) : ''), LT[D.labels?.total] || 's'],
     ['Time to key', R.tkey != null ? ge + fT(R.tkey).replace(' s', '') : ge + fT(R.ths).replace(' s', ''), 's',
-      R.tkey != null ? (base && D.id === base.d.id ? '' : base && base.r.tkey == null ? `baseline ≥ ${fT(base.r.ths)} (full handshake)` : base ? `baseline ${ge}${fT(base.r.tkey)}` : 'until the key is confirmed') : 'key point unknown: total handshake, lower bound', 'e'],
-    ['Security', ybits(D, S).toFixed(D.lo && S.met !== 'svp' ? 1 : 0), 'bits', (S.met === 'svp' ? 'Core-SVP, classical' : S.met === 'adps' ? 'ADPS16, cheapest attack' : 'lower end of the MATZOV/BDGL16/GJ21 band') + (S.shrink ? ` · −${S.shrink} margin` : ''), 'e'],
+      R.tkey != null ? (base && D.id === base.d.id ? '' : base && base.r.tkey == null ? `baseline ≥ ${fT(base.r.ths)} (full handshake)` : base ? `baseline ${ge}${fT(base.r.tkey)}` : 'until the key is confirmed') : 'the paper gives no split per message: full handshake, lower bound', 'e'],
+    ['Security', ybits(D, S).toFixed(D.lo && S.met !== 'svp' ? 1 : 0), 'bits', <span title={S.met === 'svp' ? 'Core-SVP: the cost of one shortest-vector search at the block size the cheapest attack needs. A conservative figure used to compare parameter sets, not a full attack cost.' : 'Full attack cost from the lattice-estimator, in log2 of operations.'}>{(S.met === 'svp' ? 'Core-SVP, classical' : S.met === 'adps' ? 'ADPS16, cheapest attack' : 'lower end of the MATZOV/BDGL16/GJ21 band') + (S.shrink ? ` · −${S.shrink} margin` : '')}</span>, 'e'],
     ['Quantum band', `0 – ${hi14}`, 'bits', D.level === 1 ? 'possible reduction, idealised · with QRAM cost ≈ 0–4' : 'possible reduction, idealised · QRAM-cost band not computed', 'e'],
     ['Failure rate', <>2<sup style={{ fontSize: 14 }}>{D.fail}</sup></>, '', D.fail_caveat ? <span style={{ color: 'var(--bad)' }} title="Failure boosting has been studied for fixed keys only at rates up to 2^-120 (ePrint 2021/193). The AFS authors argue that per-session re-randomisation blocks it (informal).">Static keys: failure-boosting risk not quantified at this rate (ePrint 2021/193)</span> : mlkem && mlkem.d.fail < D.fail ? <>higher than ML-KEM 2<sup>{mlkem.d.fail}</sup></> : D.fail_label === 'sourced' ? 'as printed in the source' : 'from the component rates', LT[D.fail_label] || 'e'],
   ]
@@ -254,7 +254,7 @@ export function Calculator() {
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(d.id, true) } }} onMouseLeave={tipOff}
           onMouseMove={(e) => tipOn(e, <><b>{NAME(d)}</b> · level {d.level}<div>{ge}{fT(x.r.ths)} full handshake · {x.r.bound === 'lb' ? 'lower bound, split unknown' : 'exact split'}</div>
             <div>{fB(d.total)} B payload · {fB(x.r.bytes)} B on the wire · {x.r.packets} packets</div>
-            <div>{S.met === 'svp' ? `Quantum Core-SVP tick ${d.svp_q} bits · ` : ''}{ybits(d, S).toFixed(0)} bits ({S.met === 'svp' ? 'Core-SVP' : S.met === 'adps' ? 'ADPS16' : 'band low'}){S.shrink ? ` after −${S.shrink}` : ''}</div>
+            <div>{S.met === 'svp' ? `Short line: Core-SVP with an idealised quantum sieve, ${d.svp_q} bits · ` : ''}{ybits(d, S).toFixed(0)} bits ({S.met === 'svp' ? 'Core-SVP' : S.met === 'adps' ? 'ADPS16' : 'band low'}){S.shrink ? ` after −${S.shrink}` : ''}</div>
             <div>Failure 2^{d.fail} ({d.fail_label})</div><div style={{ color: '#C9A15B' }}>click to select</div></>)}>
           <circle cx={px} cy={py} r="14" fill="transparent" />{marker}</g>
         <text x={px + 11} y={py + 3.5} fill="#DDE2DE" fontSize="10" opacity=".85">{`L${d.level}`}</text>
@@ -302,7 +302,7 @@ export function Calculator() {
                 : lv.map((x) => { const v = verdict(x.d, x.r, S), lbT = x.r.bound === 'lb' || S.p > 0
                   return <tr key={x.d.id} className={x.d.id === cur?.d.id ? 'sel' : undefined} data-id={x.d.id} onClick={() => pick(x.d.id)}>
                     <td>{NAME(x.d)}<Mat d={x.d} /></td><td data-l="Bytes">{fB(x.d.total)}</td><td data-l="Time">{`${lbT ? '≥ ' : ''}${fT(x.r.ths)}`}</td><td data-l="Bits">{ybits(x.d, S).toFixed(0)}</td>
-                    <td data-l={anyL ? 'Limits' : 'Bound'}>{anyL ? <span className={`tg ${cc[v]}`} style={v === 'fail' ? { color: 'var(--bad)' } : undefined}>{lab[v] || '—'}</span> : <span className={`tg ${lbT ? 't-e' : 't-m'}`}>{lbT ? 'Lower bound' : 'Exact'}</span>}</td></tr> })}</tbody></table></div></div>
+                    <td data-l={anyL ? 'Limits' : 'Bound'}>{anyL ? <span className={`tg ${cc[v]}`} style={v === 'fail' ? { color: 'var(--bad)' } : undefined}>{lab[v] || '—'}</span> : <span className={`tg ${lbT ? 't-e' : 't-m'}`} title={lbT ? (x.r.bound === 'lb' ? 'The paper gives the number of messages but not which item goes in which, so only a lower bound on the time is known.' : 'With packet loss, waiting for resends is not counted, so the time is a lower bound.') : 'Every message size is known, so the time is exact for these inputs.'}>{lbT ? 'Lower bound' : 'Exact'}</span>}</td></tr> })}</tbody></table></div></div>
           </div>
         </div>
         <p className="foot">Handshake bytes come from the cited papers (sourced; a total is estimated where an item size is derived, see the tag); link settings are your inputs; times, Core-SVP and the quantum band are estimated (asymptotic, logical cost, not physical). Nothing here says a configuration is secure for a number of years.</p>

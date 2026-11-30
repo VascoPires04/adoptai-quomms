@@ -29,8 +29,8 @@ MAX_BODY = int(os.environ.get("QUOMMS_MAX_BODY", "32768"))
 CSP = "; ".join([
     "default-src 'self'",
     "script-src 'self'",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",   # React style attributes
-    "font-src https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",   # React style attributes
+    "font-src 'self'",                    # fonts are self-hosted
     "img-src 'self' data:",
     "connect-src 'self'",
     "frame-ancestors 'none'",

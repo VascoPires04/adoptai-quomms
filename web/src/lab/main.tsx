@@ -1,3 +1,4 @@
+import '../shared/fonts'
 import { StrictMode, useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { api, getCode, setCode, type ToolsInfo } from './api'

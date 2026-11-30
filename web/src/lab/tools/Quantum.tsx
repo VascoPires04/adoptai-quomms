@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useJob } from '../api'
-import { Chart, Field, fB, Kpis, Legend, Num, Range, RunPanel, Seg } from '../ui'
+import { Chart, Field, fB, Kpis, Legend, Num, Range, RunPanel, Seg, Table } from '../ui'
 
 interface P { d: number; q: number; b: number; N: 4 | 8 | 16 | 32; seed: number; simulate: boolean; extra_iterations: number }
 interface Result {
@@ -58,8 +58,15 @@ function QuantumResult({ r }: { r: Result }) {
       { cap: 'Logical qubits', value: res.qubits, label: 'measured', sub: `index ${Math.log2(i.N)}, data ${i.d}×${i.b}, accumulator ${res.accumulator_bits}` },
       { cap: 'Toffolis per oracle call', value: fB(res.oracle_toffoli), label: 'measured', sub: `${fB(res.iteration_toffoli)} per Grover iteration` },
       { cap: 'Partners in the bucket', value: `${i.M} / ${i.N}`, label: 'measured', sub: i.M === i.M_exact ? 'same as on the exact data' : `${i.M_exact} on the exact data (rounding to ${i.b} bits)` },
-      { cap: 'P(partner) at the optimum', value: pOpt != null ? pOpt.toFixed(3) : '—', label: 'measured', tag: 'Simulated', sub: pOpt != null ? `k = ${g.k_optimal} iterations · ideal ${pIdeal.toFixed(3)}` : 'resources only' },
+      { cap: 'P(partner) at the optimum', value: pOpt != null ? pOpt.toFixed(3) : '—', label: 'measured', tag: 'Simulated', sub: pOpt != null ? `k = ${g.k_optimal} iteration${g.k_optimal === 1 ? '' : 's'} · ideal ${pIdeal.toFixed(3)}` : 'resources only' },
     ]} />
+    {g.classical_checks_expected != null && <>
+      <div className="h4">Classical search against Grover, for this bucket</div>
+      <Table head={['Search', 'Steps to find a partner', 'Cost of one step']} rows={[
+        ['Classical, one candidate at a time', `≈ ${g.classical_checks_expected.toFixed(1)} checks (N / M)`, 'one length comparison'],
+        ['Grover', `${g.k_optimal} oracle call${g.k_optimal === 1 ? '' : 's'} (≈ ${(g.grover_calls_expected ?? 0).toFixed(1)}, π/4 · √(N / M))`, `${fB(res.oracle_toffoli)} Toffolis on ${res.qubits} qubits`],
+      ]} />
+    </>}
     {g.curve.length > 0 && <>
       <div className="h4">Probability of measuring a partner after k Grover iterations</div>
       <Chart xLabel="Grover iterations k" yLabel="P(partner)" yDomain={[0, 1]} xTicks={g.curve.map((c) => c.k)} series={[

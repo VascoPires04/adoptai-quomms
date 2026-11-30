@@ -30,7 +30,7 @@ export function hybrid<T extends ProtocolRow & { labels?: Record<string, string>
 type Kx = 'pq' | 'hyb'
 const KX: [Kx, string][] = [['pq', 'Post-quantum only'], ['hyb', 'Hybrid with X25519']]
 
-const GROUPS: [string, string][] = [['post-id|mutual', 'Post-ID · mutual'], ['post-id|unilateral', 'Post-ID · unilateral'], ['predistributed|mutual', 'Predist. · mutual'], ['predistributed|unilateral', 'Predist. · unilateral']]
+const GROUPS: [string, string][] = [['post-id|mutual', 'Static keys sent · mutual'], ['post-id|unilateral', 'Static keys sent · unilateral'], ['predistributed|mutual', 'Static keys pre-installed · mutual'], ['predistributed|unilateral', 'Static keys pre-installed · unilateral']]
 
 // ---------------------------------------------------------------- the customer's protocol
 export interface Custom { name: string; msgs: { b: number; conf: boolean }[] }
@@ -156,7 +156,7 @@ export function Link() {
     <div className="h4">Minimum rate to reach the key in {tmax} s</div>
     <Table head={['Protocol', 'Rate needed', 'Note']} rows={res.map(({ name, mine, m }) => [mine ? <b>{name}</b> : name,
       m.rMin != null ? fR(m.rMin) : m.reason === 'delay floor' ? 'impossible' : '—',
-      m.reason === 'delay floor' ? 'the one-way delays alone take longer' : m.reason === '' ? 'messages up to the key confirmation' : m.reason === 'no key confirmation' ? 'no message marked as confirming the key' : 'no key point known'])} />
+      m.reason === 'delay floor' ? 'the one-way delays alone take longer' : m.reason === '' ? 'messages up to the key confirmation' : m.reason === 'no key confirmation' ? 'no message marked as confirming the key' : 'the paper gives no split per message'])} />
   </>
   return { side, main }
 }
@@ -176,9 +176,9 @@ export function Mosca() {
       { cap: 'Threat horizon Z', value: o.Z, unit: 'years', label: 'assumed', sub: 'the horizon you set' },
       { cap: 'Z − (X + Y)', value: (gap > 0 ? '+' : '') + gap, unit: 'years', label: 'estimated', sub: gap > 0 ? 'migration ends before the horizon' : gap === 0 ? 'migration ends exactly at the horizon' : 'secrecy plus migration run past the horizon' }]} />
     <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', gap: 12, alignItems: 'center', margin: '8px 0', font: '400 12px Inter,system-ui,sans-serif', color: 'var(--mu)' }}>
-      <span>X + Y</span><div style={{ position: 'relative', height: 16, background: 'color-mix(in srgb,var(--ln) 55%,transparent)' }}>
-        {seg(0, o.X, 'var(--sr)')}{seg(o.X, o.Y, 'var(--ac2)')}<i style={{ position: 'absolute', top: -4, bottom: -4, width: 2, left: `${o.Z / mx * 100}%`, background: 'var(--tx)' }} /></div></div>
-    <p className="note" style={{ marginTop: 6 }}><span style={{ color: 'var(--sr)' }}>■</span> data lifetime X &nbsp; <span style={{ color: 'var(--ac2)' }}>■</span> migration Y &nbsp; <span style={{ color: 'var(--tx)' }}>|</span> threat horizon Z</p>
+      <span>Y + X</span><div style={{ position: 'relative', height: 16, background: 'color-mix(in srgb,var(--ln) 55%,transparent)' }}>
+        {seg(0, o.Y, 'var(--ac2)')}{seg(o.Y, o.X, 'var(--sr)')}<i style={{ position: 'absolute', top: -4, bottom: -4, width: 2, left: `${o.Z / mx * 100}%`, background: 'var(--tx)' }} /></div></div>
+    <p className="note" style={{ marginTop: 6 }}><span style={{ color: 'var(--ac2)' }}>■</span> migration Y &nbsp; <span style={{ color: 'var(--sr)' }}>■</span> data lifetime X &nbsp; <span style={{ color: 'var(--tx)' }}>|</span> threat horizon Z</p>
   </>
   return { side, main }
 }
