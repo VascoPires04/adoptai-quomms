@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Quomms Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/src/pages/calculator.css">
+</head>
+<body>
+<nav><span class="logo">QUO<b>MMS</b></span><a href="/index.html">Assessment</a><a href="/calculator.html" class="on">Calculator</a><a href="/lab.html">Lab</a><a href="/evidence.html">Evidence</a><span class="sp"></span></nav>
+<div class="app">
+<aside>
+ <div class="hl"><i>01</i>Link profile</div>
+ <div class="f"><select id="prof"></select></div>
+ <div class="f"><label>Net bit rate <b id="vR"></b></label><input type="range" id="R" min="0" max="1000"></div>
+ <div class="f"><label>One-way delay <b id="vT"></b></label><input type="range" id="T" min="0" max="600"><div class="seg" id="sgO" style="margin-top:9px"><button data-v="0.02">LEO</button><button data-v="0.27">GEO</button></div></div>
+ <div class="f"><label>Packet loss <b id="vL"></b></label><input type="range" id="L" min="0" max="30"></div>
+ <div class="f"><label>Payload per packet <b id="vP"></b></label><input type="range" id="P" min="50" max="1472"></div>
+ <div class="hl"><i>02</i>Protocol setting</div>
+ <div class="f"><label>Authentication</label><div class="seg" id="sgA"><button data-v="mutual">Mutual</button><button data-v="unilateral">Unilateral</button></div></div>
+ <div class="f"><label>Static keys</label><div class="seg" id="sgS"><button data-v="post-id">Sent</button><button data-v="predistributed">Pre-installed</button></div></div>
+ <div class="hl"><i>03</i>Evaluation</div>
+ <div class="f"><label>Security measure</label><select id="met"><option value="svp">Core-SVP · classical sieve</option><option value="adps">Estimator · ADPS16, cheapest attack</option><option value="band">Estimator · cost-model band</option></select></div>
+ <div class="f"><label>If the margin shrinks by <b id="vM"></b></label><input type="range" id="M" min="0" max="60"></div>
+ <details class="adv"><summary>Advanced inputs <span class="pl">＋</span></summary>
+  <div class="f" style="margin-top:10px"><label>Header per packet <b id="vH"></b></label><input type="range" id="H" min="0" max="60"></div>
+  <div class="f"><label>Rekeys per day <b id="vK"></b></label><input type="range" id="K" min="1" max="96"></div>
+  <div class="f"><label>Resend unit</label><div class="seg" id="sgU"><button data-v="packet">Packet</button><button data-v="message">Message</button></div></div>
+  <div class="f"><label>Framing</label><div class="seg" id="sgF"><button data-v="variable">Variable</button><button data-v="fixed">Fixed</button></div></div>
+  <div class="hl" style="margin-top:20px"><i>04</i>Limits</div><div id="lims"></div>
+ </details>
+ <p class="small">Times are expected values with no ARQ timeout; with loss above zero they are lower bounds.</p>
+</aside>
+<main id="main">
+ <div class="hd"><h2 id="ttl"></h2><p id="meta"></p></div>
+ <div class="kp" id="kp"></div>
+ <div class="grid">
+  <div class="pn"><div class="ph" style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap"><div style="min-width:0"><h3 id="ctit"></h3><p id="csub" hidden></p></div><div class="seg" id="sgV"><button data-v="bytes">Size</button><button data-v="time">Time</button><button data-v="fail">Failure</button></div></div><div class="leg" id="leg"></div><div id="chart" style="padding:6px 10px 10px 4px"></div></div>
+  <div class="col">
+   <div class="pn"><div class="ph"><h3>Where the time goes</h3><p id="wsub"></p></div><div style="padding:10px 18px 16px" id="where"></div></div>
+   <div class="pn"><div class="ph"><h3 id="tt"></h3><p>same setting only</p></div><div class="pd"><table id="tbl"></table></div></div>
+  </div>
+ </div>
+ <p class="foot">Handshake bytes come from the cited papers (sourced; a total is estimated where an item size is derived, see the tag); link inputs are assumed; times, Core-SVP and the quantum band are estimated (asymptotic, logical cost, not physical). Nothing here says a configuration is secure for a number of years.</p>
+</main></div>
+<div class="tip" id="tip"></div>
+<script type="module" src="/src/pages/calculator.ts"></script>
+</body>
+</html>

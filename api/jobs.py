@@ -163,7 +163,10 @@ class JobManager:
         cap = job.tool.max_seconds(job.params)
         job.save()
         with open(job.log_path, "ab", buffering=0) as log:
-            log.write(("$ " + " ".join(argv) + "\n").encode())
+            # shown to visitors: no server paths (run folder and repository root are shortened)
+            shown = [a.replace(job.dir, "<run>").replace(data.ROOT + os.sep, "") for a in argv]
+            shown[0] = os.path.basename(shown[0])
+            log.write(("$ " + " ".join(shown) + "\n").encode())
             job.proc = subprocess.Popen(argv, cwd=data.ROOT, stdout=log, stderr=subprocess.STDOUT,
                                         stdin=subprocess.DEVNULL, start_new_session=True,
                                         env=job.tool.env())
