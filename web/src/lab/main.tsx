@@ -44,11 +44,19 @@ function Backend() {
   </div>
 }
 
+const GROUPS: [string, string, boolean][] = [
+  ['Security analyses', 'Run on the server with the research tools. Seconds to hours.', true],
+  ['Link and planning', 'Computed in your browser, instantly.', false],
+]
+
 function Home() {
   return <>
     <div className="top"><div><h1>Lab</h1><p>Run the analyses on your own parameters.</p></div><Backend /></div>
-    <div className="grid">{MODS.map((m) => <button className="cd" key={m.id} onClick={() => { location.hash = m.id }}>
-      <h3>{m.t}</h3><p>{m.d}</p><div className="ft"><span className="tg t-a">{m.speed}</span></div></button>)}</div>
+    {GROUPS.map(([title, sub, server]) => <section className="grp" key={title}>
+      <div className="gh"><h2>{title}</h2><p>{sub}</p></div>
+      <div className="grid">{MODS.filter((m) => m.server === server).map((m) => <button className="cd" key={m.id} onClick={() => { location.hash = m.id }}>
+        <h3>{m.t}</h3><p>{m.d}</p><div className="ft"><span className="tg t-a">{m.speed}</span></div></button>)}</div>
+    </section>)}
   </>
 }
 
