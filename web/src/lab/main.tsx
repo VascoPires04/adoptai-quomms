@@ -8,6 +8,7 @@ import { Handshake, Link, Mosca } from './tools/Browser'
 import { Estimator } from './tools/Estimator'
 import { G6K } from './tools/G6K'
 import { Quantum } from './tools/Quantum'
+import { Learn } from './learn'
 
 type ToolFn = () => { side: ReactNode; main: ReactNode }
 interface Mod { id: string; n: string; t: string; speed: string; server: boolean; d: string; fn: ToolFn }
@@ -56,8 +57,10 @@ function ToolView({ m }: { m: Mod }) {
   const { side, main } = m.fn()
   return <>
     <div className="crumb"><a onClick={() => { location.hash = '' }}>← Lab</a><span>/</span><span style={{ color: 'var(--tx)' }}>{m.n} {m.t}</span>
-      <span style={{ flex: 1 }} />{m.server && <Backend />}</div>
+      <span style={{ flex: 1 }} /><a className="how" onClick={() => document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' })}>How it works</a>
+      {m.server && <Backend />}</div>
     <div className="app"><aside><div className="hl"><i>{m.n}</i>{m.t}</div>{side}</aside><div className="res">{main}</div></div>
+    <Learn id={m.id} />
   </>
 }
 
