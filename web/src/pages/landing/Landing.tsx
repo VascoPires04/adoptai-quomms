@@ -18,14 +18,13 @@ const DEP: [string, string, string, string?][] = [
 ]
 
 /** The ten dependencies on a ring that turns in depth: endless, 10 sits to the left of 1.
- *  Turns by itself every few seconds (not with reduced motion), stops while the pointer is on it;
- *  arrows, drag, swipe, arrow keys, or a click on a side card turn it too. */
+ *  It turns only when asked: arrows, drag, swipe, arrow keys, a dot, or a click on a side card. */
 function Dependencies() {
   const N = DEP.length, STEP = 360 / N
   const [rot, setRot] = useState(0)          // degrees; card i faces front at rot = -i * STEP
   const [drag, setDrag] = useState(false)
   const [geo, setGeo] = useState({ w: 290, rx: 560, rz: 380 })
-  const hold = useRef(false), start = useRef({ x: 0, rot: 0, moved: false })
+  const start = useRef({ x: 0, rot: 0, moved: false })
   const cur = (((Math.round(-rot / STEP)) % N) + N) % N
   const snap = (r: number) => Math.round(r / STEP) * STEP
   const go = useCallback((dir: number) => setRot((r) => snap(r) - dir * STEP), [STEP])
@@ -40,11 +39,6 @@ function Dependencies() {
     size(); window.addEventListener('resize', size)
     return () => window.removeEventListener('resize', size)
   }, [N])
-  useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const t = setInterval(() => { if (!hold.current && !document.hidden) go(1) }, 4200)
-    return () => clearInterval(t)
-  }, [go])
 
   const down = (e: React.PointerEvent) => { start.current = { x: e.clientX, rot, moved: false }; setDrag(true); (e.target as Element).setPointerCapture?.(e.pointerId) }
   const move = (e: React.PointerEvent) => {
@@ -58,7 +52,7 @@ function Dependencies() {
   return <section className="sec">
     <div className="head"><div><div className="eyebrow">THE CHOICE IS NOT ONE NUMBER</div><h2>Ten things the right answer depends on</h2><p className="sub">The same protocol can be a sound choice for one system and a poor one for another.</p></div></div>
     <div className="ringw" tabIndex={0} aria-roledescription="carousel" aria-label="Ten things the right answer depends on"
-      onMouseEnter={() => { hold.current = true }} onMouseLeave={() => { hold.current = false; up() }}
+      onMouseLeave={up}
       onKeyDown={(e) => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1) }}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       style={{ '--w': geo.w + 'px' } as CSSProperties}>
