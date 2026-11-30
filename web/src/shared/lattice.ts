@@ -5,7 +5,8 @@ export function startLattice(cv: HTMLCanvasElement, { cx = 0.60, cy = 0.46, scal
 
 const ctx=cv.getContext('2d');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const NX=23,NY=13,NZ=7;
+/* as deep as it is wide, so it fills the screen at every angle while it turns */
+const NX=15,NY=11,NZ=15;
 const B=[[1,0,.16],[.34,1,0],[0,.22,1]]; /* a skewed basis, so it reads as a lattice and not a cube grid */
 const nodes=[];const id=(i,j,k)=>(i*NY+j)*NZ+k;
 for(let i=0;i<NX;i++)for(let j=0;j<NY;j++)for(let k=0;k<NZ;k++){
@@ -26,8 +27,9 @@ let rotY=.5,tilt=.42;
 function proj(p,cy,sy,ct,st,S,ox,oy){
  let x=p.x*cy+p.z*sy,z=-p.x*sy+p.z*cy,y=p.y;
  const y2=y*ct-z*st,z2=y*st+z*ct;
- const f=9,k=f/(f+z2+4.6);
- return{x:ox+x*S*k,y:oy+y2*S*k,k,z:z2}}
+ /* the camera sits far enough back that no node ever passes behind it */
+ const f=9,d=f+z2+6.5,k=f/Math.max(d,1.2);
+ return{x:ox+x*S*k,y:oy+y2*S*k,k,z:z2,near:d<1.2}}
 let last=performance.now();
 function frame(now){
  if(stopped)return;
@@ -41,11 +43,11 @@ function frame(now){
  const P=nodes.map(n=>proj(n,cy,sy,ct,st,S,ox,oy));lastP=P;
  /* edges, batched by alpha */
  const bk=[[],[],[],[]];
- for(const [a,b] of edges){const p=P[a],q=P[b];if((p.x<-80&&q.x<-80)||(p.x>W+80&&q.x>W+80)||(p.y<-80&&q.y<-80)||(p.y>H+80&&q.y>H+80))continue;const al=.05+.17*((p.k+q.k)/2-.55)/.6;const i=Math.max(0,Math.min(3,Math.floor((al-.03)/.045)));bk[i].push(p,q)}
+ for(const [a,b] of edges){const p=P[a],q=P[b];if((p.x<-80&&q.x<-80)||(p.x>W+80&&q.x>W+80)||(p.y<-80&&q.y<-80)||(p.y>H+80&&q.y>H+80))continue;if(p.near||q.near)continue;const kk=Math.min(1.25,(p.k+q.k)/2);const al=.05+.17*(kk-.55)/.6;const i=Math.max(0,Math.min(3,Math.floor((al-.03)/.045)));bk[i].push(p,q)}
  ctx.lineWidth=1;
  for(let i=0;i<4;i++){ctx.strokeStyle='rgba(155,178,124,'+(.05+i*.05).toFixed(3)+')';ctx.beginPath();const L=bk[i];for(let j=0;j<L.length;j+=2){ctx.moveTo(L[j].x,L[j].y);ctx.lineTo(L[j+1].x,L[j+1].y)}ctx.stroke()}
  /* nodes */
- for(let n=0;n<nodes.length;n++){const p=P[n],f=nodes[n].flash;nodes[n].flash=Math.max(0,f-dt*1.4);const r=1.1+1.6*(p.k-.5)+f*2.4;const al=.25+.5*(p.k-.55)/.6+f*.7;ctx.fillStyle=f>.05?'rgba(201,161,91,'+Math.min(1,al).toFixed(2)+')':'rgba(155,178,124,'+Math.max(.12,Math.min(.8,al)).toFixed(2)+')';ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.8,r),0,6.283);ctx.fill()}
+ for(let n=0;n<nodes.length;n++){const p=P[n],f=nodes[n].flash;nodes[n].flash=Math.max(0,f-dt*1.4);if(p.near)continue;const kk=Math.min(1.25,p.k);const r=1.1+1.6*(kk-.5)+f*2.4;const al=.25+.5*(kk-.55)/.6+f*.7;ctx.fillStyle=f>.05?'rgba(201,161,91,'+Math.min(1,al).toFixed(2)+')':'rgba(155,178,124,'+Math.max(.12,Math.min(.8,al)).toFixed(2)+')';ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.8,r),0,6.283);ctx.fill()}
  /* beams */
  if(!reduce)for(let bi=0;bi<beams.length;bi++){
   const bm=beams[bi];bm.t+=dt*bm.speed;
