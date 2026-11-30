@@ -8,6 +8,7 @@ DELETE /api/jobs/{id}, GET /api/queue (see api/jobs.py and api/tools.py).
 
 Environment:
   QUOMMS_ACCESS_CODE   if set, POST/DELETE /api/jobs need the header X-Access-Code
+  QUOMMS_PUBLIC        "1" on the public server: no /api/docs or /api/openapi.json
   QUOMMS_TRUST_PROXY   "1" behind a tunnel: take the client address from CF-Connecting-IP
                        or X-Forwarded-For (only set it when every request comes through it)
 """
@@ -21,12 +22,15 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import ValidationError
 
-from . import data, jobs, tools
+from . import data, jobs, security, tools
 
 API_VERSION = "0.2.0"
 
+# QUOMMS_PUBLIC=1 (the public server): no interactive API docs or schema
+PUBLIC = os.environ.get("QUOMMS_PUBLIC") == "1"
 app = FastAPI(title="Quomms dashboard API", version=API_VERSION,
-              docs_url="/api/docs", openapi_url="/api/openapi.json")
+              docs_url=None if PUBLIC else "/api/docs", redoc_url=None,
+              openapi_url=None if PUBLIC else "/api/openapi.json")
 # estimator results are ~750 kB of JSON (long notes columns); gzip brings them to a few tens of kB
 app.add_middleware(GZipMiddleware, minimum_size=2048)
 
@@ -75,6 +79,10 @@ def _client(request: Request) -> str:
         if h:
             return h.split(",")[0].strip()
     return request.client.host if request.client else "unknown"
+
+
+# rate limits, body size limit and security headers (api/security.py)
+app.add_middleware(security.SecurityMiddleware, client_of=_client)
 
 
 def _check_code(code):

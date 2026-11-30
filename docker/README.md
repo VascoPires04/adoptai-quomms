@@ -39,23 +39,10 @@ Limits, all optional environment variables (`-e NAME=value`):
 | `QUOMMS_ESTIMATOR_MAX_MINUTES` | 30 | cap on a full estimator run |
 | `QUOMMS_QUANTUM_MAX_MINUTES` | 15 | cap on a quantum run |
 
-## 3. Make it reachable from the internet (no router change)
+## 3. Make it reachable from the internet
 
-A Cloudflare quick tunnel gives a public https address that forwards to port 8000:
-
-```bash
-# once, in WSL
-curl -L -o cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
-sudo dpkg -i cloudflared.deb
-# each time (prints https://<random>.trycloudflare.com)
-cloudflared tunnel --url http://localhost:8000
-```
-
-When the tunnel is used, start the container with `-e QUOMMS_TRUST_PROXY=1` so the
-per-visitor limits use the visitor's address (from the tunnel header) instead of the
-tunnel's. Only set it when every request comes through the tunnel.
-
-The PC must stay on and awake, with Docker and the tunnel running.
+Use the locked-down setup in [PUBLIC.md](PUBLIC.md): Cloudflare tunnel, no open port,
+container without internet access, unprivileged and read-only.
 
 ## Development without Docker for the API
 
