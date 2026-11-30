@@ -69,3 +69,4 @@ footer{border-top:1px solid var(--ln);padding:28px 0 40px;color:var(--mu);font-s
 .ring .fl{height:100%;background:#161D22;backdrop-filter:none}
 .dots i{cursor:pointer}
 @media(prefers-reduced-motion:reduce){.ring .dc{transition:transform .2s,opacity .2s}}
+.ctlb{justify-content:center;margin-top:22px}.ctlb .cnt{min-width:64px;text-align:center}
