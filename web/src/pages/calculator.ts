@@ -67,7 +67,8 @@ function render(){
  const rowsAll=DATA.filter(d=>d.setting===S.setting&&d.auth===S.auth).map(d=>({d,r:fwd(d)}));
  if(!rowsAll.find(x=>x.d.id===S.sel))S.sel=null;
  const cur=rowsAll.find(x=>x.d.id===S.sel),NO=!cur,D=(cur||rowsAll.find(x=>x.d.level===3)||rowsAll[0]).d,R=(cur||rowsAll.find(x=>x.d.level===3)||rowsAll[0]).r;
- $('ttl').textContent=`${NAME(D)} · level ${D.level}`;$('meta').textContent='';$('ttl').parentNode.style.display=NO?'none':'';
+ // the title row is always there (no jump when a point is picked); placeholder until then
+ $('ttl').textContent=NO?'No protocol selected':`${NAME(D)} · level ${D.level}`;$('ttl').style.color=NO?'var(--mu)':'';$('meta').textContent='';
  // baseline: standard L1 in the same group only
  const base=rowsAll.find(x=>x.d.level===1&&(x.d.protocol==='MLKEM-AKE'||x.d.protocol==='MLKEM-UAKE'));
  const hi14=Math.round(.12*D.svp);
