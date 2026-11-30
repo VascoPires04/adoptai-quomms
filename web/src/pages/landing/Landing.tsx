@@ -17,77 +17,65 @@ const DEP: [string, string, string, string?][] = [
   ['Policy and standards', 'Level and hybrid requirements set by national agencies.', 'Lab · Handshake'],
 ]
 
-/** Wide screens: all ten cards in a grid. Narrower screens: the carousel. */
-function DependencySection() {
-  const q = '(min-width: 1200px)'
-  const [wide, setWide] = useState(() => matchMedia(q).matches)
-  useEffect(() => {
-    const m = matchMedia(q), on = () => setWide(m.matches)
-    m.addEventListener('change', on)
-    return () => m.removeEventListener('change', on)
-  }, [])
-  return wide ? <DependencyGrid /> : <Dependencies />
-}
-
-function DependencyGrid() {
-  return <section className="sec">
-    <div className="head"><div><div className="eyebrow">THE CHOICE IS NOT ONE NUMBER</div><h2>Ten things the right answer depends on</h2><p className="sub">The same protocol can be a sound choice for one system and a poor one for another.</p></div></div>
-    <div className="dgrid">{DEP.map(([t, p, l, src], i) =>
-      <div className="dc" key={t} style={{ '--d': (-(i * 1.3) % 7) + 's' } as CSSProperties}>
-        <div className="fl"><div className="dn">{String(i + 1).padStart(2, '0')}</div><h4>{t}</h4><p>{p}{src && <> <a className="srcl" href={src} target="_blank" rel="noreferrer">Source</a></>}</p><div className="dl">→ {l}</div></div></div>)}</div>
-  </section>
-}
-
-/** Carousel of the ten dependencies: snap scrolling, depth effect, drag with the mouse. */
+/** The ten dependencies on a ring that turns in depth: endless, 10 sits to the left of 1.
+ *  Turns by itself every few seconds (not with reduced motion), stops while the pointer is on it;
+ *  arrows, drag, swipe, arrow keys, or a click on a side card turn it too. */
 function Dependencies() {
-  const track = useRef<HTMLDivElement>(null)
-  const [cur, setCur] = useState(0)
-
-  const cards = () => Array.from(track.current?.children ?? []) as HTMLElement[]
-  const idx = useCallback(() => {
-    const t = track.current!, m = t.scrollLeft + t.clientWidth / 2
-    let b = 0, bd = 1e9
-    cards().forEach((c, i) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - m); if (d < bd) { bd = d; b = i } })
-    return b
-  }, [])
-  const scrollToCard = useCallback((j: number) => {
-    const t = track.current!, c = cards()[j]
-    t.scrollTo({ left: c.offsetLeft + c.offsetWidth / 2 - t.clientWidth / 2, behavior: 'smooth' })
-  }, [])
+  const N = DEP.length, STEP = 360 / N
+  const [rot, setRot] = useState(0)          // degrees; card i faces front at rot = -i * STEP
+  const [drag, setDrag] = useState(false)
+  const [geo, setGeo] = useState({ w: 280, r: 470 })
+  const hold = useRef(false), start = useRef({ x: 0, rot: 0, moved: false })
+  const cur = (((Math.round(-rot / STEP)) % N) + N) % N
+  const snap = (r: number) => Math.round(r / STEP) * STEP
+  const go = useCallback((dir: number) => setRot((r) => snap(r) - dir * STEP), [STEP])
+  const to = (i: number) => setRot((r) => { let d = ((-i * STEP - r) % 360 + 540) % 360 - 180; return snap(r + d) })
 
   useEffect(() => {
-    const t = track.current!
-    const depth = () => {
-      const m = t.scrollLeft + t.clientWidth / 2, w = t.clientWidth
-      cards().forEach((c) => {
-        const d = Math.min(1, Math.abs(c.offsetLeft + c.offsetWidth / 2 - m) / (w * 0.5)), e = d * d * (3 - 2 * d)
-        c.style.setProperty('--s', (1 - 0.1 * e).toFixed(3)); c.style.setProperty('--o', (1 - 0.55 * e).toFixed(3)); c.style.setProperty('--y', (16 * e).toFixed(1) + 'px')
-      })
+    const size = () => {
+      const w = Math.min(280, Math.round(window.innerWidth * 0.68))
+      setGeo({ w, r: Math.round(w / 2 / Math.tan(Math.PI / N) + 26) })
     }
-    const upd = () => { depth(); setCur(idx()) }
-    t.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd); upd()
-    const raf = requestAnimationFrame(() => { t.scrollLeft = 0; upd() })
-    let down = false, sx = 0, sl = 0, moved = false
-    const onDown = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; down = true; moved = false; sx = e.clientX; sl = t.scrollLeft }
-    const onMove = (e: PointerEvent) => { if (!down) return; const dx = e.clientX - sx; if (Math.abs(dx) > 4) { moved = true; t.classList.add('drag') } t.scrollLeft = sl - dx }
-    const onUp = () => { if (!down) return; down = false; t.classList.remove('drag'); if (moved) scrollToCard(idx()) }
-    t.addEventListener('pointerdown', onDown); window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp)
-    return () => {
-      cancelAnimationFrame(raf); t.removeEventListener('scroll', upd); window.removeEventListener('resize', upd)
-      t.removeEventListener('pointerdown', onDown); window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp)
-    }
-  }, [idx, scrollToCard])
+    size(); window.addEventListener('resize', size)
+    return () => window.removeEventListener('resize', size)
+  }, [N])
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const t = setInterval(() => { if (!hold.current && !document.hidden) go(1) }, 4200)
+    return () => clearInterval(t)
+  }, [go])
 
-  const go = (dir: number) => scrollToCard(Math.max(0, Math.min(DEP.length - 1, idx() + dir)))
+  const down = (e: React.PointerEvent) => { start.current = { x: e.clientX, rot, moved: false }; setDrag(true); (e.target as Element).setPointerCapture?.(e.pointerId) }
+  const move = (e: React.PointerEvent) => {
+    if (!drag) return
+    const dx = e.clientX - start.current.x
+    if (Math.abs(dx) > 4) start.current.moved = true
+    setRot(start.current.rot + dx * (STEP / geo.w) * 1.6)
+  }
+  const up = () => { if (!drag) return; setDrag(false); setRot((r) => snap(r)) }
+
   return <section className="sec">
     <div className="head"><div><div className="eyebrow">THE CHOICE IS NOT ONE NUMBER</div><h2>Ten things the right answer depends on</h2><p className="sub">The same protocol can be a sound choice for one system and a poor one for another.</p></div>
-      <div className="ctl"><span className="cnt">{String(cur + 1).padStart(2, '0')} / {DEP.length}</span>
-        <button className="arr" aria-label="Previous" disabled={cur === 0} onClick={() => go(-1)}>←</button>
-        <button className="arr" aria-label="Next" disabled={cur === DEP.length - 1} onClick={() => go(1)}>→</button></div></div>
-    <div className="track" ref={track}>{DEP.map(([t, p, l, src], i) =>
-      <div className="dc" key={t} style={{ '--d': (-(i * 1.3) % 7) + 's' } as CSSProperties}>
-        <div className="fl"><div className="dn">{String(i + 1).padStart(2, '0')}</div><h4>{t}</h4><p>{p}{src && <> <a className="srcl" href={src} target="_blank" rel="noreferrer">Source</a></>}</p><div className="dl">→ {l}</div></div></div>)}</div>
-    <div className="dots">{DEP.map((d, i) => <i key={d[0]} className={i === cur ? 'on' : undefined} />)}</div>
+      <div className="ctl"><span className="cnt">{String(cur + 1).padStart(2, '0')} / {N}</span>
+        <button className="arr" aria-label="Previous" onClick={() => go(-1)}>←</button>
+        <button className="arr" aria-label="Next" onClick={() => go(1)}>→</button></div></div>
+    <div className="ringw" tabIndex={0} aria-roledescription="carousel" aria-label="Ten things the right answer depends on"
+      onMouseEnter={() => { hold.current = true }} onMouseLeave={() => { hold.current = false; up() }}
+      onFocus={() => { hold.current = true }} onBlur={() => { hold.current = false }}
+      onKeyDown={(e) => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1) }}
+      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+      style={{ '--w': geo.w + 'px' } as CSSProperties}>
+      <div className={drag ? 'ring drag' : 'ring'} style={{ transform: `translateZ(${-geo.r}px) rotateY(${rot}deg)` }}>
+        {DEP.map(([t, p, l, src], i) => {
+          const a = (((i * STEP + rot) % 360) + 360) % 360, d = Math.min(a, 360 - a)
+          return <div className="dc" key={t} aria-hidden={i !== cur}
+            style={{ transform: `rotateY(${i * STEP}deg) translateZ(${geo.r}px)`, opacity: 1 - 0.8 * Math.min(1, d / 120), pointerEvents: d > 60 ? 'none' : undefined, '--d': (-(i * 1.3) % 7) + 's' } as CSSProperties}
+            onClick={() => { if (!start.current.moved && i !== cur) to(i) }}>
+            <div className="fl"><div className="dn">{String(i + 1).padStart(2, '0')}</div><h4>{t}</h4><p>{p}{src && <> <a className="srcl" href={src} target="_blank" rel="noreferrer">Source</a></>}</p><div className="dl">→ {l}</div></div></div>
+        })}
+      </div>
+    </div>
+    <div className="dots">{DEP.map((d, i) => <i key={d[0]} className={i === cur ? 'on' : undefined} onClick={() => to(i)} />)}</div>
   </section>
 }
 
@@ -118,7 +106,7 @@ export function Landing() {
           <div className="lbls"><span><i style={{ background: 'var(--ac)' }} />Measured</span><span><i style={{ background: 'var(--sr)' }} />Sourced</span><span><i style={{ background: 'var(--ac2)' }} />Estimated</span><span><i style={{ background: 'var(--mu)' }} />Your input</span></div>
         </div>
       </section>
-      <DependencySection />
+      <Dependencies />
       <Team />
       <footer>© 2026 Quomms</footer>
     </div>
