@@ -2,19 +2,28 @@
 
     uvicorn api.main:app --port 8000
 
-Read-only in this version: GET /api/health, /api/protocols, /api/results,
-/api/results/{module}. Nothing is computed that the repository does not already
-produce; every value keeps its evidence label (see api/data.py).
+Read-only data: GET /api/health, /api/protocols, /api/results, /api/results/{module}.
+Lab runs: GET /api/tools, POST /api/jobs, GET /api/jobs/{id}, GET /api/jobs/{id}/log,
+DELETE /api/jobs/{id}, GET /api/queue (see api/jobs.py and api/tools.py).
+
+Environment:
+  QUOMMS_ACCESS_CODE   if set, POST/DELETE /api/jobs need the header X-Access-Code
+  QUOMMS_TRUST_PROXY   "1" behind a tunnel: take the client address from CF-Connecting-IP
+                       or X-Forwarded-For (only set it when every request comes through it)
 """
+import hmac
 import os
+import re
 import subprocess
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Body, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 
-from . import data
+from . import data, jobs, tools
 
-API_VERSION = "0.1.0"
+API_VERSION = "0.2.0"
 
 app = FastAPI(title="Quomms dashboard API", version=API_VERSION,
               docs_url="/api/docs", openapi_url="/api/openapi.json")
@@ -53,3 +62,78 @@ def results(module: str):
         raise HTTPException(status_code=404, detail=f"unknown module {module!r}; "
                             f"known: {', '.join(data.RESULTS)}")
     return data.results(module)
+
+
+# ====================================================================== Lab runs
+TOOLS = tools.registry()
+_JOB_ID = re.compile(r"^[0-9a-f]{32}$")
+
+
+def _client(request: Request) -> str:
+    if os.environ.get("QUOMMS_TRUST_PROXY") == "1":
+        h = request.headers.get("cf-connecting-ip") or request.headers.get("x-forwarded-for", "")
+        if h:
+            return h.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def _check_code(code):
+    want = os.environ.get("QUOMMS_ACCESS_CODE")
+    if want and not hmac.compare_digest((code or "").encode(), want.encode()):
+        raise HTTPException(status_code=401, detail="access code missing or wrong")
+
+
+def _job(job_id: str):
+    job = jobs.manager().get(job_id) if _JOB_ID.match(job_id) else None
+    if job is None:
+        raise HTTPException(status_code=404, detail="no such job")
+    return job
+
+
+@app.get("/api/tools")
+def list_tools():
+    return {"tools": [t.describe() for t in TOOLS.values()],
+            "access_code_required": bool(os.environ.get("QUOMMS_ACCESS_CODE")),
+            "max_running": jobs.MAX_RUNNING, "cpus": tools.CPUS}
+
+
+@app.get("/api/queue")
+def queue():
+    m = jobs.manager()
+    return {"running": m.running, "queued": len(m.queue), "max_running": jobs.MAX_RUNNING}
+
+
+@app.post("/api/jobs", status_code=202)
+def submit(request: Request, body: dict = Body(...), x_access_code: str = Header(None)):
+    _check_code(x_access_code)
+    tool = TOOLS.get(body.get("tool"))
+    if tool is None:
+        raise HTTPException(status_code=404, detail=f"unknown tool; known: {', '.join(TOOLS)}")
+    try:
+        params = tool.validate(body.get("params") or {})
+    except ValidationError as ex:
+        return JSONResponse(status_code=422, content={"detail": ex.errors(include_url=False, include_input=False)})
+    try:
+        job = jobs.manager().submit(tool, params, _client(request))
+    except jobs.QueueFull as ex:
+        raise HTTPException(status_code=429, detail=str(ex))
+    return job.public(jobs.manager().position(job))
+
+
+@app.get("/api/jobs/{job_id}")
+def job_status(job_id: str):
+    job = _job(job_id)
+    return job.public(jobs.manager().position(job))
+
+
+@app.get("/api/jobs/{job_id}/log")
+def job_log(job_id: str, offset: int = Query(0, ge=0)):
+    return jobs.manager().read_log(_job(job_id), offset)
+
+
+@app.delete("/api/jobs/{job_id}")
+def job_cancel(job_id: str, x_access_code: str = Header(None)):
+    _check_code(x_access_code)
+    job = _job(job_id)
+    jobs.manager().cancel(job)
+    return job.public()

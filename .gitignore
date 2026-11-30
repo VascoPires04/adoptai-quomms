@@ -7,3 +7,4 @@ notes/
 # local virtualenvs and caches (dashboard work)
 .venv*/
 .pytest_cache/
+runs/
