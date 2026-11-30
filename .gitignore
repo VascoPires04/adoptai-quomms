@@ -3,3 +3,7 @@ logs/
 __pycache__/
 notes/
 .DS_Store
+
+# local virtualenvs and caches (dashboard work)
+.venv*/
+.pytest_cache/
