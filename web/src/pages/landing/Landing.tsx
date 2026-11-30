@@ -76,7 +76,7 @@ function Team() {
     <h2>About us</h2>
     <p className="sub">Six students in quantum information, cryptography and AI, between Delft, Lisbon and Paris.</p>
     <div className="members">{TEAM.map((m) =>
-      <article className="mb" key={m.name}><div className="av">{m.initials}</div><h4>{m.name}</h4><p>{m.education}</p><p className="role">{m.role}</p>
+      <article className="mb" key={m.name}><div className="av"><img src={m.photo} alt={m.name} /><span>{m.initials}</span></div><h4>{m.name}</h4><p>{m.education}</p><p className="role">{m.role}</p>
         <div className="lk"><a href={m.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a><a href={m.github} target="_blank" rel="noopener">GitHub ↗</a></div></article>)}</div>
   </section>
 }
