@@ -15,10 +15,9 @@ const DEP: [string, string, string][] = [
   ['Protocol and keys', 'Standard, DAKE or pMAKE. Static keys sent or pre-installed.', 'Calculator · Protocol'],
   ['Updatability', 'Can the system be updated, and how long does a migration take?', 'Scenario panel'],
   ['Policy and standards', 'Level and hybrid requirements set by national agencies.', 'Evidence'],
-  ['What is not covered', 'Implementation, side channels and decryption failures.', 'Evidence'],
 ]
 
-/** Carousel of the eleven dependencies: snap scrolling, depth effect, drag with the mouse. */
+/** Carousel of the ten dependencies: snap scrolling, depth effect, drag with the mouse. */
 function Dependencies() {
   const track = useRef<HTMLDivElement>(null)
   const [cur, setCur] = useState(0)
@@ -60,8 +59,8 @@ function Dependencies() {
 
   const go = (dir: number) => scrollToCard(Math.max(0, Math.min(DEP.length - 1, idx() + dir)))
   return <section className="sec">
-    <div className="head"><div><div className="eyebrow">THE CHOICE IS NOT ONE NUMBER</div><h2>Eleven things the right answer depends on</h2><p className="sub">The same protocol can be a sound choice for one system and a poor one for another.</p></div>
-      <div className="ctl"><span className="cnt">{String(cur + 1).padStart(2, '0')} / 11</span>
+    <div className="head"><div><div className="eyebrow">THE CHOICE IS NOT ONE NUMBER</div><h2>Ten things the right answer depends on</h2><p className="sub">The same protocol can be a sound choice for one system and a poor one for another.</p></div>
+      <div className="ctl"><span className="cnt">{String(cur + 1).padStart(2, '0')} / {DEP.length}</span>
         <button className="arr" aria-label="Previous" disabled={cur === 0} onClick={() => go(-1)}>←</button>
         <button className="arr" aria-label="Next" disabled={cur === DEP.length - 1} onClick={() => go(1)}>→</button></div></div>
     <div className="track" ref={track}>{DEP.map(([t, p, l], i) =>
