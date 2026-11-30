@@ -10,23 +10,24 @@ import { Estimator } from './tools/Estimator'
 import { G6K } from './tools/G6K'
 import { Quantum } from './tools/Quantum'
 import { Info, Learn } from './learn'
+import { PREVIEW } from './previews'
 
 type ToolFn = () => { side: ReactNode; main: ReactNode }
 interface Mod { id: string; n: string; t: string; speed: string; server: boolean; d: string; fn: ToolFn }
 
 const MODS: Mod[] = [
   { id: 'estimator', n: '01', t: 'Lattice estimator', speed: 'seconds to minutes', server: true, fn: Estimator,
-    d: 'Your LWE or Module-LWE parameters: dimension, modulus, secret and error distributions. Every attack under the cost models you choose, in bits.' },
+    d: 'Every attack on your parameters, under the cost models you choose, in bits.' },
   { id: 'g6k', n: '02', t: 'Classical attack', speed: 'seconds to hours', server: true, fn: G6K,
-    d: 'Actually breaks a small instance of your parameters with G6K and measures the block size, to check the estimator against a real attack.' },
+    d: 'Breaks a small instance of your parameters with G6K, to check the estimator against a real attack.' },
   { id: 'quantum', n: '03', t: 'Quantum', speed: 'seconds to minutes', server: true, fn: Quantum,
-    d: 'Builds and simulates the Grover circuit for one sieve step on your setting, and counts its qubits and gates.' },
+    d: 'Builds and simulates the Grover circuit for one sieve step, and counts its qubits and gates.' },
   { id: 'handshake', n: '04', t: 'Handshake', speed: 'instant', server: false, fn: Handshake,
-    d: 'Bytes per message for the studied protocols, or the message sizes of your own protocol.' },
+    d: 'Bytes per message for the studied protocols or your own, with hybrid X25519 as an option.' },
   { id: 'link', n: '05', t: 'Link', speed: 'instant', server: false, fn: Link,
-    d: 'Turns those bytes into packets, airtime and time to key on the link you describe. Also solves backwards: the minimum rate for a time limit.' },
+    d: 'Packets, airtime and time to key on your link, or the minimum rate for a time limit.' },
   { id: 'mosca', n: '06', t: 'Mosca', speed: 'instant', server: false, fn: Mosca,
-    d: 'Your secrecy lifetime plus your migration time against the threat horizon you believe in. Shows the gap, gives no verdict.' },
+    d: 'Your secrecy lifetime plus migration time against the horizon you set. No verdict.' },
 ]
 
 function Backend() {
@@ -56,7 +57,8 @@ function Home() {
     {GROUPS.map(([title, sub, server]) => <section className="grp" key={title}>
       <div className="gh"><h2>{title}</h2><p>{sub}</p></div>
       <div className="grid">{MODS.filter((m) => m.server === server).map((m) => <button className="cd" key={m.id} onClick={() => { location.hash = m.id }}>
-        <h3>{m.t}</h3><p>{m.d}</p><div className="ft"><span className="tg t-a">{m.speed}</span></div></button>)}</div>
+        <div className="pv">{PREVIEW[m.id]}</div>
+        <div className="tx"><h3>{m.t}</h3><p>{m.d}</p><div className="ft"><span className="tg t-a">{m.speed}</span></div></div></button>)}</div>
     </section>)}
   </>
 }
