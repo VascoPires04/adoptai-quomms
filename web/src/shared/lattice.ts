@@ -15,9 +15,9 @@ const edges=[];const nb=nodes.map(()=>[]);
 nodes.forEach(n=>{[[1,0,0],[0,1,0],[0,0,1]].forEach(d=>{const i=n.i+d[0],j=n.j+d[1],k=n.k+d[2];if(i<NX&&j<NY&&k<NZ){const a=id(n.i,n.j,n.k),b=id(i,j,k);edges.push([a,b]);nb[a].push(b);nb[b].push(a)}})});
 let W=0,H=0,dpr=1;
 function size(){dpr=Math.min(2,devicePixelRatio||1);const r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
-size();addEventListener('resize',size);
+size();addEventListener('resize',size);let stopped=false;
 let mx=0,my=0,tmx=0,tmy=0;
-addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();tmx=((e.clientX-r.left)/r.width-.5);tmy=((e.clientY-r.top)/r.height-.5)});
+const onMove=e=>{const r=cv.getBoundingClientRect();tmx=((e.clientX-r.left)/r.width-.5);tmy=((e.clientY-r.top)/r.height-.5)};addEventListener('pointermove',onMove);
 const beams=[];
 let lastP=null;
 function newBeam(){let s=Math.floor(Math.random()*nodes.length);if(lastP){for(let t=0;t<60;t++){const c=Math.floor(Math.random()*nodes.length),p=lastP[c];if(p.x>W*.12&&p.x<W*.96&&p.y>H*.08&&p.y<H*.92&&p.k>.6){s=c;break}}}return{path:[s],cur:s,prev:-1,t:0,speed:.9+Math.random()*1.1,trail:[],life:4+Math.floor(Math.random()*5),hops:0,ac:Math.random()<.5}}
@@ -30,6 +30,7 @@ function proj(p,cy,sy,ct,st,S,ox,oy){
  return{x:ox+x*S*k,y:oy+y2*S*k,k,z:z2}}
 let last=performance.now();
 function frame(now){
+ if(stopped)return;
  const dt=Math.min(.05,(now-last)/1000);last=now;
  if(!reduce)rotY+=dt*.07;
  mx+=(tmx-mx)*.04;my+=(tmy-my)*.04;
@@ -61,4 +62,5 @@ function frame(now){
  if(!reduce)requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);
+return()=>{stopped=true;removeEventListener('resize',size);removeEventListener('pointermove',onMove)}
 }

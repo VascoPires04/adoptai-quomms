@@ -1,0 +1,301 @@
+// Calculator, in React. Same markup, classes and ids as the static prototype
+// (claude/site/calculator.html), so calculator.css applies unchanged. Protocol rows come
+// from GET /api/protocols; the link model is src/lib/linkModel.ts (parity-tested against
+// link/model.py).
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { forward, type ProtocolRow } from '../../lib/linkModel'
+import { Nav } from '../../shared/Nav'
+
+// ---------------------------------------------------------------- types and constants
+interface Row extends ProtocolRow {
+  protocol: string; setting: string; auth: string; level: number; params: string
+  svp: number; svp_p: number; svp_d: number; svp_q: number; adps: number; lo: number; hi: number
+  fail: number; fail_label: string; comp: string; labels: Record<string, string>
+}
+type View = 'bytes' | 'time' | 'fail'
+type Met = 'svp' | 'adps' | 'band'
+type LimKey = 'key' | 'hs' | 'air' | 'bits'
+interface State {
+  view: View; R: number; T: number; p: number; P: number; h: number; r: number
+  unit: 'packet' | 'message'; framing: 'variable' | 'fixed'; auth: string; setting: string
+  met: Met; shrink: number; sel: string | null; hide: Record<string, boolean>; lim: Record<LimKey, [boolean, number]>
+}
+interface Res {
+  bound: 'exact' | 'lb'; packets: number; bytes: number; air: number; tkey: number | null; ths: number
+  per: { i: number; a: number; p: number; b: number }[] | null; day: number; duty: number
+}
+type Item = { d: Row; r: Res }
+
+const PROFILES: Record<string, { R: number; T: number }> = {
+  '2.4 kbps · GEO': { R: 2400, T: 0.27 }, '9.6 kbps · GEO': { R: 9600, T: 0.27 },
+  '2.4 kbps · LEO': { R: 2400, T: 0.02 }, '9.6 kbps · LEO': { R: 9600, T: 0.02 },
+}
+const INITIAL: State = {
+  view: 'bytes', R: 2400, T: 0.27, p: 0, P: 1000, h: 28, r: 24, unit: 'packet', framing: 'variable',
+  auth: 'mutual', setting: 'post-id', met: 'svp', shrink: 0, sel: null, hide: {},
+  lim: { key: [false, 20], hs: [false, 30], air: [false, 600], bits: [false, 100] },
+}
+const COL: Record<string, string> = {
+  'MLKEM-AKE': '#3B82E0', 'MLKEM-UAKE': '#3B82E0', DAKE: '#E0592A', DUAKE: '#E0592A',
+  'pMAKE|ML-KEM': '#1FA67A', 'pUAKE|ML-KEM': '#1FA67A', 'pMAKE|AFS-MLKEM': '#1FA67A', 'pUAKE|AFS-MLKEM': '#1FA67A',
+}
+const LT: Record<string, string> = { sourced: 's', estimated: 'e', measured: 'm', assumed: 'a' }
+const TAGTXT: Record<string, string> = { e: 'est', m: 'meas', s: 'src', a: 'ass' }
+const NOHOVER = typeof matchMedia !== 'undefined' && matchMedia('(hover: none)').matches
+
+// ---------------------------------------------------------------- helpers
+const isAFS = (d: Row) => d.params === 'AFS-MLKEM'
+const isDK = (d: Row) => d.protocol === 'DAKE' || d.protocol === 'DUAKE'
+const isStd = (d: Row) => d.protocol.startsWith('MLKEM')
+const ckey = (d: Row) => COL[d.protocol + '|' + d.params] || COL[d.protocol]
+const FAM = (d: Row) => d.protocol === 'MLKEM-AKE' || d.protocol === 'MLKEM-UAKE' ? 'Standard ML-KEM' : (d.protocol === 'DAKE' || d.protocol === 'DUAKE') ? 'DAKE (Maul)'
+  : d.params === 'AFS-MLKEM' ? (d.protocol === 'pMAKE' ? 'pMAKE · AFS' : 'pUAKE · AFS') : (d.protocol === 'pMAKE' ? 'pMAKE · ML-KEM' : 'pUAKE · ML-KEM')
+const NAME = FAM
+
+function fwd(d: Row, S: State): Res {
+  const r = forward(d, { R: S.R, t_p: S.T, P: S.P, h: S.h, p: S.p, r: S.r, resend_unit: S.unit, framing: S.framing })
+  return { bound: r.bound === 'exact' ? 'exact' : 'lb', packets: r.packets, bytes: r.unpaddedBytes, air: r.airtime, tkey: r.tKey, ths: r.tHs,
+    per: r.per ? r.per.map((m) => ({ i: m.i, a: m.airtime, p: m.delay, b: m.b })) : null, day: r.airtimePerDay, duty: r.duty }
+}
+const ybits = (d: Row, S: State) => (S.met === 'svp' ? d.svp : S.met === 'adps' ? d.adps : d.lo) - S.shrink
+const yspan = (d: Row, S: State): [number, number] | null => S.met === 'svp' ? [d.svp_q, d.svp_p] : S.met === 'band' ? [d.lo, d.hi] : null
+
+const st = (v: number, l: number, ex: boolean, ls: boolean) => ex ? (ls && v > l ? 'fail' : ls ? 'lb' : (v <= l ? 'pass' : 'fail')) : (v > l ? 'fail' : 'unk')
+function verdict(d: Row, r: Res, S: State) {
+  const L = S.lim, o: string[] = [], ex = r.bound === 'exact', ls = S.p > 0
+  if (L.key[0]) o.push(r.tkey != null ? st(r.tkey, L.key[1], true, ls) : (d.split ? 'fail' : 'unk'))
+  if (L.hs[0]) o.push(st(r.ths, L.hs[1], ex, ls))
+  if (L.air[0]) o.push(ex ? (r.day <= L.air[1] ? 'pass' : 'fail') : (r.day > L.air[1] ? 'fail' : 'unk'))
+  if (L.bits[0]) o.push(ybits(d, S) >= L.bits[1] ? 'pass' : 'fail')
+  return !o.length ? 'no' : o.includes('fail') ? 'fail' : o.includes('unk') ? 'unk' : o.includes('lb') ? 'lb' : 'pass'
+}
+
+const fT = (s: number | null) => s == null ? '—' : s >= 600 ? (s / 60).toFixed(1) + ' min' : s >= 100 ? s.toFixed(0) + ' s' : s.toFixed(1) + ' s'
+const fB = (b: number) => b.toLocaleString('en-US')
+const fR = (r: number) => r >= 1000 ? (r / 1000).toFixed(r >= 10000 ? 0 : 1) + ' kbps' : Math.round(r) + ' bps'
+const rOf = (v: number) => Math.round(Math.pow(10, 2.4 + v / 1000 * 2.7) / 10) * 10
+const vOf = (r: number) => (Math.log10(r) - 2.4) / 2.7 * 1000
+function niceTicks(lo: number, hi: number, n: number) {
+  const raw = (hi - lo) / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p, s = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p
+  const o: number[] = []
+  for (let v = Math.ceil(lo / s) * s; v <= hi + 1e-9; v += s) o.push(+v.toFixed(6))
+  return o
+}
+
+function useWidth() {
+  const [w, setW] = useState(() => window.innerWidth)
+  useEffect(() => {
+    let t: number | undefined
+    const on = () => { clearTimeout(t); t = window.setTimeout(() => setW(window.innerWidth), 150) }
+    window.addEventListener('resize', on)
+    return () => { clearTimeout(t); window.removeEventListener('resize', on) }
+  }, [])
+  return w
+}
+
+// ---------------------------------------------------------------- small controls
+function Seg<T extends string | number>({ id, value, options, onPick, style }:
+  { id: string; value: T; options: [T, string][]; onPick: (v: T) => void; style?: React.CSSProperties }) {
+  return <div className="seg" id={id} style={style}>{options.map(([v, l]) =>
+    <button key={String(v)} data-v={String(v)} className={String(v) === String(value) ? 'on' : undefined} onClick={() => onPick(v)}>{l}</button>)}</div>
+}
+function Range({ id, min, max, value, onValue }: { id: string; min: number; max: number; value: number; onValue: (v: number) => void }) {
+  return <input type="range" id={id} min={min} max={max} value={value} onChange={(e) => onValue(+e.target.value)} />
+}
+const Tag = ({ k }: { k: string }) => <span className={`tg t-${k}`}>{TAGTXT[k]}</span>
+
+// ---------------------------------------------------------------- page
+export function Calculator() {
+  const [rows, setRows] = useState<Row[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [S, setS] = useState<State>(INITIAL)
+  const [tip, setTip] = useState<{ node: ReactNode; x: number; y: number; on: boolean }>({ node: null, x: 0, y: 0, on: false })
+  const width = useWidth()
+  const ttl = useRef<HTMLHeadingElement>(null)
+  const scrollAfterPick = useRef(false)
+  const set = (p: Partial<State>) => setS((s) => ({ ...s, ...p }))
+
+  useEffect(() => {
+    fetch('/api/protocols').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json() })
+      .then((b) => setRows(b.rows)).catch(() => setFailed(true))
+  }, [])
+  useEffect(() => {
+    const off = () => setTip((t) => (t.on ? { ...t, on: false } : t))
+    window.addEventListener('scroll', off, { passive: true })
+    return () => window.removeEventListener('scroll', off)
+  }, [])
+
+  const rowsAll: Item[] = useMemo(() => (rows ?? []).filter((d) => d.setting === S.setting && d.auth === S.auth).map((d) => ({ d, r: fwd(d, S) })), [rows, S])
+  const cur = rowsAll.find((x) => x.d.id === S.sel)
+  const NO = !cur
+
+  // narrow screens: the numbers sit above the chart, so bring them into view after a pick
+  useEffect(() => {
+    if (!scrollAfterPick.current) return
+    scrollAfterPick.current = false
+    if (window.innerWidth > 1180 || !ttl.current) return
+    const t = ttl.current.getBoundingClientRect()
+    if (t.top < 0 || t.top > window.innerHeight * 0.5) ttl.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [S.sel])
+
+  const pick = (id: string, fromChart = false) => {
+    setTip((t) => ({ ...t, on: false }))
+    if (fromChart) scrollAfterPick.current = true
+    set({ sel: id })
+  }
+  const tipOn = (e: React.MouseEvent, node: ReactNode) => {
+    if (NOHOVER) return
+    setTip({ node, on: true, x: Math.min(e.clientX + 14, window.innerWidth - 310), y: e.clientY + 14 })
+  }
+  const tipOff = () => setTip((t) => ({ ...t, on: false }))
+
+  const profile = Object.entries(PROFILES).find(([, v]) => v.R === S.R && v.T === S.T && S.p === 0 && S.P === 1000 && S.h === 28 && S.r === 24 && S.unit === 'packet' && S.framing === 'variable')
+  const ge = S.p > 0 ? '≥ ' : ''
+
+  const aside = <aside>
+    <div className="hl"><i>01</i>Link profile</div>
+    <div className="f"><select id="prof" value={profile ? profile[0] : 'custom'} onChange={(e) => {
+      const q = PROFILES[e.target.value]
+      if (q) set({ R: q.R, T: q.T, p: 0, P: 1000, h: 28, r: 24, unit: 'packet', framing: 'variable' })
+    }}>{Object.keys(PROFILES).map((k) => <option key={k}>{k}</option>)}<option value="custom">Custom</option></select></div>
+    <div className="f"><label>Net bit rate <b id="vR">{fR(S.R)}</b></label><Range id="R" min={0} max={1000} value={vOf(S.R)} onValue={(v) => set({ R: rOf(v) })} /></div>
+    <div className="f"><label>One-way delay <b id="vT">{Math.round(S.T * 1000) + ' ms'}</b></label><Range id="T" min={0} max={600} value={Math.round(S.T * 1000)} onValue={(v) => set({ T: v / 1000 })} />
+      <Seg id="sgO" style={{ marginTop: 9 }} value={S.T} options={[[0.02, 'LEO'], [0.27, 'GEO']]} onPick={(v) => set({ T: v })} /></div>
+    <div className="f"><label>Packet loss <b id="vL">{Math.round(S.p * 100) + ' %'}</b></label><Range id="L" min={0} max={30} value={Math.round(S.p * 100)} onValue={(v) => set({ p: v / 100 })} /></div>
+    <div className="f"><label>Payload per packet <b id="vP">{S.P + ' B'}</b></label><Range id="P" min={50} max={1472} value={S.P} onValue={(v) => set({ P: v })} /></div>
+    <div className="hl"><i>02</i>Protocol setting</div>
+    <div className="f"><label>Authentication</label><Seg id="sgA" value={S.auth} options={[['mutual', 'Mutual'], ['unilateral', 'Unilateral']]} onPick={(v) => set({ auth: v })} /></div>
+    <div className="f"><label>Static keys</label><Seg id="sgS" value={S.setting} options={[['post-id', 'Sent'], ['predistributed', 'Pre-installed']]} onPick={(v) => set({ setting: v })} /></div>
+    <div className="hl"><i>03</i>Evaluation</div>
+    <div className="f"><label>Security measure</label><select id="met" value={S.met} onChange={(e) => set({ met: e.target.value as Met })}>
+      <option value="svp">Core-SVP · classical sieve</option><option value="adps">Estimator · ADPS16, cheapest attack</option><option value="band">Estimator · cost-model band</option></select></div>
+    <div className="f"><label>If the margin shrinks by <b id="vM">{S.shrink + ' bits'}</b></label><Range id="M" min={0} max={60} value={S.shrink} onValue={(v) => set({ shrink: v })} /></div>
+    <details className="adv"><summary>Advanced inputs <span className="pl">＋</span></summary>
+      <div className="f" style={{ marginTop: 10 }}><label>Header per packet <b id="vH">{S.h + ' B'}</b></label><Range id="H" min={0} max={60} value={S.h} onValue={(v) => set({ h: v })} /></div>
+      <div className="f"><label>Rekeys per day <b id="vK">{S.r + ' /day'}</b></label><Range id="K" min={1} max={96} value={S.r} onValue={(v) => set({ r: v })} /></div>
+      <div className="f"><label>Resend unit</label><Seg id="sgU" value={S.unit} options={[['packet', 'Packet'], ['message', 'Message']]} onPick={(v) => set({ unit: v })} /></div>
+      <div className="f"><label>Framing</label><Seg id="sgF" value={S.framing} options={[['variable', 'Variable'], ['fixed', 'Fixed']]} onPick={(v) => set({ framing: v })} /></div>
+      <div className="hl" style={{ marginTop: 20 }}><i>04</i>Limits</div>
+      <div id="lims">{([['key', 'Time to key ≤', 's'], ['hs', 'Handshake ≤', 's'], ['air', 'Airtime / day ≤', 's'], ['bits', 'Security ≥', 'bit']] as [LimKey, string, string][]).map(([k, l, u]) =>
+        <div className="lim" key={k}><input type="checkbox" id={`c_${k}`} checked={S.lim[k][0]} onChange={(e) => set({ lim: { ...S.lim, [k]: [e.target.checked, S.lim[k][1]] } })} />
+          <label htmlFor={`c_${k}`}>{l}</label>
+          <span><input type="number" id={`n_${k}`} value={S.lim[k][1]} disabled={!S.lim[k][0]} onChange={(e) => set({ lim: { ...S.lim, [k]: [S.lim[k][0], +e.target.value] } })} /> {u}</span></div>)}</div>
+    </details>
+  </aside>
+
+  if (failed) return <><Nav page="calculator" /><div className="app">{aside}<main id="main"><div className="err">The protocol data is not available right now. Reload the page in a moment.</div></main></div></>
+  if (!rows || !rowsAll.length) return <><Nav page="calculator" /><div className="app">{aside}<main id="main" /></div></>
+
+  const pivot = cur || rowsAll.find((x) => x.d.level === 3) || rowsAll[0]
+  const D = pivot.d, R = pivot.r
+  // baseline: standard L1 in the same group only
+  const base = rowsAll.find((x) => x.d.level === 1 && (x.d.protocol === 'MLKEM-AKE' || x.d.protocol === 'MLKEM-UAKE'))
+  const hi14 = Math.round(0.12 * D.svp)
+  const mlkem = rowsAll.find((x) => x.d.level === D.level && x.d.params === 'ML-KEM' && x.d.protocol.startsWith('MLKEM'))
+  const kv: [string, ReactNode, string, ReactNode, string][] = [
+    ['Handshake', fB(D.total), 'B', `${fB(R.bytes)} B on the wire with headers` + (base ? (D.id === base.d.id ? ' · the standard L1 baseline' : ` · standard L1 ${fB(base.d.total)} B`) : ''), LT[D.labels?.total] || 's'],
+    ['Time to key', R.tkey != null ? ge + fT(R.tkey).replace(' s', '') : ge + fT(R.ths).replace(' s', ''), 's',
+      R.tkey != null ? (base && D.id === base.d.id ? '' : base && base.r.tkey == null ? `standard L1 ≥ ${fT(base.r.ths)} (total handshake)` : base ? `standard L1 ${ge}${fT(base.r.tkey)}` : 'until the key is confirmed') : 'key point unknown: total handshake, lower bound', 'e'],
+    ['Security', ybits(D, S).toFixed(D.lo && S.met !== 'svp' ? 1 : 0), 'bits', (S.met === 'svp' ? 'Core-SVP, classical' : S.met === 'adps' ? 'ADPS16, cheapest attack' : 'lower end of the MATZOV/BDGL16/GJ21 band') + (S.shrink ? ` · −${S.shrink} margin` : ''), 'e'],
+    ['Quantum band', `0 – ${hi14}`, 'bits', D.level === 1 ? 'idealised ceiling · realistic ≈ 0–4' : 'idealised ceiling · realistic band not computed', 'e'],
+    ['Failure rate', <>2<sup style={{ fontSize: 14 }}>{D.fail}</sup></>, '', mlkem && mlkem.d.fail < D.fail ? <>higher than ML-KEM 2<sup>{mlkem.d.fail}</sup></> : `${D.fail_label}`, LT[D.fail_label] || 'e'],
+  ]
+
+  // ---- chart
+  // phones: a narrower drawing, so axis text stays readable once scaled to the screen
+  const NARROW = width < 600, W = NARROW ? 430 : 760, H = NARROW ? 420 : 400, pl = NARROW ? 44 : 50, pr = NARROW ? 14 : 22, pt = 18, pb = 48
+  const fams = [...new Set(rowsAll.map((x) => FAM(x.d)))]
+  const vis = rowsAll.filter((x) => !S.hide[FAM(x.d)])
+  const XF = ({ time: (x: Item) => x.r.ths, bytes: (x: Item) => x.r.bytes, fail: (x: Item) => x.d.fail } as Record<View, (x: Item) => number>)[S.view]
+  const xs = vis.map(XF), ys = vis.flatMap((x) => { const sp = yspan(x.d, S); return [ybits(x.d, S), ...(sp ? [sp[0] - S.shrink, sp[1] - S.shrink] : [])] })
+  const NIST: [number, string][] = (S.met === 'band' || S.view === 'bytes') ? [[143, '1'], [207, '3'], [272, '5']] : []
+  const bz = S.view === 'bytes', mn = Math.min(...xs), mxx = Math.max(...xs)
+  const xmin = S.view === 'fail' ? Math.floor(mn / 10) * 10 - 5 : bz ? Math.max(0, Math.floor(mn / 500) * 500 - 500) : 0
+  const xmax = S.view === 'fail' ? Math.ceil(mxx / 10) * 10 + 5 : bz ? Math.ceil(mxx / 500) * 500 + 500 : Math.max(...xs, 1) * 1.12
+  const ymin = Math.floor((Math.min(...ys, ...(NIST.length ? [143] : [])) - 12) / 10) * 10
+  const ymax = Math.ceil((Math.max(...ys, ...(NIST.length ? [272] : [])) + 14) / 10) * 10
+  const X = (v: number) => pl + (v - xmin) / (xmax - xmin) * (W - pl - pr), Y = (v: number) => pt + (1 - (v - ymin) / (ymax - ymin)) * (H - pt - pb)
+  const byF: Record<string, Item[]> = {}
+  vis.forEach((x) => (byF[FAM(x.d)] = byF[FAM(x.d)] || []).push(x))
+  const chartTitle = { time: 'Time on the link against estimated security', bytes: 'Handshake size against estimated security', fail: 'Decryption failure against estimated security' }[S.view]
+
+  const chart = <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Time against estimated security">
+    {niceTicks(ymin, ymax, 6).map((v) => <Fragment key={'y' + v}><line x1={pl} x2={W - pr} y1={Y(v)} y2={Y(v)} stroke="#26303A" strokeWidth="1" /><text x={pl - 9} y={Y(v) + 3.5} textAnchor="end" fill="#87928D" fontSize="10">{v}</text></Fragment>)}
+    {niceTicks(xmin, xmax, NARROW ? 5 : bz ? 16 : 7).map((v) => <Fragment key={'x' + v}><line x1={X(v)} x2={X(v)} y1={pt} y2={H - pb} stroke="#26303A" strokeWidth="1" opacity=".45" /><text x={X(v)} y={H - pb + 16} textAnchor="middle" fill="#87928D" fontSize="10">{v < 100 ? +v.toFixed(1) : v.toLocaleString('en-US')}</text></Fragment>)}
+    <line x1={pl} x2={W - pr} y1={H - pb} y2={H - pb} stroke="#3A4752" /><line x1={pl} x2={pl} y1={pt} y2={H - pb} stroke="#3A4752" />
+    <text x={(pl + W - pr) / 2} y={H - 8} textAnchor="middle" fill="#87928D" fontSize="10">{S.view === 'time' ? (S.p > 0 ? '≥ ' : '') + 'time for the full handshake, seconds' : S.view === 'bytes' ? 'handshake size on the wire, bytes (payload plus headers)' : 'decryption failure probability, log2 (further left is rarer)'}</text>
+    <text transform={`translate(12 ${(pt + H - pb) / 2}) rotate(-90)`} textAnchor="middle" fill="#87928D" fontSize="10">{S.met === 'svp' ? 'Core-SVP bits' : S.met === 'adps' ? 'log2 operations (ADPS16)' : 'log2 operations (band, lower end)'}</text>
+    {NIST.filter(([b]) => b > ymin && b < ymax).map(([b, c]) => <Fragment key={'n' + b}><line x1={pl} x2={W - pr} y1={Y(b)} y2={Y(b)} stroke="#C9A15B" strokeDasharray="2 5" opacity=".6" /><text x={W - pr - 4} y={Y(b) - 5} textAnchor="end" fill="#C9A15B" fontSize="9.5" opacity=".85">{`Category ${c} · ${b}`}</text></Fragment>)}
+    {Object.values(byF).map((a) => { a.sort((p, q) => p.d.level - q.d.level); return <path key={'p' + FAM(a[0].d)} d={a.map((x, i) => `${i ? 'L' : 'M'}${X(XF(x)).toFixed(1)},${Y(ybits(x.d, S)).toFixed(1)}`).join(' ')} fill="none" stroke={ckey(a[0].d)} strokeWidth="2" strokeDasharray={isAFS(a[0].d) ? '6 4' : undefined} opacity=".9" /> })}
+    {vis.map((x) => {
+      const d = x.d, c = ckey(d), px = X(XF(x)), py = Y(ybits(d, S)), sp = yspan(d, S), lb = S.view === 'time' && x.r.bound === 'lb'
+      let span = null
+      if (sp) { const yh = Y(sp[1] - S.shrink), yl = Y(sp[0] - S.shrink), hh = Math.max(yl - yh, 8), y0 = yh - (hh - (yl - yh)) / 2; span = <rect x={px - 9} y={y0} width="18" height={hh} rx="4" fill={c} opacity=".16" stroke={c} strokeOpacity=".5" /> }
+      const f = (lb || isAFS(d)) ? '#12181D' : c
+      const marker = isDK(d) ? <rect x={px - 6} y={py - 6} width="12" height="12" fill={f} stroke={c} strokeWidth="2" />
+        : isStd(d) ? <circle cx={px} cy={py} r="7" fill={f} stroke={c} strokeWidth="2" />
+        : <polygon points={`${px},${py - 8} ${px - 8},${py + 6} ${px + 8},${py + 6}`} fill={f} stroke={c} strokeWidth="2" strokeLinejoin="round" />
+      return <Fragment key={d.id}>
+        {span}
+        {S.met === 'svp' && <line x1={px - 9} x2={px + 9} y1={Y(d.svp_q - S.shrink)} y2={Y(d.svp_q - S.shrink)} stroke={c} strokeWidth="2" />}
+        {d.id === S.sel && <circle cx={px} cy={py} r="11" fill="none" stroke="#DDE2DE" strokeWidth="1" strokeDasharray="2 3" />}
+        <g className="pt" data-id={d.id} onClick={() => pick(d.id, true)} onMouseLeave={tipOff}
+          onMouseMove={(e) => tipOn(e, <><b>{NAME(d)}</b> · level {d.level}<div>{ge}{fT(x.r.ths)} full handshake · {x.r.bound === 'lb' ? 'lower bound, split unknown' : 'exact split'}</div>
+            <div>{fB(d.total)} B payload · {fB(x.r.bytes)} B on the wire · {x.r.packets} packets</div>
+            <div>{S.met === 'svp' ? `Quantum Core-SVP tick ${d.svp_q} bits · ` : ''}{ybits(d, S).toFixed(0)} bits ({S.met === 'svp' ? 'Core-SVP' : S.met === 'adps' ? 'ADPS16' : 'band low'}){S.shrink ? ` after −${S.shrink}` : ''}</div>
+            <div>Failure 2^{d.fail} ({d.fail_label})</div><div style={{ color: '#C9A15B' }}>click to select</div></>)}>
+          <circle cx={px} cy={py} r="14" fill="transparent" />{marker}</g>
+        <text x={px + 11} y={py + 3.5} fill="#DDE2DE" fontSize="10" opacity=".85">{`L${d.level}`}</text>
+      </Fragment>
+    })}
+  </svg>
+
+  // ---- table
+  const lv = rowsAll.filter((x) => x.d.level === D.level)
+  const anyL = Object.values(S.lim).some((v) => v[0])
+  const lab: Record<string, string> = { pass: 'pass', fail: 'fail', unk: 'unknown', lb: 'lower', no: '' }
+  const cc: Record<string, string> = { pass: 't-m', fail: '', unk: 't-a', lb: 't-e' }
+  const head = <tr><th>Protocol</th><th>Bytes</th><th>Time</th><th>Bits</th><th>{anyL ? 'Limits' : 'Bound'}</th></tr>
+  const dash = { color: 'var(--ln2)' }
+
+  return <>
+    <Nav page="calculator" />
+    <div className="app">
+      {aside}
+      <main id="main">
+        {/* the title row is always there (no jump when a point is picked); placeholder until then */}
+        <div className="hd"><h2 id="ttl" ref={ttl} style={NO ? { color: 'var(--mu)' } : undefined}>{NO ? 'No protocol selected' : `${NAME(D)} · level ${D.level}`}</h2><p id="meta" /></div>
+        <div className="kp" id="kp">{NO
+          // nothing selected yet: the same five cards with their titles, no numbers. Handshake and
+          // failure tags depend on the protocol (sourced or estimated), so they appear once a point is chosen.
+          ? kv.map((k, i) => <div className="k" key={k[0]}><div className="cap"><span>{k[0]}</span>{i === 0 || i === 4 ? null : <Tag k="e" />}</div>
+            <div className="kv" style={{ color: 'var(--mu)', opacity: 0.45 }}>—<small>{k[2]}</small></div><div className="ks">{i === 0 ? 'Click a point in the chart to see its numbers' : ''}</div></div>)
+          : kv.map((k, i) => <div className={i === 1 ? 'k sel' : 'k'} key={k[0]}><div className="cap"><span>{k[0]}</span><Tag k={k[4]} /></div>
+            <div className="kv">{k[1]}<small>{k[2]}</small></div><div className="ks">{k[3]}</div></div>)}</div>
+        <div className="grid">
+          <div className="pn"><div className="ph" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 14, flexWrap: 'wrap' }}>
+            <div style={{ minWidth: 0 }}><h3 id="ctit">{chartTitle}</h3><p id="csub" hidden /></div>
+            <Seg id="sgV" value={S.view} options={[['bytes', 'Size'], ['time', 'Time'], ['fail', 'Failure']]} onPick={(v) => set({ view: v })} /></div>
+            <div className="leg" id="leg">{fams.map((f) => { const d = rowsAll.find((x) => FAM(x.d) === f)!.d; return <span key={f} className={S.hide[f] ? 'off' : undefined} data-f={f} onClick={() => set({ hide: { ...S.hide, [f]: !S.hide[f] } })}><i style={{ background: ckey(d) }} />{f}</span> })}</div>
+            <div id="chart" style={{ padding: '6px 10px 10px 4px' }}>{chart}</div></div>
+          <div className="col">
+            <div className="pn"><div className="ph"><h3>Where the time goes</h3><p id="wsub">{NO ? '' : <>{`${NAME(D)} L${D.level} · airtime `}<span style={{ color: '#C9A15B' }}>■</span>{' and propagation '}<span style={{ color: '#7FA7B0' }}>■</span></>}</p></div>
+              <div style={{ padding: '10px 18px 16px' }} id="where">{NO ? <p className="small" style={{ margin: 0 }}>Click a point in the chart to see where the time goes.</p>
+                : R.per ? (() => { const tot = R.ths; let t = 0; return R.per.map((m) => { const el = <div className="mr" key={m.i}><span>{`Msg ${m.i} →`}</span><div className="mb"><i className="a" style={{ left: `${t / tot * 100}%`, width: `${m.a / tot * 100}%` }} /><i className="p" style={{ left: `${(t + m.a) / tot * 100}%`, width: `${m.p / tot * 100}%` }} /></div><span style={{ textAlign: 'right', color: '#DDE2DE' }}>{`${(m.a + m.p).toFixed(1)} s`}</span></div>; t += m.a + m.p; return el }) })()
+                : <><div className="mr"><span>{`All ${D.n}`}</span><div className="mb"><i className="u" style={{ left: 0, width: '100%' }} /></div><span style={{ textAlign: 'right', color: '#DDE2DE' }}>{`≥ ${R.ths.toFixed(1)} s`}</span></div><p className="small">The paper gives only the number of messages, not which item goes in which one. Per-message times are unknown, so only a lower bound for the whole handshake is shown.</p></>}</div></div>
+            <div className="pn"><div className="ph"><h3 id="tt">{NO ? 'Compare protocols' : `Level ${D.level}, all protocols`}</h3><p>same setting only</p></div>
+              <div className="pd"><table id="tbl"><tbody>{head}{NO
+                ? <>{[...new Set(rowsAll.map((x) => NAME(x.d)))].map((n) => <tr key={n} style={{ cursor: 'default' }}><td>{n}</td><td style={dash}>—</td><td style={dash}>—</td><td style={dash}>—</td><td style={dash}>—</td></tr>)}
+                  <tr style={{ cursor: 'default' }}><td colSpan={5} style={{ textAlign: 'left', color: 'var(--mu)', whiteSpace: 'normal', border: 0, paddingTop: 10 }}>Click a point in the chart to compare the protocols at that level.</td></tr></>
+                : lv.map((x) => { const v = verdict(x.d, x.r, S), lbT = x.r.bound === 'lb' || S.p > 0
+                  return <tr key={x.d.id} className={x.d.id === S.sel ? 'sel' : undefined} data-id={x.d.id} onClick={() => pick(x.d.id)}>
+                    <td>{NAME(x.d)}</td><td>{fB(x.d.total)}</td><td>{`${lbT ? '≥ ' : ''}${fT(x.r.ths)}`}</td><td>{ybits(x.d, S).toFixed(0)}</td>
+                    <td>{anyL ? <span className={`tg ${cc[v]}`} style={v === 'fail' ? { color: 'var(--bad)' } : undefined}>{lab[v] || '—'}</span> : <span className={`tg ${lbT ? 't-e' : 't-m'}`}>{lbT ? 'lower' : 'exact'}</span>}</td></tr> })}</tbody></table></div></div>
+          </div>
+        </div>
+        <p className="foot">Handshake bytes come from the cited papers (sourced; a total is estimated where an item size is derived, see the tag); link inputs are assumed; times, Core-SVP and the quantum band are estimated (asymptotic, logical cost, not physical). Nothing here says a configuration is secure for a number of years.</p>
+      </main>
+    </div>
+    <div className="tip" id="tip" style={{ opacity: tip.on ? 1 : 0, left: tip.x, top: tip.y }}>{tip.node}</div>
+  </>
+}

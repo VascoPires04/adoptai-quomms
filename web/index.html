@@ -7,42 +7,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="/src/pages/landing.css">
-<link rel="stylesheet" href="/src/shared/nav.css">
 </head>
 <body>
-<nav class="qnav"><a class="logo" href="/index.html">QUO<b>MMS</b></a><a href="/calculator.html">Calculator</a><a href="/lab.html">Lab</a><a href="/evidence.html">Evidence</a></nav>
-<div class="wrap">
-<section class="hero">
-<canvas id="cv" aria-hidden="true"></canvas>
-<div class="copy">
-<div class="eyebrow">POST-QUANTUM SECURITY ASSESSMENT</div>
-<h1>Which key exchange fits a constrained link, and what does that choice depend on?</h1>
-<p class="lead">An evidence-labelled framework. Bytes on the wire, time on the link, estimated security and the quantum threat, computed from your constraints and your assumptions. No verdicts, only margins you can inspect.</p>
-<div class="cta"><a class="btn b1" href="/calculator.html">Open the calculator</a><a class="btn b2" href="/evidence.html">Read the method</a></div>
-<div class="lbls"><span><i style="background:var(--ac)"></i>Measured</span><span><i style="background:var(--sr)"></i>Sourced</span><span><i style="background:var(--ac2)"></i>Estimated</span><span><i style="background:var(--mu)"></i>Assumed</span></div>
-</div>
-</section>
-<section class="sec">
-<div class="head"><div><div class="eyebrow">THE CHOICE IS NOT ONE NUMBER</div><h2>Eleven things the right answer depends on</h2><p class="sub">The same protocol can be a sound choice for one system and a poor one for another.</p></div>
-<div class="ctl"><span class="cnt" id="cnt">01 / 11</span><button class="arr" id="prev" aria-label="Previous">←</button><button class="arr" id="next" aria-label="Next">→</button></div></div>
-<div class="track" id="track"></div>
-<div class="dots" id="dots"></div>
-</section>
-<section class="sec team">
-<h2>About us</h2>
-<p class="sub">Six students in quantum information, cryptography and AI, between Delft, Lisbon and Paris.</p>
-<div class="members">
-<article class="mb"><div class="av">JD</div><h4>Jules Dupont</h4><p>MSc Quantum Information Science and Technology, TU Delft and Leiden</p><p class="role">Ingénieur, École des Mines de Nancy</p><div class="lk"><a href="https://www.linkedin.com/in/jules-dupont-0b5b9021a/" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://github.com/Jules02" target="_blank" rel="noopener">GitHub ↗</a></div></article>
-<article class="mb"><div class="av">JM</div><h4>João Ferreira Martins</h4><p>MSc Quantum Information Science and Technology and MSc Electrical Engineering, TU Delft</p><p class="role">ML research intern, TNO Defence, Safety and Security</p><div class="lk"><a href="https://www.linkedin.com/in/joao-ferreira-martins/" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://github.com/joaomartins06" target="_blank" rel="noopener">GitHub ↗</a></div></article>
-<article class="mb"><div class="av">EF</div><h4>Eliott Flechtner</h4><p>MSc Quantum, Mathematics and Computer Science, Institut Polytechnique de Paris and EPITA</p><p class="role">Quantum networking research, Keio University</p><div class="lk"><a href="https://linkedin.com/in/EliottFlechtner" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://github.com/EliottFlechtner" target="_blank" rel="noopener">GitHub ↗</a></div></article>
-<article class="mb"><div class="av">VP</div><h4>Vasco Pires</h4><p>MSc Computer Science, Instituto Superior Técnico, exchange at TU Delft</p><p class="role">Software engineer at BNP Paribas, through Adentis</p><div class="lk"><a href="https://www.linkedin.com/in/vasco-pires-6889a8289/" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://github.com/VascoPires04" target="_blank" rel="noopener">GitHub ↗</a></div></article>
-<article class="mb"><div class="av">TG</div><h4>Ties van Griensven</h4><p>MSc Quantum Information Science and Technology, TU Delft</p><p class="role">Quantum networks intern, TNO</p><div class="lk"><a href="https://www.linkedin.com/in/ties-van-griensven-a8983b182/" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://github.com/tiesvg" target="_blank" rel="noopener">GitHub ↗</a></div></article>
-<article class="mb"><div class="av">TV</div><h4>Titouan Verhille</h4><p>Engineering degree in AI, EPITA</p><p class="role">Research intern, AMIAD</p><div class="lk"><a href="https://linkedin.com/in/titouan-verhille" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://github.com/titouv" target="_blank" rel="noopener">GitHub ↗</a></div></article>
-</div>
-</section>
-<footer>© 2026 Quomms</footer>
-</div>
-<script type="module" src="/src/pages/landing.ts"></script>
+<div id="root"></div>
+<script type="module" src="/src/pages/landing/main.tsx"></script>
 </body>
 </html>
