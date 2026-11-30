@@ -20,6 +20,20 @@ visitor ──https──▶ Cloudflare ──tunnel──▶ cloudflared ──
 | Responses | Strict Content-Security-Policy, no framing, no MIME sniffing, no referrer, no server banner. API docs and schema are off in public mode. |
 | Access code (optional) | With `QUOMMS_ACCESS_CODE` set, the site stays open to everyone but starting a run needs the code. |
 
+## The short way
+
+```bash
+docker/public.sh            # git pull, rebuild, restart, print the public link
+docker/public.sh url        # print the link
+docker/public.sh status     # containers and link
+docker/public.sh logs       # follow the app log
+docker/public.sh restart    # restart without rebuilding (gives a new link)
+docker/public.sh down       # stop the site
+```
+
+The first run creates `docker/.env` from the example if it is missing. The steps below are
+what the script does.
+
 ## 1. Build (WSL, repository root, branch `dashboard`)
 
 ```bash
