@@ -50,7 +50,7 @@ function Section({ title, aside, children }: { title: string; aside: string; chi
 export function Evidence() {
   const narrow = typeof window !== 'undefined' && window.innerWidth < 640
   return <>
-    <Nav page="evidence" />
+    <Nav page="evidence" sticky />
     <Lattice id="cv" className="bgcv" cx={narrow ? 0.5 : 0.7} cy={0.5} scale={narrow ? 0.85 : 1} />
     <div className="veil" aria-hidden="true" />
     <div className="fade-top" aria-hidden="true" />

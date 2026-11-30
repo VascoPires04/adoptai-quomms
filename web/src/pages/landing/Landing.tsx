@@ -83,7 +83,7 @@ function Team() {
 
 export function Landing() {
   return <>
-    <Nav page="home" />
+    <Nav page="home" sticky />
     <div className="wrap">
       <section className="hero">
         <Lattice id="cv" />
