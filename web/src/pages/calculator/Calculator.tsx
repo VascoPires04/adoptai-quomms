@@ -112,7 +112,8 @@ export function Calculator() {
   const [rows, setRows] = useState<Row[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [S, setS] = useState<State>(INITIAL)
-  const [inOpen, setInOpen] = useState(false)
+  const [ran, setRan] = useState(false)
+  const [inOpen, setInOpen] = useState(true)
   const [tip, setTip] = useState<{ node: ReactNode; x: number; y: number; on: boolean }>({ node: null, x: 0, y: 0, on: false })
   const width = useWidth()
   const ttl = useRef<HTMLHeadingElement>(null)
@@ -131,8 +132,6 @@ export function Calculator() {
 
   const rowsAll: Item[] = useMemo(() => (rows ?? []).filter((d) => d.setting === S.setting && d.auth === S.auth).map((d) => ({ d, r: fwd(d, S) })), [rows, S])
   const cur = rowsAll.find((x) => x.d.id === S.sel)
-    ?? rowsAll.find((x) => x.d.level === 3 && x.d.params === 'ML-KEM' && (x.d.protocol === 'pMAKE' || x.d.protocol === 'pUAKE'))
-    ?? rowsAll.find((x) => x.d.level === 3)
   const NO = !cur
 
   // narrow screens: the numbers sit above the chart, so bring them into view after a pick
@@ -148,6 +147,10 @@ export function Calculator() {
     setTip((t) => ({ ...t, on: false }))
     if (fromChart) scrollAfterPick.current = true
     set({ sel: id })
+  }
+  function calculate() {
+    setRan(true); setInOpen(false)
+    requestAnimationFrame(() => { if (window.innerWidth <= 860) document.getElementById('main')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) })
   }
   const tipOn = (e: React.MouseEvent, node: ReactNode) => {
     if (NOHOVER) return
@@ -191,6 +194,7 @@ export function Calculator() {
           <label htmlFor={`c_${k}`}>{l}</label>
           <span><input type="number" id={`n_${k}`} value={S.lim[k][1]} disabled={!S.lim[k][0]} onChange={(e) => set({ lim: { ...S.lim, [k]: [S.lim[k][0], +e.target.value] } })} /> {u}</span></div>)}</div>
     </details>
+    {!ran && <button className="btn calc" onClick={calculate}>Calculate</button>}
   </aside>
 
   if (failed) return <><Nav page="calculator" /><div className="app">{aside}<main id="main"><div className="err">The protocol data is not available right now. Reload the page in a moment.</div></main></div></>
@@ -281,24 +285,29 @@ export function Calculator() {
           // nothing selected yet: the same five cards with their titles, no numbers. Handshake and
           // failure tags depend on the protocol (sourced or estimated), so they appear once a point is chosen.
           ? kv.map((k, i) => <div className="k" key={k[0]}><div className="cap"><span>{k[0]}</span>{i === 0 || i === 4 ? null : <Tag k="e" />}</div>
-            <div className="kv" style={{ color: 'var(--mu)', opacity: 0.45 }}>—<small>{k[2]}</small></div><div className="ks">{i === 0 ? 'Click a point in the chart to see its numbers' : ''}</div></div>)
+            <div className="kv" style={{ color: 'var(--mu)', opacity: 0.45 }}>—<small>{k[2]}</small></div><div className="ks">{i === 0 && ran ? 'Click a point in the chart to see its numbers' : ''}</div></div>)
           : kv.map((k, i) => <div className={i === 1 ? 'k sel' : 'k'} key={k[0]}><div className="cap"><span>{k[0]}</span><Tag k={k[4]} /></div>
             <div className="kv">{k[1]}<small>{k[2]}</small></div><div className="ks">{k[3]}</div></div>)}</div>
         <div className="grid">
           <div className="pn"><div className="ph" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 14, flexWrap: 'wrap' }}>
             <div style={{ minWidth: 0 }}><h3 id="ctit">{chartTitle}</h3><p id="csub" hidden /></div>
             <Seg id="sgV" value={S.view} options={[['bytes', 'Size'], ['time', 'Time'], ['fail', 'Failure']]} onPick={(v) => set({ view: v })} /></div>
-            <div className="leg" id="leg">{fams.map((f) => { const d = rowsAll.find((x) => FAM(x.d) === f)!.d; return <span key={f} className={S.hide[f] ? 'off' : undefined} data-f={f} onClick={() => set({ hide: { ...S.hide, [f]: !S.hide[f] } })}><i style={{ background: ckey(d) }} />{f}</span> })}</div>
-            <div id="chart" style={{ padding: '6px 10px 10px 4px' }}>{chart}</div></div>
+            {ran && <div className="leg" id="leg">{fams.map((f) => { const d = rowsAll.find((x) => FAM(x.d) === f)!.d; return <span key={f} className={S.hide[f] ? 'off' : undefined} data-f={f} onClick={() => set({ hide: { ...S.hide, [f]: !S.hide[f] } })}><i style={{ background: ckey(d) }} />{f}</span> })}</div>}
+            <div id="chart" style={{ padding: '6px 10px 10px 4px' }}>{ran ? chart : <div className="cph">
+              <svg viewBox={`0 0 ${W} ${H}`} width="100%" aria-hidden="true">
+                {[0, 1, 2, 3, 4].map((k) => <line key={k} x1={pl} x2={W - pr} y1={pt + k * (H - pt - pb) / 4} y2={pt + k * (H - pt - pb) / 4} stroke="#26303A" />)}
+                <line x1={pl} x2={pl} y1={pt} y2={H - pb} stroke="#3A4752" /><line x1={pl} x2={W - pr} y1={H - pb} y2={H - pb} stroke="#3A4752" />
+              </svg>
+              <div className="cpt"><p>Choose your link and protocol on the left, then calculate.</p><button className="btn" onClick={calculate}>Calculate</button></div></div>}</div></div>
           <div className="col">
             <div className="pn"><div className="ph"><h3>Where the time goes</h3><p id="wsub">{NO ? '' : <>{`${NAME(D)} L${D.level} · airtime `}<span style={{ color: '#C9A15B' }}>■</span>{' and propagation '}<span style={{ color: '#7FA7B0' }}>■</span></>}</p></div>
-              <div style={{ padding: '10px 18px 16px' }} id="where">{NO ? <p className="small" style={{ margin: 0 }}>Click a point in the chart to see where the time goes.</p>
+              <div style={{ padding: '10px 18px 16px' }} id="where">{NO ? <p className="small" style={{ margin: 0 }}>{ran ? 'Click a point in the chart to see where the time goes.' : ''}</p>
                 : R.per ? (() => { const tot = R.ths; let t = 0; return R.per.map((m) => { const el = <div className="mr" key={m.i}><span>{`Msg ${m.i} →`}</span><div className="mb"><i className="a" style={{ left: `${t / tot * 100}%`, width: `${m.a / tot * 100}%` }} /><i className="p" style={{ left: `${(t + m.a) / tot * 100}%`, width: `${m.p / tot * 100}%` }} /></div><span style={{ textAlign: 'right', color: '#DDE2DE' }}>{`${(m.a + m.p).toFixed(1)} s`}</span></div>; t += m.a + m.p; return el }) })()
                 : <><div className="mr"><span>{`All ${D.n}`}</span><div className="mb"><i className="u" style={{ left: 0, width: '100%' }} /></div><span style={{ textAlign: 'right', color: '#DDE2DE' }}>{`≥ ${R.ths.toFixed(1)} s`}</span></div><p className="small">The paper gives only the number of messages, not which item goes in which one. Per-message times are unknown, so only a lower bound for the whole handshake is shown.</p></>}</div></div>
             <div className="pn"><div className="ph"><h3 id="tt">{NO ? 'Compare protocols' : `Level ${D.level}, all protocols`}</h3><p>same setting only</p></div>
               <div className="pd"><table id="tbl" className="rt"><tbody>{head}{NO
                 ? <>{[...new Set(rowsAll.map((x) => NAME(x.d)))].map((n) => <tr key={n} style={{ cursor: 'default' }}><td>{n}</td><td style={dash}>—</td><td style={dash}>—</td><td style={dash}>—</td><td style={dash}>—</td></tr>)}
-                  <tr style={{ cursor: 'default' }}><td colSpan={5} style={{ textAlign: 'left', color: 'var(--mu)', whiteSpace: 'normal', border: 0, paddingTop: 10 }}>Click a point in the chart to compare the protocols at that level.</td></tr></>
+                  <tr style={{ cursor: 'default' }}><td colSpan={5} style={{ textAlign: 'left', color: 'var(--mu)', whiteSpace: 'normal', border: 0, paddingTop: 10 }}>{ran ? 'Click a point in the chart to compare the protocols at that level.' : ''}</td></tr></>
                 : lv.map((x) => { const v = verdict(x.d, x.r, S), lbT = x.r.bound === 'lb' || S.p > 0
                   return <tr key={x.d.id} className={x.d.id === cur?.d.id ? 'sel' : undefined} data-id={x.d.id} onClick={() => pick(x.d.id)}>
                     <td>{NAME(x.d)}<Mat d={x.d} /></td><td data-l="Bytes">{fB(x.d.total)}</td><td data-l="Time">{`${lbT ? '≥ ' : ''}${fT(x.r.ths)}`}</td><td data-l="Bits">{ybits(x.d, S).toFixed(0)}</td>
