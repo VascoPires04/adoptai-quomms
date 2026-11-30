@@ -34,6 +34,7 @@ AFS_T2 = "AFS-KEM 2026/1581, Table 2, p.25"
 FIPS = "FIPS 203, Table 3, p.39"
 DAKE_T5 = "DAKE 2025/1755, Table 5, p.20"
 DAKE_T3 = "DAKE 2025/1755, Table 3, p.7"
+FRODO_T5 = "FrodoKEM (Glabush et al., 2025-10-07), Table 5, p.20"
 
 
 @dataclass(frozen=True)
@@ -82,7 +83,7 @@ class Protocol:
     n_messages_source: str
     split_known: bool
     aggregate: Tuple[Tuple[int, Field], ...]  # (count, item); used if split unknown
-    printed_total: int              # paper total, sourced
+    printed_total: Optional[int]    # paper total, sourced; None if no paper prints it
     printed_total_source: str
     tag_convention: str
     failure: Failure                # the rate to report; for two-KEM rows this is delta_handshake
@@ -90,6 +91,9 @@ class Protocol:
     # Two-KEM rows (DAKE, DUAKE): both component rates, each with label and source.
     # failure is then delta_handshake (estimated). Empty for single-KEM rows.
     failures: Tuple[Failure, ...] = ()
+    # Label of the total. "estimated" when we compose it ourselves (Frodo rows).
+    total_label: str = "sourced"
+    total_inputs: str = ""          # composition text for composed totals
 
     @property
     def total(self) -> int:
@@ -140,6 +144,15 @@ def _afs_tag(name="MAC tag"):
 
 def _cseed(name="cseed"):
     return Field(name, S.AFS_CSEED_BYTES, "sourced", "AFS-KEM 2026/1581, Table 1 fn.4, p.6")
+
+def _frodo_pk(l, name="FrodoKEM pk"):
+    return Field(name, S.FRODO_PK[l], "sourced", FRODO_T5)
+
+def _frodo_ct(l, name="FrodoKEM ct (salted)"):
+    return Field(name, S.FRODO_CT[l], "sourced", FRODO_T5)
+
+def _efrodo_ct(l, name="eFrodoKEM ct"):
+    return Field(name, S.EFRODO_CT[l], "sourced", FRODO_T5)
 
 def _dake_item(l, name):
     return Field(name, S.DAKE_ITEM_BYTES[l], "sourced",
@@ -199,6 +212,18 @@ def _fail_two_kem(l):
     delta = Failure(d, "estimated", "max of the two sourced rates above",
                     kem="handshake", inputs=_DELTA_RULE)
     return delta, comps
+
+
+# FrodoKEM (Glabush et al., 2025-10-07), Table 4, p.20: failure rate of the
+# underlying (e)FrodoKEM. The brief said Table 1, but Table 1 prints no rate.
+_FRODO_FAIL = {1: -138.7, 3: -199.6, 5: -252.5}
+_FRODO_FAIL_SRC = ("FrodoKEM (Glabush et al., 2025-10-07), Table 4, p.20: failure rate of "
+                   "the underlying (e)FrodoKEM, same for eFrodoKEM (p.15); not a "
+                   "handshake failure rate")
+
+
+def _fail_frodo(l):
+    return Failure(_FRODO_FAIL[l], "sourced", _FRODO_FAIL_SRC)
 
 
 # cpk has the structure of an ML-KEM-style pk. The structure is stated in the
@@ -328,6 +353,54 @@ def dake_postid(l: int) -> Protocol:
                     _fail_two_kem(l)[0], failures=_fail_two_kem(l)[1])
 
 
+# ------------------------------------------------ FrodoKEM post-id protocols
+# Same constructions as MLKEM-AKE and MLKEM-UAKE. Only the KEM sizes change.
+# No paper prints a Frodo AKE, so the total is our composition.
+_FRODO_NO_PRINT = ("not printed: no paper prints a Frodo AKE; total is our composition, "
+                   "same formula as AFS fn.1 / Fig. 3")
+_FRODO_PARAMS = "FrodoKEM"
+
+
+def frodo_ake(l: int, salted: bool = False) -> Protocol:
+    """FRODO-AKE, post-id. Same as mlkem_ake (AFS Table 1 fn.1, p.6): 3 pk, 3 ct,
+    2 tags, four rounds, split not stated. Mixed: 2 salted ct (static keys) and
+    1 eFrodo ct (ephemeral key). Salted: 3 salted ct."""
+    ct_part = ((3, _frodo_ct(l)),) if salted else \
+        ((2, _frodo_ct(l, "FrodoKEM ct (salted, to static key)")),
+         (1, _efrodo_ct(l, "eFrodoKEM ct (to ephemeral key)")))
+    agg = ((3, _frodo_pk(l)),) + ct_part + ((2, _afs_tag()),)
+    variant = "all 3 ct salted" if salted else "2 salted ct (static) + 1 eFrodo ct (ephemeral)"
+    inputs = (f"3 pk + 3 ct + 2 x 32 B tags (AFS fn.1, p.6); {variant}; "
+              "sizes FrodoKEM Table 5, p.20")
+    return Protocol("FRODO-AKE-salted" if salted else "FRODO-AKE", "post-id", "mutual", l,
+                    _FRODO_PARAMS, (), 4, "AFS-KEM Table 1 fn.1, p.6 (four rounds), same as MLKEM-AKE",
+                    False, agg, None, _FRODO_NO_PRINT, "AFS: 32 B MAC tag",
+                    _fail_frodo(l), total_label="estimated", total_inputs=inputs)
+
+
+def frodo_uake(l: int, salted: bool = False) -> Protocol:
+    """FRODO-UAKE, post-id. Same flow as mlkem_uake (AFS Fig. 3, p.7).
+    m1 I->R pk_e, pkA | m2 R->I ct_e, ctA | m3 I->R tag. Mixed: ctA (static key)
+    salted, ct_e (ephemeral key) eFrodo. Salted: both salted."""
+    fig = "AFS-KEM 2026/1581, Fig. 3, p.7"
+    ct_e = _frodo_ct(l, "ct_e (salted)") if salted else _efrodo_ct(l, "ct_e (eFrodo)")
+    msgs = (
+        Message(1, "initiator", (_frodo_pk(l, "pk_e"), _frodo_pk(l, "pkA")),
+                "estimated", fig),
+        Message(2, "responder", (ct_e, _frodo_ct(l, "ctA (salted)")), "estimated", fig),
+        Message(3, "initiator", (_afs_tag("tagMAC"),), "estimated", fig,
+                confirms_key_to="responder", confirm_source=fig),
+    )
+    variant = "ct_e and ctA salted" if salted else "ctA salted, ct_e eFrodo"
+    inputs = (f"m1 = 2 pk, m2 = 2 ct, m3 = 32 B tag (AFS Fig. 3, p.7); {variant}; "
+              "sizes FrodoKEM Table 5, p.20")
+    return Protocol("FRODO-UAKE-salted" if salted else "FRODO-UAKE", "post-id",
+                    "unilateral", l, _FRODO_PARAMS, msgs, 3,
+                    "AFS-KEM Table 1 fn.1, p.6 and Fig. 3, p.7, same as MLKEM-UAKE",
+                    True, (), None, _FRODO_NO_PRINT, "AFS: 32 B MAC tag",
+                    _fail_frodo(l), total_label="estimated", total_inputs=inputs)
+
+
 # ---------------------------------------- DAKE Table 3 (pre-distributed keys)
 def dake_predist(l: int) -> Protocol:
     """DAKE3, DAKE Fig. 1, p.3 and Table 3, p.7. Msg 3 optional (full PFS).
@@ -386,4 +459,8 @@ def all_protocols():
         out += [mlkem_ake(l), dake_postid(l), pmake(l, "ML-KEM"), pmake(l, "AFS-MLKEM"),
                 mlkem_uake(l), duake_postid(l), puake(l, "ML-KEM"), puake(l, "AFS-MLKEM"),
                 dake_predist(l), duake_predist(l)]
+    # FrodoKEM rows come last, so the order of the 30 older rows is unchanged.
+    for l in LEVELS:
+        out += [frodo_ake(l), frodo_ake(l, salted=True),
+                frodo_uake(l), frodo_uake(l, salted=True)]
     return out

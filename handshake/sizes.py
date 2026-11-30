@@ -124,3 +124,16 @@ AFS_T1_DAKE = {1: 4180, 3: 6256, 5: 8438}
 AFS_T1_PMAKE_AFS = {1: 3456, 3: 5056, 5: 6592}
 # pMAKE, original ML-KEM parameter sets (second value in "a/b"; footnote 3).
 AFS_T1_PMAKE_MLKEM = {1: 3200, 3: 4608, 5: 6336}
+
+# ------------------------------------------------------- FrodoKEM Table 5
+# Levels 1 / 3 / 5 = FrodoKEM-640 / 976 / 1344 (FrodoKEM (Glabush et al.,
+# 2025-10-07), Table 1, p.19).
+# FrodoKEM (Glabush et al., 2025-10-07), Table 5, p.20: public key bytes.
+FRODO_PK = {1: 9616, 3: 15632, 5: 21520}
+# FrodoKEM (Glabush et al., 2025-10-07), Table 5, p.20: ciphertext bytes, salted
+# FrodoKEM.
+FRODO_CT = {1: 9752, 3: 15792, 5: 21696}
+# FrodoKEM (Glabush et al., 2025-10-07), Table 5, p.20: ciphertext bytes,
+# eFrodoKEM (no salt).
+# Check: salted ct minus eFrodo ct = len_salt = 32 / 48 / 64 B (Table 2, p.19).
+EFRODO_CT = {1: 9720, 3: 15744, 5: 21632}

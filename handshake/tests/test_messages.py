@@ -5,7 +5,7 @@ from handshake import messages as M
 from handshake import sizes as S
 
 L = [1, 3, 5]
-POSTID = [p for p in M.all_protocols() if p.setting == "post-id"]
+POSTID = [p for p in M.all_protocols() if p.setting == "post-id" and p.params != "FrodoKEM"]
 PREDIST = [p for p in M.all_protocols() if p.setting == "predistributed"]
 
 
