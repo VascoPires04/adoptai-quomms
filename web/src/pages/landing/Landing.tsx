@@ -84,10 +84,12 @@ function Team() {
 export function Landing() {
   return <>
     <Nav page="home" sticky />
+    {/* the lattice sits behind the whole page; the content scrolls over it */}
+    <Lattice id="cv" className="bgcv" />
+    <div className="veil" aria-hidden="true" />
     <div className="fade-top" aria-hidden="true" />
     <div className="wrap">
       <section className="hero">
-        <Lattice id="cv" />
         <div className="copy">
           <div className="eyebrow">POST-QUANTUM SECURITY ASSESSMENT</div>
           <h1>Which key exchange fits a constrained link, and what does that choice depend on?</h1>
