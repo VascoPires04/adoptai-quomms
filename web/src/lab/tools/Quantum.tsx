@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useJob } from '../api'
-import { Chart, Cmd, Field, fB, Kpis, Legend, Num, Range, RunPanel, Seg, Src } from '../ui'
+import { Chart, Field, fB, Kpis, Legend, Num, Range, RunPanel, Seg } from '../ui'
 
 interface P { d: number; q: number; b: number; N: 4 | 8 | 16 | 32; seed: number; simulate: boolean; extra_iterations: number }
 interface Result {
@@ -35,12 +35,9 @@ export function Quantum() {
 
   const r = job?.status === 'done' ? job.result : null
   const main = <>
-    <Src kind="server">Qiskit 2.6.2 · Aer matrix-product-state simulation · outputs measured on toy sizes</Src>
     {p.simulate && (p.N >= 16 || p.d >= 12) && !busy && <div className="warn">Larger settings take longer to simulate: d = 12 with N = 16 took about 90 s on our machine, larger ones more.</div>}
     <RunPanel job={job} log={log} error={error} busy={busy} onRun={() => submit(p as any)} onCancel={cancel} />
     {r && <QuantumResult r={r} />}
-    <div className="h4">Run it yourself</div>
-    <Cmd text="qpython -m quantum.run_custom params.json out.json" />
   </>
   return { side, main }
 }

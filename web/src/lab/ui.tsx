@@ -83,7 +83,7 @@ const STATUS: Record<string, string> = {
 }
 
 /** Run button, status, progress, live log. */
-export function RunPanel({ job, log, error, busy, onRun, onCancel, disabled, runLabel = 'Run on the server' }: {
+export function RunPanel({ job, log, error, busy, onRun, onCancel, disabled, runLabel = 'Run' }: {
   job: Job | null; log: string; error: string | null; busy: boolean; onRun: () => void; onCancel: () => void
   disabled?: string | null; runLabel?: string
 }) {

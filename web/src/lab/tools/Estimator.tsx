@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useJob } from '../api'
-import { Cmd, Field, Kpis, Num, RunPanel, Seg, Select, Src, Table, type Kpi } from '../ui'
+import { Field, Kpis, Num, RunPanel, Seg, Select, Table, type Kpi } from '../ui'
 
 type Dist = { kind: 'cbd'; eta: number } | { kind: 'gaussian'; sigma: number } | { kind: 'uniform'; a: number; b: number }
 interface P { n: number; q: number; m: number | null; secret: Dist; error: Dist; models: string[]; mode: 'rough' | 'full'; include_slow: boolean }
@@ -68,12 +68,9 @@ export function Estimator() {
 
   const r = job?.status === 'done' ? job.result : null
   const main = <>
-    <Src kind="server">lattice-estimator 7d59f86 in Sage · outputs estimated (log2 operations)</Src>
     <RunPanel job={job} log={log} error={error} busy={busy} disabled={bad}
       onRun={() => submit(p.mode === 'rough' ? { ...p, models: ['ADPS16'] } : (p as any))} onCancel={cancel} />
     {r && <EstimatorResult r={r} />}
-    <div className="h4">Run it yourself</div>
-    <Cmd text="conda run -n sage python estimator/run_custom.py params.json out.json" />
   </>
   return { side, main }
 }
@@ -97,6 +94,5 @@ function EstimatorResult({ r }: { r: Result }) {
         const min = r.cheapest[m]?.attack === a
         return <span style={min ? { color: 'var(--ac)' } : undefined}>{x.log2_rop.toFixed(1)}<span style={{ color: 'var(--mu)' }}> · β {x.beta}</span></span>
       })])} />
-    <p className="note mono" style={{ fontSize: 10.5 }}>{r.parameters.estimator_repr} · estimator {r.estimator_commit.slice(0, 7)} · {r.seconds} s</p>
   </>
 }

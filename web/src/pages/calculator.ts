@@ -140,5 +140,5 @@ function render(){
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>DATA.length&&render(),150)});
 // ---- start: protocol rows from the API
 fetch('/api/protocols').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(b=>{DATA=b.rows;build();render()}).catch(e=>{
- $('main').innerHTML=`<div class="err">Could not load the protocol data from the API (${e.message}). Start the backend (docker/README.md) and reload.</div>`;
+ $('main').innerHTML=`<div class="err">The protocol data is not available right now. Reload the page in a moment.</div>`;
 });
