@@ -37,3 +37,15 @@ h1{font-size:clamp(32px,4.4vw,48px);line-height:1.1;font-weight:600;letter-spaci
 footer{border-top:1px solid var(--ln);padding:28px 0 40px;color:var(--mu);font-size:12px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fl{animation:none}}
 
+/* about us */
+.team .members{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:34px}
+.mb{background:linear-gradient(180deg,var(--pn),var(--bg2));border:1px solid var(--ln);border-radius:var(--r);padding:22px;display:flex;flex-direction:column;transition:border-color .3s}
+.mb:hover{border-color:color-mix(in srgb,var(--ac) 50%,var(--ln))}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:500 14px 'IBM Plex Mono',monospace;color:var(--tx);background:radial-gradient(120% 120% at 25% 15%,color-mix(in srgb,var(--ac) 38%,var(--pn)),var(--bg));border:1px solid color-mix(in srgb,var(--ac) 30%,var(--ln));margin-bottom:16px}
+.mb h4{font-size:17px;font-weight:600;margin-bottom:6px}
+.mb p{color:var(--mu);font-size:13px;line-height:1.5}
+.mb .role{color:var(--tx);margin-top:8px;flex:1}
+.lk{display:flex;gap:16px;margin-top:16px;padding-top:14px;border-top:1px solid var(--ln)}
+.lk a{color:var(--ac);font-size:12.5px;text-decoration:none}.lk a:hover{color:#aac28b}
+@media(max-width:1000px){.team .members{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.team .members{grid-template-columns:1fr}}
