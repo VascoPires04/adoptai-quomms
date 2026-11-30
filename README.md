@@ -104,3 +104,10 @@ Rebuild the image afterwards.
 ## Contributing
 
 - Do not commit generated environments or large outputs.
+
+## License
+
+The code in this repository is released under the MIT License (see `LICENSE`).
+The tools under `external/` (lattice-estimator, G6K, security-estimates, dake_estimator,
+leaky-LWE-Estimator) are separate projects included as git submodules; each keeps its own
+license, found in its own folder.
