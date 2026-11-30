@@ -147,3 +147,16 @@ def test_g6k_dry_run_through_the_engine(monkeypatch):
     log = client.get(f"/api/jobs/{job['id']}/log").json()["text"]
     assert job["status"] == "done", log
     assert "dry run OK: n=40 m=40 d=81" in log
+
+
+def test_web_front_served_with_spa_fallback(tmp_path, monkeypatch):
+    from api import main
+    (tmp_path / "index.html").write_text("<!doctype html>app")
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "a.js").write_text("js")
+    monkeypatch.setattr(main, "WEB_DIST", str(tmp_path))
+    assert client.get("/").text == "<!doctype html>app"
+    assert client.get("/lab/g6k").text == "<!doctype html>app"          # client-side route
+    assert client.get("/assets/a.js").text == "js"
+    assert client.get("/assets/../../etc/passwd").text == "<!doctype html>app"
+    assert client.get("/api/nope").status_code == 404
