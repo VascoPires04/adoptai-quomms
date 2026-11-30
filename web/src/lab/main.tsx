@@ -1,7 +1,9 @@
 import { StrictMode, useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { api, getCode, setCode, type ToolsInfo } from './api'
+import '../shared/nav.css'
 import './lab.css'
+import { Nav } from '../shared/Nav'
 import { Handshake, Link, Mosca } from './tools/Browser'
 import { Estimator } from './tools/Estimator'
 import { G6K } from './tools/G6K'
@@ -70,4 +72,4 @@ function App() {
   return <div className="wrap">{m ? <ToolView key={m.id} m={m} /> : <Home />}</div>
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode><Nav page="lab" /><App /></StrictMode>)
