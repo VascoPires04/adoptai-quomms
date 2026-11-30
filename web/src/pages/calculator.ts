@@ -58,9 +58,14 @@ function build(){
  L.forEach(l=>{const c=$('c_'+l[0]),n=$('n_'+l[0]);c.onchange=()=>{S.lim[l[0]][0]=c.checked;n.disabled=!c.checked;render()};n.oninput=()=>{S.lim[l[0]][1]=+n.value;render()}});
 }
 const tip=$('tip');
-function tipOn(e,h){tip.innerHTML=h;tip.style.opacity=1;tip.style.left=Math.min(e.clientX+14,innerWidth-310)+'px';tip.style.top=(e.clientY+14)+'px'}
+// touch screens have no hover: no tooltip (it would stay on top after a tap); a tap selects
+const NOHOVER=matchMedia('(hover: none)').matches;
+addEventListener('scroll',()=>tip.style.opacity=0,{passive:true});
+function tipOn(e,h){if(NOHOVER)return;tip.innerHTML=h;tip.style.opacity=1;tip.style.left=Math.min(e.clientX+14,innerWidth-310)+'px';tip.style.top=(e.clientY+14)+'px'}
 const tipOff=()=>tip.style.opacity=0;
 function niceTicks(lo,hi,n){const raw=(hi-lo)/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p,s=(f<1.5?1:f<3?2:f<7?5:10)*p;const o=[];for(let v=Math.ceil(lo/s)*s;v<=hi+1e-9;v+=s)o.push(+v.toFixed(6));return o}
+// narrow screens: the numbers sit above the chart, so bring them into view after a pick
+function showNumbers(){if(innerWidth>1180)return;const t=$('ttl').getBoundingClientRect();if(t.top<0||t.top>innerHeight*.5)$('ttl').scrollIntoView({behavior:'smooth',block:'start'})}
 // ---- render
 function render(){
  sync();
@@ -84,7 +89,8 @@ function render(){
  // failure tags depend on the protocol (sourced or estimated), so they appear once a point is chosen.
  if(NO)$('kp').innerHTML=kv.map((k,i)=>`<div class="k"><div class="cap"><span>${k[0]}</span>${i===0||i===4?'':'<span class="tg t-e">est</span>'}</div><div class="kv" style="color:var(--mu);opacity:.45">—<small>${k[2]}</small></div><div class="ks">${i===0?'Click a point in the chart to see its numbers':''}</div></div>`).join('');
  // ---- chart
- const W=760,H=400,pl=50,pr=22,pt=18,pb=48;
+ // phones: a narrower drawing, so axis text stays readable once scaled to the screen
+ const NARROW=innerWidth<600,W=NARROW?430:760,H=NARROW?420:400,pl=NARROW?44:50,pr=NARROW?14:22,pt=18,pb=48;
  const fams=[...new Set(rowsAll.map(x=>FAM(x.d)))];
  $('leg').innerHTML=fams.map(f=>{const d=rowsAll.find(x=>FAM(x.d)===f).d;return `<span class="${S.hide[f]?'off':''}" data-f="${f}"><i style="background:${ckey(d)}"></i>${f}</span>`}).join('');
  document.querySelectorAll('#leg span').forEach(s=>s.onclick=()=>{S.hide[s.dataset.f]=!S.hide[s.dataset.f];render()});
@@ -97,7 +103,7 @@ function render(){
  const X=v=>pl+(v-xmin)/(xmax-xmin)*(W-pl-pr),Y=v=>pt+(1-(v-ymin)/(ymax-ymin))*(H-pt-pb);
  let g=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Time against estimated security">`;
  niceTicks(ymin,ymax,6).forEach(v=>g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#26303A" stroke-width="1"/><text x="${pl-9}" y="${Y(v)+3.5}" text-anchor="end" fill="#87928D" font-size="10">${v}</text>`);
- niceTicks(xmin,xmax,bz?16:7).forEach(v=>g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${pt}" y2="${H-pb}" stroke="#26303A" stroke-width="1" opacity=".45"/><text x="${X(v)}" y="${H-pb+16}" text-anchor="middle" fill="#87928D" font-size="10">${v<100?+v.toFixed(1):v.toLocaleString('en-US')}</text>`);
+ niceTicks(xmin,xmax,NARROW?5:bz?16:7).forEach(v=>g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${pt}" y2="${H-pb}" stroke="#26303A" stroke-width="1" opacity=".45"/><text x="${X(v)}" y="${H-pb+16}" text-anchor="middle" fill="#87928D" font-size="10">${v<100?+v.toFixed(1):v.toLocaleString('en-US')}</text>`);
  g+=`<line x1="${pl}" x2="${W-pr}" y1="${H-pb}" y2="${H-pb}" stroke="#3A4752"/><line x1="${pl}" x2="${pl}" y1="${pt}" y2="${H-pb}" stroke="#3A4752"/>`;
  g+=`<text x="${(pl+W-pr)/2}" y="${H-8}" text-anchor="middle" fill="#87928D" font-size="10">${S.view==='time'?(S.p>0?'≥ ':'')+'time for the full handshake, seconds':S.view==='bytes'?'handshake size on the wire, bytes (payload plus headers)':'decryption failure probability, log2 (further left is rarer)'}</text>`;
  g+=`<text transform="translate(12 ${(pt+H-pb)/2}) rotate(-90)" text-anchor="middle" fill="#87928D" font-size="10">${S.met==='svp'?'Core-SVP bits':S.met==='adps'?'log2 operations (ADPS16)':'log2 operations (band, lower end)'}</text>`;
@@ -115,7 +121,7 @@ function render(){
  g+='</svg>';$('chart').innerHTML=g;}
  const VT={time:['Time on the link against estimated security'],bytes:['Handshake size against estimated security'],fail:['Decryption failure against estimated security']}[S.view];$('ctit').textContent=VT[0];$('csub').textContent='';
  document.querySelectorAll('#sgV button').forEach(b=>{b.classList.toggle('on',b.dataset.v===S.view);b.onclick=()=>{S.view=b.dataset.v;render()}});
- document.querySelectorAll('#chart .pt').forEach(el=>{const x=rowsAll.find(y=>y.d.id===el.dataset.id);el.onclick=()=>{S.sel=x.d.id;render()};
+ document.querySelectorAll('#chart .pt').forEach(el=>{const x=rowsAll.find(y=>y.d.id===el.dataset.id);el.onclick=()=>{S.sel=x.d.id;tipOff();render();showNumbers()};
   el.onmousemove=e=>tipOn(e,`<b>${NAME(x.d)}</b> · level ${x.d.level}<div>${ge()}${fT(x.r.ths)} full handshake · ${x.r.bound==='lb'?'lower bound, split unknown':'exact split'}</div><div>${fB(x.d.total)} B payload · ${fB(x.r.bytes)} B on the wire · ${x.r.packets} packets</div><div>${S.met==='svp'?`Quantum Core-SVP tick ${x.d.svp_q} bits · `:''}${ybits(x.d).toFixed(0)} bits (${S.met==='svp'?'Core-SVP':S.met==='adps'?'ADPS16':'band low'})${S.shrink?` after −${S.shrink}`:''}</div><div>Failure 2^${x.d.fail} (${x.d.fail_label})</div><div style="color:#C9A15B">click to select</div>`);el.onmouseleave=tipOff});
  // ---- where the time goes
  $('wsub').innerHTML=`${NAME(D)} L${D.level} · airtime <span style="color:#C9A15B">■</span> and propagation <span style="color:#7FA7B0">■</span>`;
@@ -131,6 +137,7 @@ function render(){
  if(NO){$('tt').textContent='Compare protocols';$('tbl').innerHTML=`<tr><th>Protocol</th><th>Bytes</th><th>Time</th><th>Bits</th><th>${anyL?'Limits':'Bound'}</th></tr>`+[...new Set(rowsAll.map(x=>NAME(x.d)))].map(n=>`<tr style="cursor:default"><td>${n}</td><td style="color:var(--ln2)">—</td><td style="color:var(--ln2)">—</td><td style="color:var(--ln2)">—</td><td style="color:var(--ln2)">—</td></tr>`).join('')+'<tr style="cursor:default"><td colspan="5" style="text-align:left;color:var(--mu);white-space:normal;border:0;padding-top:10px">Click a point in the chart to compare the protocols at that level.</td></tr>'}
  document.querySelectorAll('#tbl tr[data-id]').forEach(tr=>tr.onclick=()=>{S.sel=tr.dataset.id;render()});
 }
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>DATA.length&&render(),150)});
 // ---- start: protocol rows from the API
 fetch('/api/protocols').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(b=>{DATA=b.rows;build();render()}).catch(e=>{
  $('main').innerHTML=`<div class="err">Could not load the protocol data from the API (${e.message}). Start the backend (docker/README.md) and reload.</div>`;

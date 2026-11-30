@@ -29,3 +29,5 @@ td small{display:block;color:var(--mu);font-size:13.5px}
 .pin{margin-top:22px;border-top:1px solid var(--ln)}.pin div{display:flex;justify-content:space-between;gap:20px;padding:13px 0;border-bottom:1px solid var(--ln)}.pin span:first-child{color:var(--mu)}
 .gh{display:inline-flex;align-items:center;gap:10px;margin-top:34px;background:var(--ac);color:#10140D;text-decoration:none;font-weight:500;font-size:15px;padding:13px 22px;border-radius:6px}.gh:hover{background:#aac28b}
 @media(max-width:620px){.def div{grid-template-columns:1fr;gap:6px}.tw{overflow-x:auto}table{min-width:560px}}
+/* phones: the menu scrolls sideways inside itself instead of widening the page */
+@media(max-width:600px){.bar{gap:16px;overflow-x:auto;scrollbar-width:none}.bar::-webkit-scrollbar{display:none}.bar a,.bar .logo{flex:none;white-space:nowrap}.bar a{font-size:13px}}

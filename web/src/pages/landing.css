@@ -40,3 +40,5 @@ h1{font-size:clamp(32px,4.4vw,48px);line-height:1.1;font-weight:600;letter-spaci
 .dots{display:flex;gap:6px;margin-top:6px}.dots i{height:3px;flex:1;background:var(--ln);border-radius:2px;transition:background .3s}.dots i.on{background:var(--ac)}
 footer{border-top:1px solid var(--ln);padding:28px 0 40px;color:var(--mu);font-size:12px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fl{animation:none}}
+/* phones: the menu scrolls sideways inside itself instead of widening the page */
+@media(max-width:600px){nav{gap:16px;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav a,nav .logo{flex:none;white-space:nowrap}nav a{font-size:11.5px}}
