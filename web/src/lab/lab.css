@@ -84,3 +84,22 @@ svg text{font-family:'IBM Plex Mono',monospace}svg{max-width:680px;display:block
  .cmd{font-size:10.5px}
 }
 
+
+/* How it works */
+.crumb a.how{border:0;color:var(--mu);font-family:Inter;letter-spacing:0;font-size:12px}.crumb a.how:hover{color:var(--tx)}
+.learn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:56px;margin-top:56px;padding-top:40px;border-top:1px solid var(--ln);scroll-margin-top:64px}
+.learn h2{font-size:22px;font-weight:600;letter-spacing:-.01em;margin-bottom:14px}
+.learn .lead{font-size:16px;line-height:1.6;color:var(--tx);max-width:640px;margin-bottom:30px}
+.learn .lp{max-width:640px;margin-bottom:26px}
+.learn h3{font-size:14px;font-weight:600;margin-bottom:8px;color:var(--tx)}
+.learn .lp p{font-size:13.5px;line-height:1.75;color:#B3BDB8}
+.learn i{font-family:Georgia,'Times New Roman',serif;font-size:1.05em;color:var(--tx)}
+.learn figure{background:var(--bg2);border:1px solid var(--ln);padding:22px 22px 16px;margin:0 0 30px}
+.learn figure svg{max-width:100%}
+.learn figcaption{font-size:12px;color:var(--mu);line-height:1.5;margin-top:12px}
+.learn .lr{list-style:none;padding:0}
+.learn .lr li{padding:11px 0;border-bottom:1px solid color-mix(in srgb,var(--ln) 70%,transparent);display:flex;flex-direction:column;gap:3px}
+.learn .lr a{color:var(--tx);font-size:13px;text-decoration:none;line-height:1.4}.learn .lr a:hover{color:var(--ac)}
+.learn .lr span{font-size:11.5px;color:var(--mu)}
+@media(max-width:1000px){.learn{grid-template-columns:1fr;gap:10px}.learn .lf{max-width:560px;margin-top:10px}}
+@media(max-width:700px){.learn{margin-top:36px;padding-top:28px}.learn .lead{font-size:15px}.learn figure{padding:16px 14px 12px}}
