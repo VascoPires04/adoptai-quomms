@@ -38,7 +38,7 @@ export function Quantum() {
     <Src kind="server">Qiskit 2.6.2 · Aer matrix-product-state simulation · outputs measured on toy sizes</Src>
     {p.simulate && (p.N >= 16 || p.d >= 12) && !busy && <div className="warn">Larger settings take longer to simulate: d = 12 with N = 16 took about 90 s on our machine, larger ones more.</div>}
     <RunPanel job={job} log={log} error={error} busy={busy} onRun={() => submit(p as any)} onCancel={cancel} />
-    {r ? <QuantumResult r={r} /> : !job && <p className="note">Runs a Gauss sieve on a random q-ary lattice of dimension d, takes one real search for a reducing partner in a bucket of N vectors, and builds the Grover circuit that does that search. It counts the qubits and gates of the circuit and simulates it exactly. A toy: it shows what one step of a quantum sieve costs, it is not an attack.</p>}
+    {r && <QuantumResult r={r} />}
     <div className="h4">Run it yourself</div>
     <Cmd text="qpython -m quantum.run_custom params.json out.json" />
   </>
@@ -68,9 +68,6 @@ function QuantumResult({ r }: { r: Result }) {
         { name: 'simulated', color: '#9BB27C', line: false, points: g.curve.map((c) => [c.k, c.p_success]) },
       ]} />
       <Legend items={[['#9BB27C', 'simulated circuit (measured)'], ['#C9A15B', 'ideal Grover, sin²((2k+1)θ)']]} />
-      <p className="note">Largest gap between the simulated circuit and ideal Grover: {g.max_deviation_from_ideal?.toExponential(1)} · simulation {g.sim_seconds} s.
-        {g.classical_checks_expected && <> A classical search checks about {g.classical_checks_expected.toFixed(1)} entries on average to find a partner; Grover needs about {g.grover_calls_expected?.toFixed(1)} oracle calls, each costing {fB(res.oracle_toffoli)} Toffolis here.</>}</p>
     </>}
-    <p className="note">Worst-case Toffolis per oracle call from the closed form in quantum/oracle.py: {fB(res.formula_oracle_toffoli_worst_case)}. {r.caveat}</p>
   </>
 }

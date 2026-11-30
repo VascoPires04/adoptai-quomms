@@ -43,7 +43,6 @@ function CustomEditor({ c, set }: { c: Custom; set: (c: Custom) => void }) {
       <label className="chk" style={{ margin: 0 }}><input type="checkbox" checked={m.conf} onChange={() => upd(i, { conf: !m.conf })} />yes</label>
       <button className="x" disabled={c.msgs.length <= 1} onClick={() => set({ ...c, msgs: c.msgs.filter((_, k) => k !== i) })}>×</button></div>)}
     <button className="btn o" disabled={c.msgs.length >= 12} onClick={() => set({ ...c, msgs: [...c.msgs, { b: 32, conf: false }] })}>Add a message</button>
-    <p className="note">Payload bytes per message, in order. Tick the message after which both sides hold a confirmed key: the time to key stops there.</p>
   </div>
 }
 
@@ -77,7 +76,6 @@ export function Handshake() {
       <Kpis items={[{ cap: 'Total payload', value: fB(tot), unit: 'B', label: 'assumed' }, { cap: 'Messages', value: c.msgs.length, label: 'assumed' },
         { cap: 'Key confirmed after', value: c.msgs.some((m) => m.conf) ? 'msg ' + (c.msgs.map((m, i) => m.conf ? i + 1 : 0).reduce((a, b) => Math.max(a, b), 0)) : '—', label: 'assumed' }]} />
       <Table head={['Message', 'Bytes', 'Share']} rows={c.msgs.map((m, i) => [`Msg ${i + 1}${m.conf ? ' · confirms key' : ''}`, fB(m.b), (m.b / tot * 100).toFixed(0) + ' %'])} />
-      <p className="note">Your protocol is saved in this browser and appears in the Link card next to the studied protocols.</p>
     </>
   } else if (error) main = <div className="warn hot">Could not load the protocols: {error}</div>
   else if (!d) main = <p className="empty">Loading…</p>
@@ -86,8 +84,7 @@ export function Handshake() {
     <Kpis items={[{ cap: 'Total payload', value: fB(d.total), unit: 'B', label: d.labels.total as any }, { cap: 'Messages', value: d.n, label: 'sourced' },
       { cap: 'Failure rate', value: <>2<sup style={{ fontSize: 13 }}>{d.fail}</sup></>, label: d.fail_label as any }]} />
     {d.split ? <Table head={['Message', 'Bytes', 'Share']} rows={d.msgs.map((m, i) => [`Msg ${i + 1}${m.opt ? ' (optional, not counted)' : ''}${m.conf ? ' · confirms key' : ''}`, fB(m.b), m.opt ? '—' : (m.b / d.total * 100).toFixed(0) + ' %'])} />
-      : <p className="note" style={{ marginTop: 0 }}>The paper gives {d.n} messages and a total of {fB(d.total)} B, but not which item goes in which message. No per-message split is shown rather than guessed.</p>}
-    <p className="note">Excluded everywhere: protocol headers, certificates, transport framing. Settings are never compared with each other.</p>
+      : <p className="note" style={{ marginTop: 0 }}>{d.n} messages, {fB(d.total)} B in total; the paper gives no split per message.</p>}
   </>
   return { side, main }
 }
@@ -137,7 +134,6 @@ export function Link() {
     <Table head={['Protocol', 'Rate needed', 'Note']} rows={res.map(({ name, mine, m }) => [mine ? <b>{name}</b> : name,
       m.rMin != null ? fR(m.rMin) : m.reason === 'delay floor' ? 'impossible' : '—',
       m.reason === 'delay floor' ? 'the one-way delays alone take longer' : m.reason === '' ? 'messages up to the key confirmation' : m.reason === 'no key confirmation' ? 'no message marked as confirming the key' : 'no key point known'])} />
-    <p className="note">Your protocol comes from the Handshake card. Times are expected values with no ARQ timeout; with loss above zero they are lower bounds. Rows without a per-message split have no known key point.</p>
     <div className="h4">Run it yourself</div>
     <Cmd text="python3 link/run.py results/link_model.csv" />
   </>
@@ -152,7 +148,6 @@ export function Mosca() {
     <Field label="Years the data must stay secret (X)" value={o.X + ' y'}><Range value={o.X} min={0} max={50} onChange={(v) => setO({ ...o, X: v })} /></Field>
     <Field label="Years to migrate (Y)" value={o.Y + ' y'}><Range value={o.Y} min={0} max={30} onChange={(v) => setO({ ...o, Y: v })} /></Field>
     <Field label="Threat horizon you assume (Z)" value={o.Z + ' y'}><Range value={o.Z} min={0} max={60} onChange={(v) => setO({ ...o, Z: v })} /></Field>
-    <p className="note">Z is yours: the number of years until you believe an attacker could break the scheme. The tool does not supply one.</p>
   </>
   const seg = (l: number, w: number, c: string) => <i style={{ position: 'absolute', top: 0, height: '100%', left: `${l / mx * 100}%`, width: `${w / mx * 100}%`, background: c }} />
   const main = <>
@@ -164,7 +159,6 @@ export function Mosca() {
       <span>X + Y</span><div style={{ position: 'relative', height: 16, background: 'color-mix(in srgb,var(--ln) 55%,transparent)' }}>
         {seg(0, o.X, 'var(--sr)')}{seg(o.X, o.Y, 'var(--ac2)')}<i style={{ position: 'absolute', top: -4, bottom: -4, width: 2, left: `${o.Z / mx * 100}%`, background: 'var(--tx)' }} /></div></div>
     <p className="note" style={{ marginTop: 6 }}><span style={{ color: 'var(--sr)' }}>■</span> data lifetime X &nbsp; <span style={{ color: 'var(--ac2)' }}>■</span> migration Y &nbsp; <span style={{ color: 'var(--tx)' }}>|</span> threat horizon Z</p>
-    <p className="note">This shows the arithmetic only. It does not say how many years any parameter set will last, and it gives no secure or insecure verdict.</p>
   </>
   return { side, main }
 }
