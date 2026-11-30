@@ -41,22 +41,23 @@ function FigG6K() {
 }
 
 function FigQuantum() {
-  // N = 8, one partner: P(partner) = sin²((2k+1)θ), sin θ = 1/√8; the other seven share the rest.
-  const th = Math.asin(Math.sqrt(1 / 8))
+  // N = 8 with M = 3 partners, as in the default run: P(partner) = sin²((2k+1)θ), sin θ = √(3/8).
+  // One round reaches the peak; a second round overshoots and the probability falls again.
+  const th = Math.asin(Math.sqrt(3 / 8)), PART = [1, 4, 6]
   return <svg viewBox="0 0 420 230" width="100%">
     {[0, 1, 2].map((k) => {
-      const p = Math.sin((2 * k + 1) * th) ** 2, rest = (1 - p) / 7, x0 = 20 + k * 136
+      const p = Math.sin((2 * k + 1) * th) ** 2, each = p / 3, rest = (1 - p) / 5, x0 = 20 + k * 136
       return <g key={k}>
         <line x1={x0} x2={x0 + 120} y1={170} y2={170} stroke={C.ln2} />
         {Array.from({ length: 8 }, (_, j) => {
-          const v = j === 5 ? p : rest, h = Math.max(1.5, v * 130)
-          return <rect key={j} x={x0 + 4 + j * 14.5} y={170 - h} width="10" height={h} fill={j === 5 ? C.ac : C.ln2} />
+          const part = PART.includes(j), h = Math.max(1.5, (part ? each : rest) * 330)
+          return <rect key={j} x={x0 + 4 + j * 14.5} y={170 - h} width="10" height={h} fill={part ? C.ac : C.ln2} />
         })}
         <T x={x0 + 60} y={190} a="middle" c={C.tx}>{`k = ${k}`}</T>
-        <T x={x0 + 60} y={206} a="middle">{k === 0 ? 'all equal' : k === 1 ? 'one round' : 'near the peak'}</T>
+        <T x={x0 + 60} y={206} a="middle">{k === 0 ? 'all equal' : k === 1 ? 'peak' : 'overshoot'}</T>
       </g>
     })}
-    <T x={20} y={22}>probability of each of the 8 bucket entries, one partner</T>
+    <T x={20} y={22}>probability of each of the 8 bucket entries, 3 partners</T>
   </svg>
 }
 
@@ -113,7 +114,7 @@ const TOPICS: Record<string, Topic> = {
     lead: 'Before anyone attacks a lattice scheme, they estimate what the attack would cost. The lattice-estimator is the open-source tool cryptographers use for that, and this tab runs it on the parameters you enter.',
     parts: [
       ['The problem behind ML-KEM', <>ML-KEM rests on Learning with Errors. You are given a random matrix <i>A</i> and <i>b = A·s + e</i> mod <i>q</i>, where <i>s</i> is secret and <i>e</i> is a small random error. Without the error, <i>s</i> falls out of linear algebra; with it, finding <i>s</i> is believed to be hard. How hard depends on the dimension <i>n</i>, the modulus <i>q</i>, and how the secret and the error are distributed. ML-KEM uses the module version of the problem, which the estimator treats as plain LWE of dimension <i>n</i> = 256·<i>k</i>.</>],
-      ['What a run does', <>The estimator goes through every attack family it knows. The primal attacks turn the problem into finding one unusually short vector in a lattice; the dual attacks look for short vectors in a related lattice that reveal a bias; hybrids combine guessing part of the secret with lattice reduction. For each, it searches for the cheapest settings and reports the lattice reduction block size β they need. The cost of a block size depends on the cost model: how expensive one shortest-vector search in dimension β is assumed to be, with classical sieving or with quantum speed-ups. Rough mode uses fast closed formulas; full mode searches more carefully and takes longer.</>],
+      ['What a run does', <>The estimator goes through every attack family it knows. The primal attacks turn the problem into finding one unusually short vector in a lattice; the dual attacks look for short vectors in a related lattice that reveal a bias; hybrids combine guessing part of the secret with lattice reduction. For each, it searches for the cheapest settings and reports the lattice reduction block size β they need. The cost of a block size depends on the cost model: how expensive one shortest-vector search in dimension β is assumed to be, with classical sieving or with quantum speed-ups. Quick mode costs the main attacks with fast closed formulas under the Core-SVP model; Every attack mode runs each attack under the cost models you pick and takes longer.</>],
       ['Reading the result', <>Each row is one attack under one cost model, in log₂ of operations: a value of 143 means about 2¹⁴³ operations. The number that matters is the cheapest attack for each model, since an attacker picks the easiest route. Compare parameter sets under the same model; different models answer different questions and are not meant to be subtracted from each other.</>],
       ['What it does not tell you', <>These are estimates of known attacks under stated models, not measurements. A new attack or a better cost model moves them. They also say nothing about how many years a key stays safe.</>],
     ],
@@ -145,7 +146,7 @@ const TOPICS: Record<string, Topic> = {
       </>],
       ['What it does not tell you', <>These are logical qubits with no error correction, at sizes small enough to simulate. It is one sieve step, not an attack, and the counts should not be scaled up to ML-KEM by hand.</>],
     ],
-    fig: <FigQuantum />, cap: 'Grover on a bucket of 8 with one partner: each round shifts probability to the partner.',
+    fig: <FigQuantum />, cap: 'Grover on a bucket of 8 with 3 partners, as in the default run: one round reaches the peak, a second overshoots.',
     read: [R.grover, R.aer, R.g6k],
   },
   handshake: {
@@ -153,6 +154,7 @@ const TOPICS: Record<string, Topic> = {
     parts: [
       ['The idea', <>A handshake is a short exchange of messages that leaves both sides with the same key. Each message carries public keys, ciphertexts, signatures or authentication tags. With ML-KEM-512 a public key is 800 bytes and a ciphertext 768 bytes, against 32 bytes for an X25519 key. On most networks that is invisible; on constrained links it is the whole cost.</>],
       ['What you can do', <>Pick one of the studied protocols, grouped by setting and authentication, at security level 1, 3 or 5, or enter the message sizes of your own protocol. Everything is computed in your browser.</>],
+      ['Hybrid with X25519', <>Several European agencies ask for hybrid key exchange during the transition: a classical X25519 exchange next to the post-quantum one, so the key stays safe if either holds. Switching it on adds one 32-byte X25519 public key (RFC 7748) to the first message from each side, the way TLS 1.3 hybrid key shares carry it. Static keys stay post-quantum only. Where the paper gives no split per message, the 64 bytes are added to the total.</>],
       ['Reading the result', <>You get the bytes of each message, the total, and which message confirms the key to each side. Compare protocols within one group: groups solve different problems, so comparing across them says little.</>],
       ['What it does not tell you', <>Sizes only. Computation time and the security of each protocol are separate questions.</>],
     ],
@@ -172,7 +174,7 @@ const TOPICS: Record<string, Topic> = {
           ['Message time', <><V>T</V> = <V>t</V><sub>p</sub> + <V>a</V></>, <>Add the one-way delay <V>t</V><sub>p</sub>: the time for the signal to arrive.</>],
           ['Time to key', <><V>T</V><sub>key</sub> = <V>T</V><sub>1</sub> + <V>T</V><sub>2</sub> + …</>, <>Add up the messages in order, up to the one that confirms the key.</>],
         ]} />
-        <p>Backwards mode turns the same sum around and solves for the lowest rate <V>R</V> that meets your time limit. Everything runs in your browser, so the sliders answer instantly.</p>
+        <p>Backwards mode turns the same sum around and solves for the lowest rate <V>R</V> that meets your time limit. With hybrid switched on, each side's first message carries 32 more bytes for its X25519 key. Everything runs in your browser, so the sliders answer instantly.</p>
       </>],
       ['Reading the result', <>Time to key, airtime per day for your rekey rate, and the share of the link that rekeying takes.</>],
       ['What it does not tell you', <>Waiting for a timeout before resending is not counted, so with loss the real time is longer. Processing time on the devices is not included either.</>],

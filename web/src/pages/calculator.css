@@ -1,4 +1,4 @@
-:root{--bg:#0F1418;--bg2:#12181D;--ln:#26303A;--ln2:#3A4752;--tx:#DDE2DE;--mu:#87928D;--ac:#9BB27C;--ac2:#C9A15B;--sr:#7FA7B0;--cl:#B58B7B;--bad:#C4705F;color-scheme:dark}
+:root{--bg:#0F1418;--bg2:#12181D;--ln:#26303A;--ln2:#3A4752;--tx:#DDE2DE;--mu:#98A39E;--ac:#9BB27C;--ac2:#C9A15B;--sr:#7FA7B0;--cl:#B58B7B;--bad:#C4705F;color-scheme:dark}
 *{box-sizing:border-box;margin:0}
 body{background:var(--bg);color:var(--tx);font:13px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
 .mono,.kv,.tg,.hl,.cap{font-family:'IBM Plex Mono',monospace}
@@ -71,3 +71,27 @@ td{font-size:12.5px}
 .crumb{font-size:12.5px;letter-spacing:0}
 .hd p{font-size:12.5px;letter-spacing:0}
 .pn:before,.pn:after,.cd:before,.cd:after{content:none}
+
+.hd{display:flex;align-items:center;justify-content:flex-start;gap:12px;flex-wrap:wrap}.hd .mat{font-size:11px}
+td .mat{display:table;margin:4px 0 0;font-size:10px}
+#chart .pt{outline:none}#chart .pt:focus-visible circle:first-child{stroke:#DDE2DE;stroke-width:1.5;stroke-dasharray:2 3}
+
+/* phones: inputs fold behind one bar; table rows become cards */
+.intog{display:none}
+@media(max-width:860px){
+ .intog{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;background:transparent;border:0;color:var(--tx);font:500 13px Inter,system-ui,sans-serif;padding:14px 0;cursor:pointer;text-align:left}
+ .intog span{display:flex;flex-direction:column;gap:3px;min-width:0}.intog span b{font-weight:600}
+ .intog span{color:var(--mu);font-size:12px}.intog span b{color:var(--tx);font-size:13.5px}
+ .intog i{font-style:normal;font-size:20px;color:var(--ac);flex:none}
+ aside:not(.open)>*:not(.intog){display:none}
+ aside{padding-top:4px;padding-bottom:4px}aside.open{padding-bottom:20px}
+}
+@media(max-width:700px){
+ #tbl.rt thead,#tbl.rt tbody>tr:first-child:has(th){display:none}
+ #tbl.rt,#tbl.rt tbody{display:block}
+ #tbl.rt tr{display:block;border:1px solid var(--ln);padding:10px 12px;margin-bottom:8px}
+ #tbl.rt td{display:flex;justify-content:space-between;align-items:baseline;border:0;padding:3px 0;text-align:right;white-space:normal}
+ #tbl.rt td::before{content:attr(data-l);color:var(--mu);font-size:12px}
+ #tbl.rt td:first-child{display:block;text-align:left;font-weight:600;padding-bottom:6px}
+ #tbl.rt td:first-child::before{content:none}
+}

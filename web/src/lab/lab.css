@@ -1,4 +1,4 @@
-:root{--bg:#0F1418;--bg2:#12181D;--ln:#26303A;--ln2:#3A4752;--tx:#DDE2DE;--mu:#87928D;--ac:#9BB27C;--ac2:#C9A15B;--sr:#7FA7B0;--bad:#C4705F;color-scheme:dark}
+:root{--bg:#0F1418;--bg2:#12181D;--ln:#26303A;--ln2:#3A4752;--tx:#DDE2DE;--mu:#98A39E;--ac:#9BB27C;--ac2:#C9A15B;--sr:#7FA7B0;--bad:#C4705F;color-scheme:dark}
 *{box-sizing:border-box;margin:0}
 body{background:var(--bg);color:var(--tx);font:13px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
 .mono,.kv,.tg,.hl,.cap{font-family:'IBM Plex Mono',monospace}
@@ -136,3 +136,25 @@ td{font-size:12.5px}
 .gh h2{font-size:15px;font-weight:600}.gh p{font-size:12.5px;color:var(--mu)}
 .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:760px){.grid{grid-template-columns:1fr}.cd{min-height:0}.cd p{margin-bottom:14px}}
+
+/* phones: table rows as cards */
+@media(max-width:700px){
+ .tw table.rt thead{display:none}
+ .tw table.rt,.tw table.rt tbody{display:block}
+ .tw table.rt tr{display:block;border:1px solid var(--ln);background:var(--bg);padding:10px 12px;margin-bottom:8px}
+ .tw table.rt td{display:flex;justify-content:space-between;align-items:baseline;gap:14px;border:0;padding:3px 0;text-align:right;white-space:normal;font-size:12.5px}
+ .tw table.rt td::before{content:attr(data-l);color:var(--mu);text-align:left;flex:none}
+ .tw table.rt td:first-child{font-size:13.5px;font-weight:600;padding-bottom:7px;justify-content:flex-start}
+ .tw table.rt td:first-child::before{content:none}
+}
+
+/* phones: the inputs fold behind one bar */
+.intog{display:none}
+@media(max-width:900px){
+ .intog{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;background:transparent;border:0;color:var(--tx);font:500 13px Inter,system-ui,sans-serif;padding:14px 0;cursor:pointer;text-align:left}
+ .intog span{display:flex;flex-direction:column;gap:3px;color:var(--mu);font-size:12px}.intog span b{color:var(--tx);font-size:13.5px;font-weight:600}
+ .intog i{font-style:normal;font-size:20px;color:var(--ac);flex:none}
+ aside:not(.open)>*:not(.intog){display:none}
+ aside{padding-top:4px;padding-bottom:4px}aside.open{padding-bottom:20px}
+}
+@media(max-width:900px){.app{min-height:0}}

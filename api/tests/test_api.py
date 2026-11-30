@@ -47,6 +47,8 @@ def test_protocols_match_the_static_prototype():
     assert [r["id"] for r in rows] == [p["id"] for p in proto]
     for got, want in zip(rows, proto):
         for k, v in want.items():
+            if k in ("fail", "fail_label"):
+                continue  # since 2026-11-30 the failure rate comes from messages.py (FIPS 203), see below
             if k == "msgs":
                 assert [{x: m[x] for x in ("b", "opt", "conf")} for m in got["msgs"]] == v, got["id"]
             elif isinstance(v, float):
@@ -72,6 +74,9 @@ def test_published_anchor_numbers():
     assert rows["DUAKE|post-id|unilateral|1|Maul"]["svp_d"] == 98         # DAKE Table 5
     assert rows["pMAKE|post-id|mutual|3|ML-KEM"]["fail"] == -84           # AFS-KEM Table 2
     assert rows["pMAKE|post-id|mutual|3|ML-KEM"]["fail_label"] == "sourced"
+    assert rows["MLKEM-AKE|post-id|mutual|1|ML-KEM"]["fail"] == -138.8    # FIPS 203 Table 1
+    assert rows["MLKEM-AKE|post-id|mutual|1|ML-KEM"]["fail_label"] == "sourced"
+    assert "failure boosting" in rows["pMAKE|post-id|mutual|1|ML-KEM"]["fail_caveat"]
 
 
 def test_no_classical_minus_quantum_number_is_served():

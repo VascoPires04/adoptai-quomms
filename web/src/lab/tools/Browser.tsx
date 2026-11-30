@@ -7,12 +7,29 @@ import { Field, fB, fR, fT, Kpis, Num, Range, Seg, Select, Table } from '../ui'
 
 export interface Row extends ProtocolRow {
   protocol: string; setting: string; auth: string; level: number; params: string; fail: number; fail_label: string
-  labels: Record<string, string>; msgs: { b: number; opt: boolean; conf: string | null; label?: string }[]
+  labels: Record<string, string>; fail_caveat?: string; msgs: { b: number; opt: boolean; conf: string | null; label?: string }[]
 }
 
 export const FAM = (d: { protocol: string; params: string }) =>
-  d.protocol === 'MLKEM-AKE' || d.protocol === 'MLKEM-UAKE' ? 'Standard ML-KEM' : (d.protocol === 'DAKE' || d.protocol === 'DUAKE') ? 'DAKE (Maul)'
+  d.protocol === 'MLKEM-AKE' || d.protocol === 'MLKEM-UAKE' ? 'ML-KEM AKE (baseline)' : (d.protocol === 'DAKE' || d.protocol === 'DUAKE') ? 'DAKE (Maul)'
     : d.params === 'AFS-MLKEM' ? (d.protocol === 'pMAKE' ? 'pMAKE · AFS' : 'pUAKE · AFS') : (d.protocol === 'pMAKE' ? 'pMAKE · ML-KEM' : 'pUAKE · ML-KEM')
+// maturity: the baseline uses only the FIPS 203 KEM; the others come from recent preprints
+export const MAT = (d: { protocol: string }) => d.protocol.startsWith('MLKEM') ? 'FIPS 203 KEM' : d.protocol.startsWith('D') ? 'Preprint 2025' : 'Preprint 2026'
+const Mat = ({ d }: { d: { protocol: string } }) => <span className="tg t-a" style={{ marginLeft: 8 }}>{MAT(d)}</span>
+
+// Hybrid: one ephemeral X25519 exchange next to the post-quantum one, as TLS 1.3 hybrid key
+// shares do: a 32-byte public key (RFC 7748) in the first message from each side. Static keys
+// stay post-quantum only. Placement is our rule (estimated), the 32 B is sourced.
+const X25519 = 32
+export function hybrid<T extends ProtocolRow & { labels?: Record<string, string> }>(d: T): T {
+  if (!d.split) return { ...d, total: d.total + 2 * X25519, labels: d.labels && { ...d.labels, total: 'estimated' } }
+  const msgs = d.msgs.map((m, i) => (i < 2 && !m.opt ? { ...m, b: m.b + X25519 } : m))
+  const add = d.msgs.slice(0, 2).filter((m) => !m.opt).length * X25519
+  return { ...d, msgs, total: d.total + add, labels: d.labels && { ...d.labels, total: 'estimated' } }
+}
+type Kx = 'pq' | 'hyb'
+const KX: [Kx, string][] = [['pq', 'Post-quantum only'], ['hyb', 'Hybrid with X25519']]
+
 const GROUPS: [string, string][] = [['post-id|mutual', 'Post-ID · mutual'], ['post-id|unilateral', 'Post-ID · unilateral'], ['predistributed|mutual', 'Predist. · mutual'], ['predistributed|unilateral', 'Predist. · unilateral']]
 
 // ---------------------------------------------------------------- the customer's protocol
@@ -54,10 +71,12 @@ export function Handshake() {
   const [level, setLevel] = useState(3)
   const [fam, setFam] = useState('pMAKE · ML-KEM')
   const [c, setC] = useCustom()
+  const [kx, setKx] = useState<Kx>('pq')
   const [setting, auth] = grp.split('|')
   const rows = (data?.rows ?? []).filter((d) => d.setting === setting && d.auth === auth && d.level === level)
   const fams = [...new Set(rows.map(FAM))]
-  const d = rows.find((x) => FAM(x) === fam) ?? rows[0]
+  const d0 = rows.find((x) => FAM(x) === fam) ?? rows[0]
+  const d = d0 && kx === 'hyb' ? hybrid(d0) : d0
 
   const side = <>
     <Field label="Protocol"><Seg value={src} onChange={setSrc} options={[['ours', 'Studied protocols'], ['yours', 'Your protocol']]} /></Field>
@@ -65,6 +84,7 @@ export function Handshake() {
       <Field label="Setting and authentication"><Select value={grp} onChange={setGrp} options={GROUPS} /></Field>
       <Field label="Level"><Seg value={level} onChange={setLevel} options={[[1, 'L1 · 512'], [3, 'L3 · 768'], [5, 'L5 · 1024']]} /></Field>
       {fams.length > 0 && <Field label="Protocol"><Select value={d ? FAM(d) : ''} onChange={setFam} options={fams.map((f) => [f, f])} /></Field>}
+      <Field label="Key exchange"><Seg value={kx} onChange={setKx} options={KX} /></Field>
     </> : <CustomEditor c={c} set={setC} />}
   </>
 
@@ -79,9 +99,11 @@ export function Handshake() {
   } else if (error) main = <div className="warn hot">The protocol data is not available right now. Try again in a moment.</div>
   else if (!d) main = <p className="empty">Loading…</p>
   else main = <>
-    <Kpis items={[{ cap: 'Total payload', value: fB(d.total), unit: 'B', label: d.labels.total as any }, { cap: 'Messages', value: d.n, label: 'sourced' },
-      { cap: 'Failure rate', value: <>2<sup style={{ fontSize: 13 }}>{d.fail}</sup></>, label: d.fail_label as any }]} />
-    {d.split ? <Table head={['Message', 'Bytes', 'Share']} rows={d.msgs.map((m, i) => [`Msg ${i + 1}${m.opt ? ' (optional, not counted)' : ''}${m.conf ? ' · confirms key' : ''}`, fB(m.b), m.opt ? '—' : (m.b / d.total * 100).toFixed(0) + ' %'])} />
+    <div className="row" style={{ marginBottom: 14, fontSize: 14 }}><b>{FAM(d)}{kx === 'hyb' ? ' + X25519' : ''}</b><Mat d={d} /></div>
+    <Kpis items={[{ cap: 'Total payload', value: fB(d.total), unit: 'B', label: d.labels.total as any, sub: kx === 'hyb' ? `${fB(d0!.total)} B without X25519` : undefined }, { cap: 'Messages', value: d.n, label: 'sourced' },
+      { cap: 'Failure rate', value: <>2<sup style={{ fontSize: 13 }}>{d.fail}</sup></>, label: d.fail_label as any,
+        sub: d.fail_caveat ? <span style={{ color: 'var(--bad)' }}>Static keys: failure-boosting risk not quantified at this rate (ePrint 2021/193)</span> : undefined }]} />
+    {d.split ? <Table head={['Message', 'Bytes', 'Share']} rows={d.msgs.map((m, i) => [`Msg ${i + 1}${m.opt ? ' (optional, not counted)' : ''}${kx === 'hyb' && i < 2 && !m.opt ? ' · with X25519 key' : ''}${m.conf ? ' · confirms key' : ''}`, fB(m.b), m.opt ? '—' : (m.b / d.total * 100).toFixed(0) + ' %'])} />
       : <p className="note" style={{ marginTop: 0 }}>{d.n} messages, {fB(d.total)} B in total; the paper gives no split per message.</p>}
   </>
   return { side, main }
@@ -97,17 +119,21 @@ export function Link() {
   const [grp, setGrp] = useState('post-id|mutual')
   const [level, setLevel] = useState(3)
   const [tmax, setTmax] = useState(20)
+  const [kx, setKx] = useState<Kx>('pq')
   const set = (q: Partial<LinkProfile>) => setProf({ ...prof, ...q })
   const [setting, auth] = grp.split('|')
-  const rows: { name: string; d: ProtocolRow; mine?: boolean }[] = [
-    { name: c.name || 'My protocol', d: customRow(c), mine: true },
-    ...(data?.rows ?? []).filter((d) => d.setting === setting && d.auth === auth && d.level === level).map((d) => ({ name: FAM(d), d })),
+  const rows: { name: string; d: ProtocolRow; mine?: boolean; row?: Row }[] = [
+    // the customer's own protocol, once they have entered one in Handshake
+    ...(JSON.stringify(c) !== JSON.stringify(DEFAULT_CUSTOM) ? [{ name: c.name || 'My protocol', d: customRow(c), mine: true }] : []),
+    ...(data?.rows ?? []).filter((d) => d.setting === setting && d.auth === auth && d.level === level)
+      .map((d) => ({ name: FAM(d), d: kx === 'hyb' ? hybrid(d) : d, row: d })),
   ]
   const ge = prof.p > 0 ? '≥ ' : ''
 
   const side = <>
     <Field label="Setting and authentication"><Select value={grp} onChange={setGrp} options={GROUPS} /></Field>
     <Field label="Level"><Seg value={level} onChange={setLevel} options={[[1, 'L1'], [3, 'L3'], [5, 'L5']]} /></Field>
+    <Field label="Key exchange"><Seg value={kx} onChange={setKx} options={KX} /></Field>
     <div className="hl"><i>·</i>Link</div>
     <Field label="Net bit rate" value={fR(prof.R)}><Range value={vOf(prof.R)} min={0} max={1000} onChange={(v) => set({ R: rOf(v) })} /></Field>
     <Field label="One-way delay" value={Math.round(prof.t_p * 1000) + ' ms'}><Range value={Math.round(prof.t_p * 1000)} min={0} max={600} onChange={(v) => set({ t_p: v / 1000 })} /></Field>
@@ -124,8 +150,8 @@ export function Link() {
   const res = rows.map((x) => ({ ...x, r: forward(x.d, prof), m: minBitrate(x.d, prof, tmax, 'key') }))
   const main = <>
     {error && <div className="warn hot">The protocol data is not available right now. Try again in a moment.</div>}
-    <Table head={['Protocol', 'Bytes', 'Packets', 'Time to key', 'Handshake', 'Airtime/day', 'Duty']} rows={res.map(({ name, mine, r }) => [
-      mine ? <b>{name}</b> : name, fB(r.unpaddedBytes), r.packets, r.tKey != null ? ge + fT(r.tKey) : '—',
+    <Table head={['Protocol', 'Bytes', 'Packets', 'Time to key', 'Handshake', 'Airtime/day', 'Duty']} rows={res.map(({ name, mine, r, row }) => [
+      mine ? <b>{name}</b> : <span style={{ whiteSpace: 'nowrap' }}>{name}{row && <Mat d={row} />}</span>, fB(r.unpaddedBytes), r.packets, r.tKey != null ? ge + fT(r.tKey) : '—',
       (r.bound === 'lower bound' || prof.p > 0 ? '≥ ' : '') + fT(r.tHs), r.airtimePerDay.toFixed(0) + ' s', (r.duty * 100).toFixed(2) + ' %'])} />
     <div className="h4">Minimum rate to reach the key in {tmax} s</div>
     <Table head={['Protocol', 'Rate needed', 'Note']} rows={res.map(({ name, mine, m }) => [mine ? <b>{name}</b> : name,
@@ -146,9 +172,9 @@ export function Mosca() {
   </>
   const seg = (l: number, w: number, c: string) => <i style={{ position: 'absolute', top: 0, height: '100%', left: `${l / mx * 100}%`, width: `${w / mx * 100}%`, background: c }} />
   const main = <>
-    <Kpis items={[{ cap: 'X + Y', value: tot, unit: 'years', label: 'assumed', sub: 'secrecy plus migration' },
+    <Kpis items={[{ cap: 'X + Y', value: tot, unit: 'years', label: 'estimated', sub: 'secrecy plus migration' },
       { cap: 'Threat horizon Z', value: o.Z, unit: 'years', label: 'assumed', sub: 'the horizon you set' },
-      { cap: 'Z − (X + Y)', value: (gap > 0 ? '+' : '') + gap, unit: 'years', label: 'assumed', sub: gap > 0 ? 'migration ends before the horizon' : gap === 0 ? 'migration ends exactly at the horizon' : 'secrecy plus migration run past the horizon' }]} />
+      { cap: 'Z − (X + Y)', value: (gap > 0 ? '+' : '') + gap, unit: 'years', label: 'estimated', sub: gap > 0 ? 'migration ends before the horizon' : gap === 0 ? 'migration ends exactly at the horizon' : 'secrecy plus migration run past the horizon' }]} />
     <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', gap: 12, alignItems: 'center', margin: '8px 0', font: '400 12px Inter,system-ui,sans-serif', color: 'var(--mu)' }}>
       <span>X + Y</span><div style={{ position: 'relative', height: 16, background: 'color-mix(in srgb,var(--ln) 55%,transparent)' }}>
         {seg(0, o.X, 'var(--sr)')}{seg(o.X, o.Y, 'var(--ac2)')}<i style={{ position: 'absolute', top: -4, bottom: -4, width: 2, left: `${o.Z / mx * 100}%`, background: 'var(--tx)' }} /></div></div>

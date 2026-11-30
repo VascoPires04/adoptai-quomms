@@ -46,16 +46,18 @@ export function Select<T extends string>({ value, options, onChange }:
     {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
 }
 
-export interface Kpi { cap: string; value: ReactNode; unit?: string; label: Label; sub?: ReactNode }
+export interface Kpi { cap: string; value: ReactNode; unit?: string; label: Label; sub?: ReactNode; tag?: string }
 export function Kpis({ items }: { items: Kpi[] }) {
   return <div className="kp">{items.map((k) =>
-    <div className="k" key={k.cap}><div className="cap"><span>{k.cap}</span><Tag label={k.label} /></div>
+    <div className="k" key={k.cap}><div className="cap"><span>{k.cap}</span><Tag label={k.label} text={k.tag} /></div>
       <div className="kv">{k.value}<small>{k.unit}</small></div><div className="ks">{k.sub}</div></div>)}</div>
 }
 
+/** Table; on phones each row becomes a small card with the column name next to each value. */
 export function Table({ head, rows }: { head: ReactNode[]; rows: ReactNode[][] }) {
-  return <div className="tw"><table><thead><tr>{head.map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
-    <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>
+  const lab = head.map((h) => (typeof h === 'string' ? h : ''))
+  return <div className="tw"><table className="rt"><thead><tr>{head.map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
+    <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} data-l={lab[j]}>{c}</td>)}</tr>)}</tbody></table></div>
 }
 
 export function Cmd({ text }: { text: string }) {

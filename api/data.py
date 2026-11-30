@@ -166,12 +166,15 @@ def protocols() -> dict:
             "svp": float(h["core_svp_c"]), "svp_p": float(h["core_svp_c_primal"]),
             "svp_d": float(h["core_svp_c_dual"]), "svp_q": float(h["core_svp_q"]),
             "adps": float(h["le_adps16_min"]), "lo": float(h["le_band_lo"]), "hi": float(h["le_band_hi"]),
-            "fail": float(h["failure_log2"]), "fail_label": h["failure_label"],
+            # failure rate as handshake/messages.py states it (FIPS 203 Table 1 for ML-KEM,
+            # the papers for AFS and Maul), so the Calculator and the Lab show one value
+            "fail": float(p.failure.log2), "fail_label": p.failure.label,
+            "fail_caveat": p.failure.caveat,
             "comp": h["sec_components"],
             "labels": {
                 "total": _weakest(counted), "n": "sourced",
                 "svp": sec, "svp_p": sec, "svp_d": sec, "svp_q": sec,
-                "adps": sec, "lo": sec, "hi": sec, "fail": h["failure_label"],
+                "adps": sec, "lo": sec, "hi": sec, "fail": p.failure.label,
             },
         })
     meta = read_json("results/headline.meta.json")
