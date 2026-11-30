@@ -8,3 +8,6 @@ notes/
 .venv*/
 .pytest_cache/
 runs/
+
+# public server secrets
+docker/.env

@@ -32,6 +32,11 @@ ENV QUOMMS_G6K_PYTHON=/opt/g6k/g6k-env/bin/python \
     QUOMMS_RUNS_DIR=/runs \
     QUOMMS_WEB_DIST=/opt/web
 
+# Unprivileged user for the public setup (docker/compose.public.yml runs as it);
+# /runs belongs to it so a fresh volume mounted there is writable.
+RUN useradd --system --uid 10001 --no-create-home --home-dir /tmp --shell /usr/sbin/nologin quomms \
+    && mkdir -p /runs && chown 10001:10001 /runs
+
 WORKDIR /work
 EXPOSE 8000
-CMD ["/opt/api-env/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["/opt/api-env/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-server-header"]
