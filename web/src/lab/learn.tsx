@@ -172,10 +172,9 @@ const TOPICS: Record<string, Topic> = {
           ['Message time', <><V>T</V> = <V>t</V><sub>p</sub> + <V>a</V></>, <>Add the one-way delay <V>t</V><sub>p</sub>: the time for the signal to arrive.</>],
           ['Time to key', <><V>T</V><sub>key</sub> = <V>T</V><sub>1</sub> + <V>T</V><sub>2</sub> + …</>, <>Add up the messages in order, up to the one that confirms the key.</>],
         ]} />
-        <p><b>Example.</b> An 800-byte ML-KEM-512 public key, packets of 200 bytes with 20-byte headers, a 9600 bit/s link, 100 ms delay, no loss: 4 packets, 880 bytes sent, 8 × 880 / 9600 = 0.73 s on the air, 0.83 s for that message. With 10 % loss the airtime grows to 0.81 s.</p>
         <p>Backwards mode turns the same sum around and solves for the lowest rate <V>R</V> that meets your time limit. Everything runs in your browser, so the sliders answer instantly.</p>
       </>],
-      ['Reading the result', <>Time to key, airtime per day for your rekey rate, and the share of the link that rekeying takes. Your link settings are assumptions; the outputs are estimates from them.</>],
+      ['Reading the result', <>Time to key, airtime per day for your rekey rate, and the share of the link that rekeying takes.</>],
       ['What it does not tell you', <>Waiting for a timeout before resending is not counted, so with loss the real time is longer. Processing time on the devices is not included either.</>],
     ],
     fig: <FigLink />, cap: 'Packets, headers, delay and resends, added up per message.',
