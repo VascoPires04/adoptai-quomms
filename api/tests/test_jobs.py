@@ -80,7 +80,7 @@ def test_validation_rejects_bad_and_unknown_params():
 
 def test_unknown_job_ids_are_404():
     assert client.get("/api/jobs/" + "0" * 32).status_code == 404
-    assert client.get("/api/jobs/../../etc/passwd").status_code == 404
+    assert client.get("/api/jobs/..%2F..%2Fetc%2Fpasswd").status_code == 404
     assert client.get("/api/jobs/abc").status_code == 404
 
 
@@ -160,3 +160,11 @@ def test_web_front_served_with_spa_fallback(tmp_path, monkeypatch):
     assert client.get("/assets/a.js").text == "js"
     assert client.get("/assets/../../etc/passwd").text == "<!doctype html>app"
     assert client.get("/api/nope").status_code == 404
+
+
+def test_log_does_not_show_server_paths():
+    from api import jobs
+    job = wait(submit({"seconds": 0, "lines": 1}).json()["id"])
+    text = client.get(f"/api/jobs/{job['id']}/log").json()["text"]
+    assert jobs.RUNS_DIR not in text and "<run>" in text
+    assert text.startswith("$ python")

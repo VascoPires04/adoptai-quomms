@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Quomms Evidence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/src/pages/evidence.css">
+</head>
+<body>
+<div class="bar"><span class="logo">QUO<b>MMS</b></span><a href="/index.html">Assessment</a><a href="/calculator.html">Calculator</a><a href="/lab.html">Lab</a><a href="/evidence.html" class="on">Evidence</a></div>
+<main>
+<h1>Where every number comes from</h1>
+<p class="lead">Each number on this site carries one of four labels and a source, and can be rebuilt from the repository. This page lists all three.</p>
+
+<h2>Four labels, one rule</h2>
+<p class="intro">The label says how much weight a number can bear.</p>
+<dl class="def">
+ <div><dt><i style="background:var(--ac)"></i>Measured</dt><dd>We ran it and counted. A value produced by running code on this team's machines: a real attack, a simulated circuit, a counted gate.</dd></div>
+ <div><dt><i style="background:var(--sr)"></i>Sourced</dt><dd>A paper or a standard says so. A constant printed in a cited document, with the page or table. We copy it and do not recompute it.</dd></div>
+ <div><dt><i style="background:var(--ac2)"></i>Estimated</dt><dd>A model computed from other numbers. The output of an estimator or of our link model. It follows from its inputs, and is only as good as the model.</dd></div>
+ <div><dt><i style="background:var(--mu)"></i>Assumed</dt><dd>A choice, not a finding. An input we picked, or that you pick. Every link parameter and every threat horizon is assumed.</dd></div>
+</dl>
+<p class="rule"><b>Weakest-label rule.</b> A result inherits the weakest label of what it uses.</p>
+
+<h2>What the numbers rest on</h2>
+<p class="intro">Papers and tools, and the part of the site each one feeds.</p>
+<h3>Papers and standards</h3>
+<div class="tw"><table><tr><th>Source</th><th>Reference</th><th>Feeds</th></tr>
+<tr><td><a href="https://csrc.nist.gov/pubs/fips/203/final" target="_blank" rel="noopener">FIPS 203, ML-KEM</a><small>NIST standard</small></td><td>Table 3, p. 39<br>Table 1, p. 15</td><td>Key and ciphertext sizes of ML-KEM-512, 768 and 1024, and the decapsulation failure rate. <span class="l s">Sourced</span></td></tr>
+<tr><td><a href="https://eprint.iacr.org/2026/1581" target="_blank" rel="noopener">AFS-KEM, pMAKE and pUAKE</a><small>Zhao et al.</small></td><td>ePrint 2026/1581<br>Tables 1 and 2, pp. 6 and 25</td><td>Message flow, handshake bytes, composite-key failure rate and the AFS-MLKEM parameters. <span class="l s">Sourced</span></td></tr>
+<tr><td><a href="https://eprint.iacr.org/2025/1755" target="_blank" rel="noopener">DAKE, Maul</a><small>Beguinet et al.</small></td><td>ePrint 2025/1755<br>Tables 3 and 5, pp. 7 and 20</td><td>Per-message sizes, the Maul failure rate and the Hint-MLWE parameters. <span class="l s">Sourced</span></td></tr>
+<tr><td><a href="https://eprint.iacr.org/2021/570" target="_blank" rel="noopener">CL, quantum sieving</a></td><td>ePrint 2021/570<br>Theorem 6 and Fig. 5, p. 25<br>Corollary 1, p. 3</td><td>Exponents of the idealised quantum sieve, hence the quantum ceiling. <span class="l e">Estimated</span></td></tr>
+<tr><td><a href="https://eprint.iacr.org/2024/1692" target="_blank" rel="noopener">Quantum sieve resources</a><small>Doriguello et al.</small></td><td>ePrint 2024/1692<br>Sections 3 and 8, Table 3, p. 38</td><td>Qubit and Toffoli counts of one Grover search, and surface-code costs. <span class="l e">Estimated</span></td></tr>
+</table></div>
+<h3>Tools</h3>
+<div class="tw"><table><tr><th>Tool</th><th>Pinned at</th><th>Feeds</th></tr>
+<tr><td><a href="https://github.com/malb/lattice-estimator" target="_blank" rel="noopener">lattice-estimator</a></td><td class="h">7d59f866655362ea8eab803dbc833710c2bc362a</td><td>Attack costs of every ML-KEM, AFS and Maul parameter set, under four cost models. <span class="l e">Estimated</span></td></tr>
+<tr><td><a href="https://github.com/pq-crystals/security-estimates" target="_blank" rel="noopener">security-estimates</a></td><td class="h">75c26949a902ca297b181375bfb7cfaf22cce784</td><td>Core-SVP, classical and quantum, and failure rates. <span class="l e">Estimated</span></td></tr>
+<tr><td><a href="https://github.com/tlegavre/dake_estimator" target="_blank" rel="noopener">dake_estimator</a></td><td class="h">883bf0f0ae7a227d9ed3cd7dd3574411077d1ce1</td><td>Hint-MLWE security of the Maul parameters. <span class="l e">Estimated</span></td></tr>
+<tr><td><a href="https://github.com/fplll/g6k" target="_blank" rel="noopener">G6K</a></td><td class="h">c71e084dd003e1ffbfe8c91a7211b0ce9da22245</td><td>The classical attack, run on small ML-KEM-like instances. <span class="l m">Measured</span></td></tr>
+<tr><td>Qiskit Aer and SageMath</td><td class="h">Sage 10.10</td><td>The Grover toy simulation and the estimator scripts.</td></tr>
+</table></div>
+
+<h2>Rebuild any number yourself</h2>
+<p class="intro">Everything runs in one Docker image with the tools pinned. The repository has the setup steps and the command behind every number.</p>
+<div class="pin">
+ <div><span>Base image</span><span>Ubuntu 24.04, pinned by digest</span></div>
+ <div><span>SageMath</span><span>10.10, Python 3.12</span></div>
+ <div><span>lattice-estimator</span><span class="h">7d59f86</span></div>
+ <div><span>security-estimates</span><span class="h">75c2694</span></div>
+ <div><span>G6K</span><span class="h">c71e084</span></div>
+ <div><span>dake_estimator</span><span class="h">883bf0f</span></div>
+</div>
+<a class="gh" href="https://github.com/VascoPires04/adoptai-quomms" target="_blank" rel="noopener">Open the repository on GitHub →</a>
+</main>
+</body>
+</html>
