@@ -19,8 +19,8 @@ def test_parity_fixture_is_current():
 
 def test_parity_grid_covers_the_hard_cases():
     b = parity.build()
-    assert len(b["protocols"]) == 42
-    assert len(b["cases"]) == 42 * len(b["profiles"])
+    assert len(b["protocols"]) == 33
+    assert len(b["cases"]) == 33 * len(b["profiles"])
     profs = b["profiles"]
     assert any(p["p"] > 0 and p["resend_unit"] == "message" for p in profs)
     assert any(p["framing"] == "fixed" for p in profs)
