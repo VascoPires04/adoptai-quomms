@@ -1,7 +1,8 @@
-// Guided tour of the Calculator: a spotlight on one element at a time, the rest of the page
+// Guided tour (Calculator and Lab): a spotlight on one element at a time, the rest of the page
 // dimmed, and a short card with Back / Next / Skip. Opens by itself on the first visit
 // (remembered in localStorage) and again from the Tutorial button.
 import { useEffect, useRef, useState } from 'react'
+import './tour.css'
 
 export interface TourStep {
   sel: string                    // CSS selector of the element to light up
@@ -10,13 +11,12 @@ export interface TourStep {
   before?: () => void | (() => void)   // prepare the page; may return a cleanup
 }
 
-const KEY = 'quomms.tour.v1'
-export const tourSeen = (): boolean => { try { return localStorage.getItem(KEY) === '1' } catch { return true } }
-const markSeen = () => { try { localStorage.setItem(KEY, '1') } catch { /* private mode: ignore */ } }
+export const tourSeen = (key: string): boolean => { try { return localStorage.getItem(key) === '1' } catch { return true } }
+const markSeen = (key: string) => { try { localStorage.setItem(key, '1') } catch { /* private mode: ignore */ } }
 
 const PAD = 6, CARD_W = 280, GAP = 14, DUR = 450
 
-export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolean; onClose: () => void }) {
+export function Tour({ steps, open, onClose, storageKey }: { steps: TourStep[]; open: boolean; onClose: () => void; storageKey: string }) {
   const [i, setI] = useState(0)
   const [, force] = useState(0)                 // re-render when the card side changes
   const stepsRef = useRef(steps)
@@ -38,13 +38,17 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
     if (!open) return
     const step = stepsRef.current[i]
     const cleanup = step.before?.()
-    const t = window.setTimeout(() => {
+    // the element may appear a moment later (a page change, data loading): look for it a few times
+    let tries = 0, t = 0
+    const find = () => {
       const el = document.querySelector(step.sel)
+      if (!el && tries++ < 20) { t = window.setTimeout(find, 100); return }
       elRef.current = el
       from.current = cur.current; t0.current = performance.now()
       if (el) el.scrollIntoView({ block: window.innerWidth < 860 ? 'center' : 'nearest', behavior: 'smooth' })
       force((n) => n + 1)
-    }, 90)
+    }
+    t = window.setTimeout(find, 90)
     nextRef.current?.focus({ preventScroll: true })
     return () => { clearTimeout(t); if (typeof cleanup === 'function') cleanup() }
   }, [open, i])
@@ -69,6 +73,12 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
         if (sp) { sp.style.opacity = '1'; sp.style.transform = `translate(${n.x}px,${n.y}px)`; sp.style.width = n.w + 'px'; sp.style.height = n.h + 'px' }
         const cd = cardRef.current
         if (cd) place(cd, n)
+      } else {
+        // nothing to light up (the element is not on the page): dim everything, card centred
+        cur.current = null
+        const sp = spotRef.current, cd = cardRef.current
+        if (sp) sp.style.opacity = '0'
+        if (cd) place(cd, { x: window.innerWidth / 2 - CARD_W / 2, y: window.innerHeight / 2 - 120, w: 0, h: 0 })
       }
       raf = requestAnimationFrame(tick)
     }
@@ -88,7 +98,7 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
   })
 
   if (!open) return null
-  const close = () => { markSeen(); onClose() }
+  const close = () => { markSeen(storageKey); onClose() }
   const next = () => (i < steps.length - 1 ? setI(i + 1) : close())
   const s = steps[i]
 

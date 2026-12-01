@@ -135,20 +135,9 @@ td .tg,.mr .tg{background:none;padding:0;border-radius:0}
 td .tg.mat{color:var(--mu);font-weight:400}
 .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#sgX button{flex:none;padding:6px 10px;white-space:nowrap}
 
-/* Guided tour */
+/* Tutorial button */
 .tbtn{order:9;margin-left:auto;background:transparent;border:1px solid var(--ln2);color:var(--mu);border-radius:4px;padding:5px 12px;font:500 12px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer}
 .tbtn:hover{color:var(--tx);border-color:var(--mu)}
-.tour-block{position:fixed;inset:0;z-index:40}
-.tour-spot{position:fixed;left:0;top:0;z-index:41;border-radius:6px;box-shadow:0 0 0 2px var(--ac),0 0 0 200vmax rgba(4,7,9,.68);pointer-events:none;will-change:transform,width,height}
-.tour-card{position:fixed;z-index:42;background:#1C242A;border:1px solid var(--ln2);border-radius:6px;padding:14px 16px;box-sizing:border-box}
-.tour-card b{display:block;font-size:14px;font-weight:600;margin-bottom:6px;color:var(--tx)}
-.tour-card p{margin:0 0 12px;color:#B7C0BB;font-size:13px;line-height:1.5}
-.tour-ft{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--mu);font-size:12px}
-.tour-skip{background:none;border:0;color:var(--mu);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
-.tour-btns{display:flex;gap:8px}
-.tour-btns button{font:500 12px "IBM Plex Sans",system-ui,sans-serif;border-radius:4px;padding:6px 14px;cursor:pointer;border:1px solid var(--ln2);background:transparent;color:var(--tx)}
-.tour-btns button.nx{background:var(--ac);color:#10140D;border-color:var(--ac)}
-
 
 /* Wide screens: the right-hand side fits the window. Only the input panel scrolls; the chart
    takes the height that is left and the comparison table scrolls inside its own panel. */

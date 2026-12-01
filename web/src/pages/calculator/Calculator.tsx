@@ -5,7 +5,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { confirmsOnlyInOptional, forward, withOptional, type ProtocolRow } from '../../lib/linkModel'
 import { Nav } from '../../shared/Nav'
-import { Tour, tourSeen, type TourStep } from './Tour'
+import { Tour, tourSeen, type TourStep } from '../../shared/Tour'
 
 // ---------------------------------------------------------------- types and constants
 interface Row extends ProtocolRow {
@@ -45,6 +45,7 @@ const COL: Record<string, string> = {
 }
 const LT: Record<string, string> = { sourced: 's', estimated: 'e', measured: 'm', assumed: 'a' }
 const TAGTXT: Record<string, string> = { e: 'Estimated', m: 'Measured', s: 'Sourced', a: 'Your input' }
+const TOUR_KEY = 'quomms.tour.v1'
 const NOHOVER = typeof matchMedia !== 'undefined' && matchMedia('(hover: none)').matches
 
 // ---------------------------------------------------------------- helpers
@@ -173,7 +174,7 @@ export function Calculator() {
       .then((b) => setRows(b.rows)).catch(() => setFailed(true))
   }, [])
   useEffect(() => {
-    if (!rows || tourSeen()) return
+    if (!rows || tourSeen(TOUR_KEY)) return
     const t = window.setTimeout(() => startTour(), 700)
     return () => clearTimeout(t)
   }, [rows])  // eslint-disable-line react-hooks/exhaustive-deps
@@ -433,7 +434,7 @@ export function Calculator() {
         <p className="foot">Handshake bytes come from the cited papers (sourced; a total is estimated where an item size is derived, see the tag); link settings are your inputs; times, Core-SVP and the quantum band are estimated (asymptotic, logical cost, not physical). Nothing here says a configuration is secure for a number of years.</p>
       </main>
     </div>
-    <Tour steps={TOUR} open={tour} onClose={() => { setTour(false); if (!ran) setS((s) => ({ ...s, sel: null })) }} />
+    <Tour storageKey={TOUR_KEY} steps={TOUR} open={tour} onClose={() => { setTour(false); if (!ran) setS((s) => ({ ...s, sel: null })) }} />
     <div className="tip" id="tip" style={{ opacity: tip.on ? 1 : 0, left: tip.x, top: tip.y }}>{tip.node}</div>
   </>
 }
