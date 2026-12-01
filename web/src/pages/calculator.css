@@ -1,6 +1,6 @@
 :root{--bg:#0F1418;--bg2:#12181D;--ln:#26303A;--ln2:#3A4752;--tx:#DDE2DE;--mu:#98A39E;--ac:#9BB27C;--ac2:#C9A15B;--sr:#7FA7B0;--cl:#B58B7B;--bad:#C4705F;color-scheme:dark}
 *{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--tx);font:13px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+body{background:var(--bg);color:var(--tx);font:13px/1.45 "IBM Plex Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
 .mono,.kv,.tg,.hl,.cap{font-family:'IBM Plex Mono',monospace}
 .app{display:grid;grid-template-columns:292px minmax(0,1fr);min-height:calc(100vh - 48px)}
 aside{border-right:1px solid var(--ln);background:var(--bg2);padding:6px 20px 28px;position:sticky;top:0;align-self:start;height:calc(100vh - 48px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--ln) transparent}
@@ -11,9 +11,9 @@ input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:2px;
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:16px;background:var(--ac);border:0;border-radius:1px;cursor:ew-resize}
 input[type=range]::-moz-range-thumb{width:10px;height:16px;background:var(--ac);border:0;border-radius:1px;cursor:ew-resize}
 .seg{display:flex;border:1px solid var(--ln2)}
-.seg button{flex:1;background:transparent;border:0;border-right:1px solid var(--ln2);color:var(--mu);padding:7px 4px;font:500 11.5px Inter;cursor:pointer;transition:.15s}
+.seg button{flex:1;background:transparent;border:0;border-right:1px solid var(--ln2);color:var(--mu);padding:7px 4px;font:500 11.5px "IBM Plex Sans";cursor:pointer;transition:.15s}
 .seg button:last-child{border:0}.seg button:hover{color:var(--tx)}.seg button.on{background:var(--ac);color:#10140D}
-select{width:100%;background:var(--bg);border:1px solid var(--ln2);color:var(--tx);padding:8px 10px;font:12px Inter;border-radius:0;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mu) 50%),linear-gradient(135deg,var(--mu) 50%,transparent 50%);background-position:calc(100% - 15px) 14px,calc(100% - 10px) 14px;background-size:5px 5px;background-repeat:no-repeat}
+select{width:100%;background:var(--bg);border:1px solid var(--ln2);color:var(--tx);padding:8px 10px;font:12px "IBM Plex Sans";border-radius:0;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mu) 50%),linear-gradient(135deg,var(--mu) 50%,transparent 50%);background-position:calc(100% - 15px) 14px,calc(100% - 10px) 14px;background-size:5px 5px;background-repeat:no-repeat}
 .adv>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;color:var(--mu);font-size:12px;padding:6px 0}.adv>summary::-webkit-details-marker{display:none}.adv[open]>summary .pl{transform:rotate(45deg)}.pl{display:inline-block;transition:.2s}
 .lim{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin-bottom:10px;font-size:12px;color:var(--mu)}
 .lim input[type=checkbox]{accent-color:var(--ac)}
@@ -47,7 +47,7 @@ table{border-collapse:collapse;width:100%;font-size:11.5px}
 th{font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mu);text-align:right;padding:0 6px 8px;border-bottom:1px solid var(--ln);white-space:nowrap}
 th:first-child,td:first-child{text-align:left;padding-left:0}
 td{padding:8px 5px;border-bottom:1px solid color-mix(in srgb,var(--ln) 60%,transparent);text-align:right;font:400 11.5px 'IBM Plex Mono',monospace;white-space:nowrap}
-td:first-child{font-family:Inter;font-size:12px}tr.sel td{background:color-mix(in srgb,var(--ac) 8%,transparent)}tr{cursor:pointer}tr:hover td{background:color-mix(in srgb,var(--ac) 5%,transparent)}
+td:first-child{font-family:"IBM Plex Sans";font-size:12px}tr.sel td{background:color-mix(in srgb,var(--ac) 8%,transparent)}tr{cursor:pointer}tr:hover td{background:color-mix(in srgb,var(--ac) 5%,transparent)}
 .pd{padding:12px 18px 16px;overflow-x:auto}
 .tip{position:fixed;z-index:9;pointer-events:none;background:#0A0E11;border:1px solid var(--ln2);padding:9px 11px;font-size:11.5px;max-width:300px;line-height:1.5;opacity:0;transition:opacity .1s}.tip b{font-weight:600}.tip div{color:var(--mu)}
 .foot{font-size:11px;color:var(--mu);margin-top:18px;line-height:1.6;max-width:900px}
@@ -57,9 +57,9 @@ td:first-child{font-family:Inter;font-size:12px}tr.sel td{background:color-mix(i
 
 
 /* Type: sans for the interface, tabular figures for numbers, mono only for logs */
-body{font-family:Inter,system-ui,sans-serif}
+body{font-family:"IBM Plex Sans",system-ui,sans-serif}
 .kv,td,.f>label b,.status,.lim input[type=number],input[type=number],.mr span{font-variant-numeric:tabular-nums}
-.mono,.kv,.tg,.hl,.cap,.f>label b,.lim input[type=number],.hd p,svg text,.mr,th,td,.crumb,.bk,.bk input,.status,input[type=number]{font-family:Inter,system-ui,sans-serif}
+.mono,.kv,.tg,.hl,.cap,.f>label b,.lim input[type=number],.hd p,svg text,.mr,th,td,.crumb,.bk,.bk input,.status,input[type=number]{font-family:"IBM Plex Sans",system-ui,sans-serif}
 .hl{font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--tx)}.hl i{display:none}
 .tg{display:inline-block;font-size:10.5px;font-weight:500;letter-spacing:0;text-transform:none;line-height:1.5;padding:0 7px;border:1px solid color-mix(in srgb,var(--c,var(--mu)) 45%,transparent);border-radius:3px}
 .tg:before,.tg:after{content:none}
@@ -79,7 +79,7 @@ td .mat{display:table;margin:4px 0 0;font-size:10px}
 /* phones: inputs fold behind one bar; table rows become cards */
 .intog{display:none}
 @media(max-width:860px){
- .intog{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;background:transparent;border:0;color:var(--tx);font:500 13px Inter,system-ui,sans-serif;padding:14px 0;cursor:pointer;text-align:left}
+ .intog{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;background:transparent;border:0;color:var(--tx);font:500 13px "IBM Plex Sans",system-ui,sans-serif;padding:14px 0;cursor:pointer;text-align:left}
  .intog span{display:flex;flex-direction:column;gap:3px;min-width:0}.intog span b{font-weight:600}
  .intog span{color:var(--mu);font-size:12px}.intog span b{color:var(--tx);font-size:13.5px}
  .intog i{font-style:normal;font-size:20px;color:var(--ac);flex:none}
@@ -97,7 +97,7 @@ td .mat{display:table;margin:4px 0 0;font-size:10px}
 }
 
 /* before the first calculation: empty chart frame and the Calculate button */
-.btn{background:var(--ac);color:#10140D;border:0;padding:10px 18px;font:600 12.5px Inter,system-ui,sans-serif;letter-spacing:.02em;cursor:pointer}
+.btn{background:var(--ac);color:#10140D;border:0;padding:10px 18px;font:600 12.5px "IBM Plex Sans",system-ui,sans-serif;letter-spacing:.02em;cursor:pointer}
 .btn:hover{filter:brightness(1.08)}
 aside .btn.calc{width:100%;margin-top:22px}
 .cph{position:relative}
@@ -126,3 +126,10 @@ aside .btn.calc{width:100%;margin-top:22px}
 .cap>span{white-space:nowrap}@media(max-width:860px){.cap{gap:6px;flex-wrap:wrap}.cap .tg{font-size:10px;padding:0 5px}}
 
 .hint{margin:8px 0 0;color:var(--mu);line-height:1.45}.lvn{display:block;margin-top:3px;color:var(--mu)}.lvt{margin:10px 0 0;color:var(--mu);line-height:1.45}
+
+/* Look: 4 px corners on panels and controls; labels as soft pills on the numbers, plain coloured text in tables */
+.pn,.kp,.seg,select,.lim input[type=number],.btn,.err,.cph,.tip,.inf .pop,#tbl.rt tr{border-radius:4px}
+.kp,.seg{overflow:hidden}
+.tg{border:0;border-radius:999px;padding:1px 8px;background:color-mix(in srgb,var(--c,var(--mu)) 15%,transparent)}
+td .tg,.mr .tg{background:none;padding:0;border-radius:0}
+td .tg.mat{color:var(--mu);font-weight:400}
