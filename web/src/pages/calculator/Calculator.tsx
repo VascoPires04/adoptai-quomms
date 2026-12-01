@@ -113,6 +113,8 @@ export function Calculator() {
   const [failed, setFailed] = useState(false)
   const [S, setS] = useState<State>(INITIAL)
   const [ran, setRan] = useState(false)
+  const [side, setSide] = useState(true)          // desktop: the input panel can fold away
+  const [info, setInfo] = useState<string | null>(null)  // which info popup is pinned open
   const [inOpen, setInOpen] = useState(true)
   const [tip, setTip] = useState<{ node: ReactNode; x: number; y: number; on: boolean }>({ node: null, x: 0, y: 0, on: false })
   const width = useWidth()
@@ -206,6 +208,19 @@ export function Calculator() {
   const base = rowsAll.find((x) => x.d.level === D.level && (x.d.protocol === 'MLKEM-AKE' || x.d.protocol === 'MLKEM-UAKE'))
   const hi14 = Math.round(0.12 * D.svp)
   const mlkem = rowsAll.find((x) => x.d.level === D.level && x.d.params === 'ML-KEM' && x.d.protocol.startsWith('MLKEM'))
+  // one or two sentences behind the ⓘ of each number
+  const INFO: Record<string, string> = {
+    'Handshake': 'All the bytes the key exchange sends, before packet headers. The line below adds the headers.',
+    'Time to key': "How long until both sides share the key: every message up to the one that confirms it, at your link's rate and delay.",
+    'Security': S.met === 'svp' ? 'Core-SVP: the core cost of the cheapest known attack, in bits. Higher is harder to break.'
+      : S.met === 'adps' ? 'Cost of the cheapest attack from the lattice-estimator (ADPS16 model), in bits. Higher is harder to break.'
+        : "Lower end of the lattice-estimator's cost-model band, in bits. Higher is harder to break.",
+    'Quantum band': 'How many bits an idealised quantum attack could remove from the security figure.',
+    'Failure rate': 'Chance that the two sides end up with different keys in one exchange. Smaller is better.',
+  }
+  const Info = ({ k }: { k: string }) => <span className={info === k ? 'inf on' : 'inf'}>
+    <button type="button" aria-label={`About ${k}`} onClick={(e) => { e.stopPropagation(); setInfo(info === k ? null : k) }}>i</button>
+    <span className="pop" role="tooltip">{INFO[k]}</span></span>
   const kv: [string, ReactNode, string, ReactNode, string][] = [
     ['Handshake', fB(D.total), 'B', `${fB(R.bytes)} B on the wire with headers` + (base ? (D.id === base.d.id ? ' · the baseline' : ` · baseline ${fB(base.d.total)} B`) : ''), LT[D.labels?.total] || 's'],
     ['Time to key', R.tkey != null ? ge + fT(R.tkey).replace(' s', '') : ge + fT(R.ths).replace(' s', ''), 's',
@@ -276,17 +291,19 @@ export function Calculator() {
 
   return <>
     <Nav page="calculator" />
-    <div className="app">
-      {aside}
+    <div className={side ? 'app' : 'app folded'} onClick={() => info && setInfo(null)}>
+      <div className="side">{aside}
+        <button type="button" className="fold" aria-label={side ? 'Hide the inputs' : 'Show the inputs'} aria-expanded={side} onClick={() => setSide(!side)}>
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button></div>
       <main id="main">
         {/* the title row is always there (no jump when a point is picked); placeholder until then */}
         <div className="hd"><h2 id="ttl" ref={ttl} style={NO ? { color: 'var(--mu)' } : undefined}>{NO ? 'No protocol selected' : `${NAME(D)} · level ${D.level}`}</h2>{!NO && <Mat d={D} />}<p id="meta" /></div>
         <div className="kp" id="kp">{NO
           // nothing selected yet: the same five cards with their titles, no numbers. Handshake and
           // failure tags depend on the protocol (sourced or estimated), so they appear once a point is chosen.
-          ? kv.map((k, i) => <div className="k" key={k[0]}><div className="cap"><span>{k[0]}</span>{i === 0 || i === 4 ? null : <Tag k="e" />}</div>
+          ? kv.map((k, i) => <div className="k" key={k[0]}><div className="cap"><span>{k[0]}<Info k={k[0]} /></span>{i === 0 || i === 4 ? null : <Tag k="e" />}</div>
             <div className="kv" style={{ color: 'var(--mu)', opacity: 0.45 }}>—<small>{k[2]}</small></div><div className="ks">{i === 0 && ran ? 'Click a point in the chart to see its numbers' : ''}</div></div>)
-          : kv.map((k, i) => <div className={i === 1 ? 'k sel' : 'k'} key={k[0]}><div className="cap"><span>{k[0]}</span><Tag k={k[4]} /></div>
+          : kv.map((k, i) => <div className={i === 1 ? 'k sel' : 'k'} key={k[0]}><div className="cap"><span>{k[0]}<Info k={k[0]} /></span><Tag k={k[4]} /></div>
             <div className="kv">{k[1]}<small>{k[2]}</small></div><div className="ks">{k[3]}</div></div>)}</div>
         <div className="grid">
           <div className="pn"><div className="ph" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 14, flexWrap: 'wrap' }}>
