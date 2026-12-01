@@ -1,0 +1,49 @@
+{
+  "label": "estimated",
+  "description": "FrodoKEM security estimates. Instance: FrodoKEM ciphertext LWE instance, n secret dim, m = n + nbar = n + 8 samples (FrodoKEM p.19, p.23; authors' estimates.py); chi approximated by DiscreteGaussian(sigma); IND-CPA loss of 4 bits (Thm 3, p.20) not subtracted. Parameters: FrodoKEM (Glabush et al., 2025-10-07) Table 1, p.19; Table 3, p.20 (sourced): n = 640 / 976 / 1344, q = 2^15 / 2^16 / 2^16, nbar = mbar = 8, sigma = 2.8 / 2.3 / 1.4, levels 1 / 3 / 5. Failure rate 2^-138.7 / 2^-199.6 / 2^-252.5: FrodoKEM (Glabush et al., 2025-10-07) Table 4, p.20: failure rate of FrodoPKE (sourced), failure_label sourced. Table 6 (sourced, FrodoKEM (Glabush et al., 2025-10-07) Table 6, p.25) is stored as constants in frodo_params.TABLE6 (36 cells, Q-RW included as sourced context only; Q-RW is never in the quantum column). Tools: lattice-estimator 7d59f866655362ea8eab803dbc833710c2bc362a (same 8 attacks as Maul and AFS, min over attacks per cost model, 6 cost models, m = n + 8) and the Core-SVP column from security-estimates MLWE_security.py, block sizes from the slow test in estimator/tests/test_frodo.py on code 47b9ec0 on 2026-12-01T10:02:07Z. Decision (João, 2026-11-30): the Core-SVP column is plain constant x beta, bits floored, the same tool and formula as ML-KEM and AFS, even if it misses Table 6. Table 6 adds d4f and a log2(beta dff) term (p.24), so it is a different formula; no published-number test applies to this column. Gap of our Core-SVP primal (floored) to Table 6 primal uSVP (C-LSF, Q-Grover): FrodoKEM-640: classical 142 vs 138.5 (+3.5), quantum 128 vs 126.5 (+1.5); FrodoKEM-976: classical 206 vs 199.8 (+6.2), quantum 187 vs 182.2 (+4.8); FrodoKEM-1344: classical 272 vs 261.8 (+10.2), quantum 246 vs 238.5 (+7.5). Quantum mode (lattice-estimator block): Core-SVP 0.265·β, logical cost, asymptotic, QRAM access at unit cost, no error correction, not physical cost. Quantum mode (Core-SVP block): Core-SVP log2 sqrt(13/9) ≈ 0.2653·β, logical cost, asymptotic, QRAM access at unit cost, no error correction, not physical cost. Paranoid is a lower bound, not an attack. The two tools use different constants (external/lattice-estimator/estimator/reduction.py lines 668-672 (ADPS16.__call__, dict c: 0.2920, 0.2650, 0.2075)). Versions: the paper used lattice-estimator 5ba00f5 (p.23 fn.10) with custom cost models (C-LSF, Q-Grover, Q-RW with d4f and a log2(beta dff) term, p.24). We use 7d59f86 with the standard models, so our lattice-estimator rows are not Table 6. Authors' scripts: PQCrypto-LWEKE e1edeb3af1fae0d5727683bd2f5465280ec2437a (estimates/). Noise: the real chi is the Table 3 table (p.20). Every row uses DiscreteGaussian(sigma) for S and E (same chi, Alg. 5 p.13). The authors' estimates.py approximates chi by its sigma too. noise_label assumed on every row. Samples: m = n + nbar = n + 8, the ciphertext instance (pp.19, 23; the authors' estimates.py has m = n + bar_n). The public key instance has fewer samples and is at least as hard (p.23). The 4-bit IND-CPA loss (Thm 3, p.20) is not subtracted. Authors' scripts (rows with role authors_reproduction): reproduce Table 6 primal uSVP C-LSF and Q-Grover within 1 bit (largest deviation 0.00 bits); largest deviation over all 36 cells 0.00 bits. Kyber cost model excluded: in table_all.sage / results/estimates.csv it has no dual_hybrid (known issue 23), so the min over all attacks would not be comparable with other models. Scope: LWE key and ciphertext recovery only. Not covered: beyond-core-SVP (Table 7), IND-CCA analysis, decryption-failure attacks, side channels, multi-target attacks. Run: (a) at commit 4649a0d: scripts/in-docker.sh -d frodo_sage env FRODO_SLOW=1 sage estimator/frodo_lattice.sage, docker logs frodo_sage > results/frodo_security.sage_stdout.csv 2> frodo_sage.err; (b) on code 47b9ec0: env FRODO_SLOW=1 python -m pytest -q estimator/tests/test_frodo.py -s (inside the container, scripts/in-docker.sh -d frodo_slow ...); (c) authors: docker run -d --name frodo_authors -e PYTHONDONTWRITEBYTECODE=1 -e FRODO_SLOW=1 -e FRODO_LE_DIR=/le -v \"$PWD\":/work -v \"$HOME/frodo-le-5ba00f5\":/le:ro -w /work adoptai-quomms sage estimator/frodo_authors.sage (at commit 4649a0d; /le = scratch clone of lattice-estimator 5ba00f56dd1086c3a42b98fc596c64907adb96ff with an empty lattice_estimator/__init__.py, outside the repo; exit 0, 09:40:43Z to 09:41:34Z); (d) python3 estimator/frodo_merge.py; (e) scripts/provenance.sh; (f) estimator/frodo_meta.py; exit_code 0, threads 1, 632 s",
+  "date": "2026-12-01T11:03:25+01:00",
+  "user": "João Martins",
+  "repo_commit": "8c823b1fc0974fba0bd94445559961e8e6ee1429",
+  "repo_dirty": false,
+  "lattice_estimator_commit": "7d59f866655362ea8eab803dbc833710c2bc362a",
+  "g6k_submodule_commit": "c71e084dd003e1ffbfe8c91a7211b0ce9da22245",
+  "security_estimates_commit": "75c26949a902ca297b181375bfb7cfaf22cce784",
+  "dake_estimator_commit": "883bf0f0ae7a227d9ed3cd7dd3574411077d1ce1",
+  "leaky_lwe_estimator_commit": "0a9caf8bf0f80097724e0c6147194c52c6b90f86",
+  "image_id": "sha256:e6dc0299f54cb2dc2fd007a5b8a1fa5d45f8f14748219f2d84a7b3402876a042",
+  "cpu": "Intel(R) Core(TM) Ultra 7 165H",
+  "nproc": 22,
+  "pqcrypto_lweke_commit": "e1edeb3af1fae0d5727683bd2f5465280ec2437a",
+  "sage_run_commit": "4649a0d",
+  "threads": 1,
+  "run_start": "2026-12-01T09:40:36Z",
+  "run_end": "2026-12-01T09:51:08Z",
+  "run_seconds": 632,
+  "exit_code": 0,
+  "core_svp_tool": "security-estimates MLWE_security.py",
+  "core_svp_test_commit": "47b9ec0",
+  "core_svp_test_date": "2026-12-01T10:02:07Z",
+  "authors_run_date": "2026-12-01T09:41:34Z",
+  "authors_command": "docker run -d --name frodo_authors -e PYTHONDONTWRITEBYTECODE=1 -e FRODO_SLOW=1 -e FRODO_LE_DIR=/le -v \"$PWD\":/work -v \"$HOME/frodo-le-5ba00f5\":/le:ro -w /work adoptai-quomms sage estimator/frodo_authors.sage (at commit 4649a0d; /le = scratch clone of lattice-estimator 5ba00f56dd1086c3a42b98fc596c64907adb96ff with an empty lattice_estimator/__init__.py, outside the repo; exit 0, 09:40:43Z to 09:41:34Z)",
+  "core_svp_gap_to_table6": {
+    "FrodoKEM-640": {
+      "ours_c": 142,
+      "table6_c_lsf": 138.5,
+      "ours_q": 128,
+      "table6_q_grover": 126.5
+    },
+    "FrodoKEM-976": {
+      "ours_c": 206,
+      "table6_c_lsf": 199.8,
+      "ours_q": 187,
+      "table6_q_grover": 182.2
+    },
+    "FrodoKEM-1344": {
+      "ours_c": 272,
+      "table6_c_lsf": 261.8,
+      "ours_q": 246,
+      "table6_q_grover": 238.5
+    }
+  },
+  "paper_lattice_estimator_commit": "5ba00f56dd1086c3a42b98fc596c64907adb96ff"
+}
