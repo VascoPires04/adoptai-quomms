@@ -61,7 +61,7 @@ export function Estimator() {
     <DistEditor label="Secret distribution" value={p.secret} onChange={(d) => set({ secret: d })} />
     <DistEditor label="Error distribution" value={p.error} onChange={(d) => set({ error: d })} />
     <div className="hl"><i>·</i>Evaluation</div>
-    <Field label="Mode"><Seg value={p.mode} onChange={(v) => setP({ ...p, mode: v })} options={[['rough', 'Quick (Core-SVP)'], ['full', 'Every attack']]} /></Field>
+    <Field label="Mode"><Seg value={p.mode} onChange={(v) => setP({ ...p, mode: v })} options={[['rough', 'Quick (ADPS16)'], ['full', 'Every attack']]} /></Field>
     {p.mode === 'full' && <>
       <Field label="Classical cost models">{CLASSICAL.map((m) =>
         <label className="chk" key={m}><input type="checkbox" checked={p.models.includes(m)} onChange={() => toggle(m)} />{m}</label>)}</Field>
@@ -91,6 +91,7 @@ function EstimatorResult({ r }: { r: Result }) {
   })
   return <>
     <div className="h4">Cheapest attack per cost model</div>
+    <p className="note" style={{ marginTop: 0 }}>Full attack costs from the lattice-estimator. They differ from the Core-SVP figure in the Calculator (117 bits for ML-KEM-512), which counts one shortest-vector search only; the ADPS16 row matches the Calculator's ADPS16 measure.</p>
     <Kpis items={kpis} />
     <Table head={['Attack', ...models.map((m) => QUANTUM.includes(m) ? `${m} (q)` : m)]}
       rows={attacks.map((a) => [a, ...models.map((m) => {

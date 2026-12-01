@@ -16,3 +16,4 @@
 @keyframes hint-life{0%{opacity:0}8%{opacity:1}75%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.hint svg{animation:none}}
 .hint-a{display:block;width:22px;height:22px;font-style:normal}
+.hint.below{flex-direction:column-reverse}.hint.below .hint-a{transform:rotate(180deg)}

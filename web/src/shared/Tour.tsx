@@ -195,10 +195,14 @@ export function Hint({ sel, text, run, onDone }: { sel: string; text: string; ru
     const follow = () => {
       const h = ref.current, r = el.getBoundingClientRect()
       if (h) {
-        // keep the label inside the window; the arrow stays over the button
+        // keep the label inside the window; the arrow stays over the button. When there is
+        // no room above (the top menu), sit below the button and point up. Hidden during a tour.
         const cx = r.left + r.width / 2, w = h.offsetWidth
         const left = Math.max(8, Math.min(cx - w / 2, window.innerWidth - w - 8))
-        h.style.left = left + 'px'; h.style.top = r.top - h.offsetHeight - 4 + 'px'
+        const below = r.top - h.offsetHeight - 4 < 56
+        h.classList.toggle('below', below)
+        h.style.opacity = document.querySelector('.tour-card') ? '0' : ''
+        h.style.left = left + 'px'; h.style.top = (below ? r.bottom + 4 : r.top - h.offsetHeight - 4) + 'px'
         const a = h.querySelector<HTMLElement>('.hint-a')
         if (a) a.style.marginLeft = (cx - left - 11) + 'px'
       }

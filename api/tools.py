@@ -223,14 +223,21 @@ class EstimatorTool(Tool):
     def max_seconds(self, p):
         return 300 if p["mode"] == "rough" else EST_MAX_MINUTES * 60
 
+    # The first run after the server starts also loads Sage and the estimator from disk
+    # (about 45 s measured in the jury review, 2026-12-01); later runs find them cached.
+    warm = False
+    LOAD_S = 45.0
+
     def expected_seconds(self, p):
         """Measured on ML-KEM-512 sizes: rough ~6 s; full ~10 s per model (more for large n or slow attacks)."""
+        load = 0.0 if EstimatorTool.warm else self.LOAD_S
         if p["mode"] == "rough":
-            return 6.0
+            return 6.0 + load
         per = 10.0 * max(1.0, p["n"] / 512) * (6 if p["include_slow"] else 1)
-        return 5.0 + per * len(p["models"])
+        return 5.0 + per * len(p["models"]) + load
 
     def parse(self, p, workdir, log, partial):
+        EstimatorTool.warm = True
         path = os.path.join(workdir, "out.json")
         if not os.path.exists(path):
             if partial:

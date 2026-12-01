@@ -63,7 +63,7 @@ const TOOL_TOURS: Record<string, TourStep[]> = {
     inp(F('Start from'), 'Start from', 'Start from a known scheme, ML-KEM or FrodoKEM, or choose Your parameters and type your own.'),
     inp(F('Dimension n', 'Modulus q', 'Samples m'), 'The parameters', 'The size of the problem: dimension n, modulus q and the number of samples m. Leave m empty to use n.'),
     inp(F('Secret distribution', 'Error distribution'), 'Secret and error', 'How the secret and the noise are drawn. ML-KEM uses a centred binomial; FrodoKEM a narrow Gaussian.'),
-    inp(F('Mode'), 'Mode', 'Quick gives the Core-SVP figure in seconds. Every attack runs the full estimator and can take minutes.'),
+    inp(F('Mode'), 'Mode', 'Quick runs the main attacks under the ADPS16 cost model in seconds. Every attack runs the full estimator under the models you pick and can take minutes.'),
     inp(F('Classical cost models', 'Quantum cost models (idealised)'), 'Cost models', 'Each model prices the same attack differently. Pick several to see how much the answer moves.'),
     out('#tool-res', 'Run and read', 'Run it. You get the cheapest attack under each model, then every attack in a table, in bits of work.'),
   ],
