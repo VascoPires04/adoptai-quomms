@@ -12,7 +12,7 @@ export function Tag({ label, text }: { label: Label; text?: string }) {
 }
 
 export function Field({ label, value, children }: { label: string; value?: ReactNode; children: ReactNode }) {
-  return <div className="f"><label>{label}<b>{value}</b></label>{children}</div>
+  return <div className="f" data-f={label}><label>{label}<b>{value}</b></label>{children}</div>
 }
 
 export function Range({ value, min, max, step = 1, onChange }:

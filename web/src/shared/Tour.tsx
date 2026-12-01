@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import './tour.css'
 
 export interface TourStep {
-  sel: string                    // CSS selector of the element to light up
+  sel: string                    // CSS selector; several matches are lit up as one box
   title: string
   text: string
   before?: () => void | (() => void)   // prepare the page; may return a cleanup
@@ -30,7 +30,7 @@ export function Tour({ steps, open, onClose, storageKey }: { steps: TourStep[]; 
   const from = useRef<{ x: number; y: number; w: number; h: number } | null>(null)
   const t0 = useRef(0)
   const target = useRef<DOMRect | null>(null)
-  const elRef = useRef<Element | null>(null)
+  const elRef = useRef<Element[]>([])
 
   useEffect(() => { if (open) { setI(0); cur.current = null } }, [open])
 
@@ -41,11 +41,11 @@ export function Tour({ steps, open, onClose, storageKey }: { steps: TourStep[]; 
     // the element may appear a moment later (a page change, data loading): look for it a few times
     let tries = 0, t = 0
     const find = () => {
-      const el = document.querySelector(step.sel)
-      if (!el && tries++ < 20) { t = window.setTimeout(find, 100); return }
-      elRef.current = el
+      const els = Array.from(document.querySelectorAll(step.sel))
+      if (!els.length && tries++ < 20) { t = window.setTimeout(find, 100); return }
+      elRef.current = els
       from.current = cur.current; t0.current = performance.now()
-      if (el) el.scrollIntoView({ block: window.innerWidth < 860 ? 'center' : 'nearest', behavior: 'smooth' })
+      if (els.length) els[0].scrollIntoView({ block: window.innerWidth < 860 ? 'center' : 'nearest', behavior: 'smooth' })
       force((n) => n + 1)
     }
     t = window.setTimeout(find, 90)
@@ -59,9 +59,11 @@ export function Tour({ steps, open, onClose, storageKey }: { steps: TourStep[]; 
     let raf = 0
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
     const tick = () => {
-      const el = elRef.current
-      if (el && el.isConnected) {
-        const r = el.getBoundingClientRect()
+      const els = elRef.current.filter((e) => e.isConnected)
+      if (els.length) {
+        const rs = els.map((e) => e.getBoundingClientRect())
+        const l = Math.min(...rs.map((q) => q.left)), tp = Math.min(...rs.map((q) => q.top))
+        const r = new DOMRect(l, tp, Math.max(...rs.map((q) => q.right)) - l, Math.max(...rs.map((q) => q.bottom)) - tp)
         target.current = r
         const g = { x: r.left - PAD, y: r.top - PAD, w: r.width + 2 * PAD, h: r.height + 2 * PAD }
         const f = from.current
