@@ -97,9 +97,15 @@ SECURITY_ESTIMATES_COMMIT = "75c26949a902ca297b181375bfb7cfaf22cce784"
 
 # ---- Core-SVP block: filled in phase 2 from the slow test output ----
 # scheme -> (primal beta, dual beta); tool name string. None = not yet decided.
-CORE_SVP_BETA = None
-CORE_TOOL = None
-CORE_TOOL_COMMIT = None  # commit of CORE_TOOL (security-estimates or lattice-estimator)
+# Filled 2026-12-01 from the slow test test_security_estimates_core_svp_block_sizes on code 47b9ec0
+# (container frodo_slow, 1175 s). security-estimates MLWE_optimize_attack, n, up to n + 8 samples,
+# Gaussian sigma. beta is the same under the classical, quantum and plausible SVP models.
+# Chosen m: primal 646 / 972 / 1214, dual 645 / 969 / 1224. Label estimated (our run).
+CORE_SVP_BETA = {  # scheme -> (primal beta, dual beta)
+    "FrodoKEM-640": (486, 483), "FrodoKEM-976": (707, 703), "FrodoKEM-1344": (931, 925),
+}
+CORE_TOOL = "security-estimates MLWE_security.py"
+CORE_TOOL_COMMIT = SECURITY_ESTIMATES_COMMIT
 
 
 def lwe_shape(name):

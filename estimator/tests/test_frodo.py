@@ -66,10 +66,23 @@ def test_columns_shared_with_maul_afs():
     assert FP.argmin_attack({"usvp": (100, 400), "bdd": (100, 390)}, FP.ATTACK_ORDER) == "bdd"
 
 
-def test_core_svp_unset_raises():
-    assert FP.CORE_SVP_BETA is None and FP.CORE_TOOL is None
+def test_core_svp_unset_raises(monkeypatch):
+    monkeypatch.setattr(FP, "CORE_SVP_BETA", None)
     with pytest.raises(RuntimeError, match="Evidence insufficient"):
         FP.core_svp_rows()
+
+
+def test_core_svp_filled_from_security_estimates():
+    # Filled 2026-12-01 from the slow test on code 47b9ec0 (security-estimates 75c2694).
+    assert FP.CORE_SVP_BETA == {"FrodoKEM-640": (486, 483), "FrodoKEM-976": (707, 703),
+                                "FrodoKEM-1344": (931, 925)}
+    assert FP.CORE_TOOL == "security-estimates MLWE_security.py"
+    assert FP.CORE_TOOL_COMMIT == FP.SECURITY_ESTIMATES_COMMIT
+    rows = {(r["scheme"], r["cost_model"], r["attack"]): r for r in FP.core_svp_rows()}
+    # floor(0.2925 beta), floor(0.2653 beta) with the exact constants (maul_params.core_bits)
+    assert [rows[(n, "Core-SVP classical", "primal")]["log2_rop"] for n in FP.FRODO] == [142, 206, 272]
+    assert [rows[(n, "Core-SVP classical", "min_of_two")]["log2_rop"] for n in FP.FRODO] == [141, 205, 270]
+    assert [rows[(n, "Core-SVP quantum", "min_of_two")]["log2_rop"] for n in FP.FRODO] == [128, 186, 245]
 
 
 def _set_core(monkeypatch):
