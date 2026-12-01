@@ -14,7 +14,7 @@ const KEY = 'quomms.tour.v1'
 export const tourSeen = (): boolean => { try { return localStorage.getItem(KEY) === '1' } catch { return true } }
 const markSeen = () => { try { localStorage.setItem(KEY, '1') } catch { /* private mode: ignore */ } }
 
-const PAD = 6, CARD_W = 280, GAP = 14
+const PAD = 6, CARD_W = 280, GAP = 14, DUR = 450
 
 export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolean; onClose: () => void }) {
   const [i, setI] = useState(0)
@@ -24,9 +24,11 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
   const nextRef = useRef<HTMLButtonElement>(null)
   const spotRef = useRef<HTMLDivElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
-  // the spotlight glides: position and size ease together towards the target every frame,
-  // so it never changes shape first and moves after
+  // the spotlight glides: position and size tween together over DUR ms (ease in-out) towards
+  // the live target, so it never changes shape first and moves after
   const cur = useRef<{ x: number; y: number; w: number; h: number } | null>(null)
+  const from = useRef<{ x: number; y: number; w: number; h: number } | null>(null)
+  const t0 = useRef(0)
   const target = useRef<DOMRect | null>(null)
   const elRef = useRef<Element | null>(null)
 
@@ -39,6 +41,7 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
     const t = window.setTimeout(() => {
       const el = document.querySelector(step.sel)
       elRef.current = el
+      from.current = cur.current; t0.current = performance.now()
       if (el) el.scrollIntoView({ block: window.innerWidth < 860 ? 'center' : 'nearest', behavior: 'smooth' })
       force((n) => n + 1)
     }, 90)
@@ -57,9 +60,10 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
         const r = el.getBoundingClientRect()
         target.current = r
         const g = { x: r.left - PAD, y: r.top - PAD, w: r.width + 2 * PAD, h: r.height + 2 * PAD }
-        const c = cur.current
-        const k = reduce || !c ? 1 : 0.18
-        const n = c ? { x: c.x + (g.x - c.x) * k, y: c.y + (g.y - c.y) * k, w: c.w + (g.w - c.w) * k, h: c.h + (g.h - c.h) * k } : g
+        const f = from.current
+        const p = reduce || !f ? 1 : Math.min(1, (performance.now() - t0.current) / DUR)
+        const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2
+        const n = f && p < 1 ? { x: f.x + (g.x - f.x) * e, y: f.y + (g.y - f.y) * e, w: f.w + (g.w - f.w) * e, h: f.h + (g.h - f.h) * e } : g
         cur.current = n
         const sp = spotRef.current
         if (sp) { sp.style.opacity = '1'; sp.style.transform = `translate(${n.x}px,${n.y}px)`; sp.style.width = n.w + 'px'; sp.style.height = n.h + 'px' }
