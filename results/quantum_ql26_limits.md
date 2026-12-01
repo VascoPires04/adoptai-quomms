@@ -148,11 +148,12 @@ help in the families. $t_0 \ge 1.51$ because $R = \mathbb Z^n$ divides q: $\thet
 7. **Keys** are sampled with numpy, not with FIPS 203's PRF (same distribution). A is not needed:
    $\lambda_q$ bounds $\mathrm{nd_{min}}$ from above, so "outside unique radius" is certain and $J$ is a lower bound.
 8. **The density ratio** is not an attack criterion (toy: found even when not denser).
-9. **Run environment.** These outputs were produced on the host (Python 3.14, numpy 2.5.5, fpylll
-   0.6.4 for the toy), not in the Docker image; the `.meta.json` files say so. The tables are pure
-   stdlib and deterministic. Regenerate in the container before citing:
-   `python -m quantum.model.ql26 --force`, `qpython -m quantum.model.ql26_family --force --plot`,
-   `python -m quantum.model.ql26_keys --force`, `python toy/ql26_slopes.py`.
+9. **Run environment.** Generated in the Docker image (`adoptai-quomms`, sha256:1ebf387721dc…, built
+   2026-11-27 from the current Dockerfile) at commit a5b5449. The 178 tests pass in the image, and
+   the numbers equal those of the first run on the host. The `.meta.json` files name the image. To
+   regenerate, in the container: `python -m quantum.model.ql26 --force`,
+   `qpython -m quantum.model.ql26_family --force --plot`, `qpython -m quantum.model.ql26_keys --force`,
+   `python toy/ql26_slopes.py`.
 10. **Never mix** these lower bounds with the Part A ceiling, the Part B net bits or the Core-SVP
     gaps of `quantum_band_limits.md`: different quantities.
 11. A lattice estimate does not cover side channels, decryption failures or implementation bugs.
