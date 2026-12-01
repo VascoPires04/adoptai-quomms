@@ -111,3 +111,11 @@ def test_merge_without_core_tool_raises(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="Evidence insufficient"):
         FM.merge(str(le), str(out), expected_rows=None)
     assert not out.exists()
+
+
+def test_authors_quantum_modes_say_logical_cost():
+    for k in ("q_rw", "q_grover"):
+        t = FM.AUTHORS_MODE[k]
+        assert "logical cost" in t and "QRAM access at unit cost" in t and "not physical cost" in t
+    assert "not a quantum column" in FM.AUTHORS_MODE["q_rw"]
+    assert "logical" not in FM.AUTHORS_MODE["c_lsf"]

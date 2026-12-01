@@ -30,8 +30,8 @@ AUTHORS_COLUMNS = ["scheme", "svp_model", "attack", "log2_cost", "beta_d_text", 
 AUTHORS_ROLE = "authors_reproduction"
 AUTHORS_COST_MODEL = {"q_rw": "Q-RW-Sieve", "q_grover": "Q-Grover-Sieve", "c_lsf": "C-LSF-Sieve"}
 AUTHORS_MODE = {
-    "q_rw": "authors' custom cost model, 2^(0.257 b' ) b' with b' = beta - d4f(beta), p.24; sourced context, not a quantum column",
-    "q_grover": "authors' custom cost model, 2^(0.265 b') b' with b' = beta - d4f(beta), p.24",
+    "q_rw": "authors' custom cost model, 2^(0.257 b' ) b' with b' = beta - d4f(beta), p.24; logical cost, asymptotic, QRAM access at unit cost, no error correction, not physical cost; sourced context, not a quantum column",
+    "q_grover": "authors' custom cost model, 2^(0.265 b') b' with b' = beta - d4f(beta), p.24; logical cost, asymptotic, QRAM access at unit cost, no error correction, not physical cost",
     "c_lsf": "authors' custom cost model, 2^(0.292 b') b' with b' = beta - d4f(beta), p.24",
 }
 

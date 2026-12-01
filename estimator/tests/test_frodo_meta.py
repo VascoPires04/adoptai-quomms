@@ -107,6 +107,27 @@ def test_core_gap_text(tmp_path):
     assert "FrodoKEM-640: classical 137 vs 138.5 (-1.5), quantum 124 vs 126.5 (-2.5)" in meta["description"]
 
 
+def test_core_min_gap_uses_table6_minimum(tmp_path):
+    rows = _rows(authors=False)
+    for name in FP.FRODO:
+        for model, v in (("Core-SVP classical", 270), ("Core-SVP quantum", 245)):
+            r = {c: "" for c in FP.MERGED_COLUMNS}
+            r.update(scheme=name, role="core_svp", attack="min_of_two", cost_model=model, log2_rop=str(v))
+            rows.append(r)
+    p, m, o = _write(tmp_path, rows)
+    meta = FMETA.make_meta(p, m, o, **KW_NOAUTH)
+    # Frodo-1344: Table 6 minimum is the dual-sieve-FFT, 254.8 (C-LSF) and 233.3 (Q-Grover), p.25.
+    assert meta["core_svp_min_gap_to_table6_min"]["FrodoKEM-1344"] == {
+        "ours_c": 270, "table6_min_c_lsf": 254.8, "ours_q": 245, "table6_min_q_grover": 233.3}
+    assert "FrodoKEM-1344: classical 270 vs 254.8 (+15.2), quantum 245 vs 233.3 (+11.7)" in meta["description"]
+    assert "dual-sieve-FFT" in meta["description"]
+
+
+def test_slow_test_command_is_complete():
+    assert FMETA.SLOW_TEST_CMD.startswith("bash scripts/in-docker.sh -d frodo_slow")
+    assert "..." not in FMETA.SLOW_TEST_CMD
+
+
 def test_meta_without_authors_rows(tmp_path):
     p, m, o = _write(tmp_path, _rows(authors=False))
     d = FMETA.make_meta(p, m, o, **KW_NOAUTH)["description"]

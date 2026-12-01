@@ -40,8 +40,8 @@ import maul_meta as MMETA  # noqa: E402  (lattice-estimator constants citation)
 PROV_DESC = "FrodoKEM security estimates, see description"
 AUTHORS_TOL_PRIMARY = 1.0  # brief F1: primal uSVP C-LSF and Q-Grover within 1 bit
 AUTHORS_PRIMARY = (("c_lsf", "usvp"), ("q_grover", "usvp"))
-SLOW_TEST_CMD = ("env FRODO_SLOW=1 python -m pytest -q estimator/tests/test_frodo.py -s "
-                 "(inside the container, scripts/in-docker.sh -d frodo_slow ...)")
+SLOW_TEST_CMD = ("bash scripts/in-docker.sh -d frodo_slow env FRODO_SLOW=1 python -m pytest -q -s "
+                 "estimator/tests/test_frodo.py -k security_estimates; docker logs frodo_slow")
 
 PAPER_TEXT = (
     f"Parameters: {FP.TABLE1_SOURCE} (sourced): n = 640 / 976 / 1344, q = 2^15 / 2^16 / 2^16, "
@@ -103,6 +103,22 @@ def core_gap(rows):
     return out
 
 
+def core_min_gap(rows):
+    """Gap of our headline Core-SVP value (min_of_two) to the Table 6 minimum over its four attacks
+    (primal uSVP, primal BDD, dual, dual-sieve-FFT), per scheme:
+    {scheme: (ours_c, table6_min_c_lsf, ours_q, table6_min_q_grover)}."""
+    out = {}
+    for name in FP.FRODO:
+        c = [r for r in rows if r["role"] == "core_svp" and r["scheme"] == name and r["attack"] == "min_of_two"]
+        cc = [r for r in c if r["cost_model"] == "Core-SVP classical"]
+        cq = [r for r in c if r["cost_model"] == "Core-SVP quantum"]
+        if cc and cq:
+            tc = min(FP.TABLE6[(name, "c_lsf", a)] for a in FP.TABLE6_ATTACKS)
+            tq = min(FP.TABLE6[(name, "q_grover", a)] for a in FP.TABLE6_ATTACKS)
+            out[name] = (int(cc[0]["log2_rop"]), tc, int(cq[0]["log2_rop"]), tq)
+    return out
+
+
 def gap_text(gaps):
     if not gaps:
         return "Gap to Table 6: no Core-SVP rows."
@@ -112,8 +128,19 @@ def gap_text(gaps):
             + "; ".join(parts) + ".")
 
 
+def min_gap_text(gaps):
+    if not gaps:
+        return ""
+    parts = [f"{n}: classical {c} vs {tc} ({c - tc:+.1f}), quantum {q} vs {tq} ({q - tq:+.1f})"
+             for n, (c, tc, q, tq) in gaps.items()]
+    return ("Gap of our headline value (min of primal and dual, floored) to the Table 6 minimum over "
+            "primal uSVP, primal BDD, dual and dual-sieve-FFT (C-LSF, Q-Grover): " + "; ".join(parts)
+            + ". At Frodo-1344 the Table 6 minimum is the dual-sieve-FFT, which our plain Core-SVP does "
+            "not model, so this gap is larger than the primal gap.")
+
+
 def build_description(le_commit, core_tool, core_test_commit, core_test_date, dev, commands,
-                      gaps=None):
+                      gaps=None, min_gaps=None):
     prim, alldev = dev if isinstance(dev, tuple) else (dev, dev)
     if alldev is None:
         auth = "Authors' scripts: no reproduction rows in this file."
@@ -135,6 +162,7 @@ def build_description(le_commit, core_tool, core_test_commit, core_test_date, de
         f"bits floored, the same tool and formula as ML-KEM and AFS, even if it misses Table 6. "
         f"Table 6 adds d4f and a log2(beta dff) term (p.24), so it is a different formula; no "
         f"published-number test applies to this column. {gap_text(gaps or {})} "
+        f"{min_gap_text(min_gaps or {})} "
         f"Quantum mode (lattice-estimator block): {FP.LE_MODE_QUANTUM}. "
         f"Quantum mode (Core-SVP block): {FP.CORE_MODE_QUANTUM}. Paranoid is a lower bound, not an "
         f"attack. The two tools use different constants ({MMETA.LE_CONSTANTS_CITE}). "
@@ -176,6 +204,7 @@ def make_meta(prov_path, merged_path, out_path, *, sage_run_commit, run_start, r
         raise ValueError("authors rows present: authors_run_date and authors_command are required")
     dev = authors_deviation(rows)
     gaps = core_gap(rows)
+    min_gaps = core_min_gap(rows)
     tc, td = core_svp_test_commit.strip(), core_svp_test_date.strip()
     meta.update(
         pqcrypto_lweke_commit=FP.PQCRYPTO_LWEKE_COMMIT, sage_run_commit=sage_run_commit.strip(),
@@ -185,6 +214,9 @@ def make_meta(prov_path, merged_path, out_path, *, sage_run_commit, run_start, r
         authors_command=authors_command.strip(),
         core_svp_gap_to_table6={n: {"ours_c": c, "table6_c_lsf": tc, "ours_q": q, "table6_q_grover": tq}
                                 for n, (c, tc, q, tq) in gaps.items()},
+        core_svp_min_gap_to_table6_min={n: {"ours_c": c, "table6_min_c_lsf": tc, "ours_q": q,
+                                            "table6_min_q_grover": tq}
+                                        for n, (c, tc, q, tq) in min_gaps.items()},
         paper_lattice_estimator_commit=FP.PAPER_LE_COMMIT)
     cmds = (f"(a) at commit {sage_run_commit.strip()}: scripts/in-docker.sh -d frodo_sage env FRODO_SLOW=1 "
             f"sage estimator/frodo_lattice.sage, docker logs frodo_sage > "
@@ -192,7 +224,7 @@ def make_meta(prov_path, merged_path, out_path, *, sage_run_commit, run_start, r
             f"(b) on code {tc}: {SLOW_TEST_CMD}; (c) authors: {authors_command.strip() or 'not run'}; "
             f"(d) python3 estimator/frodo_merge.py; (e) scripts/provenance.sh; (f) estimator/frodo_meta.py; "
             f"exit_code {int(exit_code)}, threads {int(threads)}, {seconds} s")
-    meta["description"] = build_description(le_commit, FP.CORE_TOOL, tc, td, dev, cmds, gaps)
+    meta["description"] = build_description(le_commit, FP.CORE_TOOL, tc, td, dev, cmds, gaps, min_gaps)
     with open(out_path, "x", encoding="utf-8") as f:  # 'x': refuse to overwrite
         json.dump(meta, f, indent=2, ensure_ascii=False)
         f.write("\n")
