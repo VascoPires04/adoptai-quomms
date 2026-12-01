@@ -160,3 +160,17 @@ export function minBitrate(d: ProtocolRow, prof: LinkProfile, tMax: number,
   if (!(tMax > floor)) return { rMin: null, bound, reason: 'delay floor' }
   return { rMin: (8 * work) / (tMax - floor), bound, reason: '' }
 }
+
+// ---------------------------------------------------------------- optional confirmation
+// Some rows (DUAKE with pre-installed keys) confirm the key only in an optional message.
+// Without it no counted message confirms the key, so forward() has no time to key.
+// link/model.py adds a "with message 3" variant row for this case; these two helpers give
+// the browser the same variant. forward() itself is unchanged (parity with Python).
+export const confirmsOnlyInOptional = (d: ProtocolRow): boolean =>
+  d.split && !d.msgs.some((m) => !m.opt && m.conf) && d.msgs.some((m) => m.opt && m.conf)
+
+export const withOptional = (d: ProtocolRow): ProtocolRow => ({
+  ...d,
+  total: d.msgs.reduce((a, m) => a + m.b, 0),
+  msgs: d.msgs.map((m) => ({ ...m, opt: false })),
+})

@@ -21,6 +21,7 @@ import re
 from typing import Dict, List, Optional
 
 from handshake.messages import all_protocols
+from quantum.model import constants as QK
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LABELS = ("measured", "sourced", "estimated", "assumed")
@@ -131,6 +132,26 @@ def _weakest(labels) -> str:
     return max(labels, key=lambda l: order.get(l, 99))
 
 
+# Quantum band: Chailloux-Loyer 2021/570 Part A ceiling (results/quantum_band_limits.md),
+# Delta = (0.2925 - tau) d with d = beta (no d4f, the Core-SVP convention), and beta read
+# back from the row's classical Core-SVP (0.29248 beta, security-estimates). For ML-KEM this
+# reproduces results/quantum_ceiling_cl.csv (test_api checks it); for AFS-MLKEM and Maul it
+# applies the same formula to their own block size.
+_CORE_SVP_C = 0.29248  # log2 sqrt(3/2), security-estimates model_BKZ.py
+_TAU_UNIT = next(t for m, t, _, c in QK.CL_FIG5 if c == "CL Thm 1")
+_TAU_COR1 = QK.CL_COR1["tau"]
+QBAND_SOURCE = ("Chailloux-Loyer, ePrint 2021/570: Thm 1 (QRAM access at unit cost) and Cor 1 "
+                "(QRAM access priced); Delta = (0.2925 - tau) beta is our derivation, see "
+                "results/quantum_band_limits.md")
+
+
+def qband(svp: float) -> dict:
+    beta = svp / _CORE_SVP_C
+    return {"hi": round((QK.CLASSICAL_SIEVE_EXP - _TAU_UNIT) * beta, 1),
+            "qram": round((QK.CLASSICAL_SIEVE_EXP - _TAU_COR1) * beta, 1),
+            "label": "estimated", "source": QBAND_SOURCE}
+
+
 def protocols() -> dict:
     """The 30 protocol rows the Calculator and the Lab use, in headline.csv order.
 
@@ -138,7 +159,7 @@ def protocols() -> dict:
     per-message `label`):
       id, protocol, setting, auth, level, params, split, n, total,
       msgs [{b, opt, conf, label}], svp, svp_p, svp_d, svp_q, adps, lo, hi,
-      fail, fail_label, comp, labels {field: evidence label}
+      fail, fail_label, comp, qband {hi, qram, label, source}, labels {field: evidence label}
     Bytes come from handshake/messages.py, security and failure from headline.csv.
     """
     by_key = {_key(p.name, p.setting, p.auth, p.level, p.params): p for p in all_protocols()}
@@ -171,6 +192,7 @@ def protocols() -> dict:
             "fail": float(p.failure.log2), "fail_label": p.failure.label,
             "fail_caveat": p.failure.caveat,
             "comp": h["sec_components"],
+            "qband": qband(float(h["core_svp_c"])),
             "labels": {
                 "total": _weakest(counted), "n": "sourced",
                 "svp": sec, "svp_p": sec, "svp_d": sec, "svp_q": sec,
