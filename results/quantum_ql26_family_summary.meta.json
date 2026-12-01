@@ -1,0 +1,38 @@
+{
+  "label": "estimated",
+  "description": "Per ML-KEM family: first n (log2) from which (Large modulus) holds (printed t0; t0_packing), and first n from which the paper-1 lower bound on steps is no longer above quantum Core-SVP (printed and chain bounds). From results/quantum_ql26_family.csv.",
+  "date": "2026-12-01T11:26:26+01:00",
+  "user": "tiesvg",
+  "repo_commit": "c956cabe42fde95a4e8a73ae487ed2396bb9b031",
+  "repo_dirty": false,
+  "lattice_estimator_commit": "7d59f866655362ea8eab803dbc833710c2bc362a",
+  "g6k_commit": "c71e084dd003e1ffbfe8c91a7211b0ce9da22245",
+  "security_estimates_commit": "75c26949a902ca297b181375bfb7cfaf22cce784",
+  "dake_estimator_commit": "883bf0f0ae7a227d9ed3cd7dd3574411077d1ce1",
+  "leaky_lwe_estimator_commit": "0a9caf8bf0f80097724e0c6147194c52c6b90f86",
+  "paper": "Anthropic, Galactic quasi-polynomial quantum algorithms for integral and module lattices, Nov 2026",
+  "paper_url": "https://github.com/anthropics/formal-math/blob/main/lattices/papers/01-quasi-polynomial-quantum-algorithms.pdf",
+  "paper_file_commit": "44431b0b294e191241f480adc840c811fda1f44e",
+  "paper_sha256": "7b71950d47bea41760b3e32908c7f90f470074d2d8e289c5daec01c139559b22",
+  "runner": "host python3 3.14.4",
+  "cpu": "AMD Ryzen 7 7730U with Radeon Graphics",
+  "nproc": 16,
+  "csv_file": "quantum_ql26_family_summary.csv",
+  "csv_sha256": "b4f56c64d2217fca820f5a35952c9b03390d67f2d2070826c5e2647f51d05705",
+  "row_count": 3,
+  "columns": [
+    "family",
+    "first_log2_n_lm_holds",
+    "first_log2_n_lm_holds_t0_packing",
+    "first_log2_n_lb_printed_not_above_core_q",
+    "first_log2_n_lb_chain_not_above_core_q",
+    "core_svp_primal_beta_n256",
+    "J_min_n256",
+    "kstar_min_n256",
+    "label",
+    "note"
+  ],
+  "command": [
+    "python -m quantum.model.ql26_family --force --plot"
+  ]
+}
