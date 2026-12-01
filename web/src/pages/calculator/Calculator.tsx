@@ -3,7 +3,7 @@
 // from GET /api/protocols; the link model is src/lib/linkModel.ts (parity-tested against
 // link/model.py).
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { forward, type ProtocolRow } from '../../lib/linkModel'
+import { confirmsOnlyInOptional, forward, withOptional, type ProtocolRow } from '../../lib/linkModel'
 import { Nav } from '../../shared/Nav'
 
 // ---------------------------------------------------------------- types and constants
@@ -11,6 +11,7 @@ interface Row extends ProtocolRow {
   protocol: string; setting: string; auth: string; level: number; params: string
   svp: number; svp_p: number; svp_d: number; svp_q: number; adps: number; lo: number; hi: number
   fail: number; fail_label: string; fail_caveat?: string; comp: string; labels: Record<string, string>
+  qband: { hi: number; qram: number; label: string; source: string }
 }
 type View = 'bytes' | 'time' | 'fail'
 type Met = 'svp' | 'adps' | 'band'
@@ -18,10 +19,11 @@ type LimKey = 'key' | 'hs' | 'air' | 'bits'
 interface State {
   view: View; R: number; T: number; p: number; P: number; h: number; r: number
   unit: 'packet' | 'message'; framing: 'variable' | 'fixed'; auth: string; setting: string
-  met: Met; shrink: number; sel: string | null; hide: Record<string, boolean>; lim: Record<LimKey, [boolean, number]>
+  met: Met; shrink: number; sel: string | null; hide: Record<string, boolean>; lim: Record<LimKey, [boolean, number | null]>
 }
 interface Res {
   bound: 'exact' | 'lb'; packets: number; bytes: number; air: number; tkey: number | null; ths: number
+  tkeyOpt: number | null  // time to key with the optional message counted, when only that message confirms the key
   per: { i: number; a: number; p: number; b: number }[] | null; day: number; duty: number
 }
 type Item = { d: Row; r: Res }
@@ -56,8 +58,10 @@ const MAT = (d: Row) => isStd(d) ? 'FIPS 203 KEM' : d.protocol.startsWith('D') ?
 const Mat = ({ d }: { d: Row }) => <span className="tg t-a mat">{MAT(d)}</span>
 
 function fwd(d: Row, S: State): Res {
-  const r = forward(d, { R: S.R, t_p: S.T, P: S.P, h: S.h, p: S.p, r: S.r, resend_unit: S.unit, framing: S.framing })
-  return { bound: r.bound === 'exact' ? 'exact' : 'lb', packets: r.packets, bytes: r.unpaddedBytes, air: r.airtime, tkey: r.tKey, ths: r.tHs,
+  const prof = { R: S.R, t_p: S.T, P: S.P, h: S.h, p: S.p, r: S.r, resend_unit: S.unit, framing: S.framing }
+  const r = forward(d, prof)
+  const tkeyOpt = confirmsOnlyInOptional(d) ? forward(withOptional(d), prof).tKey : null
+  return { bound: r.bound === 'exact' ? 'exact' : 'lb', packets: r.packets, bytes: r.unpaddedBytes, air: r.airtime, tkey: r.tKey, tkeyOpt, ths: r.tHs,
     per: r.per ? r.per.map((m) => ({ i: m.i, a: m.airtime, p: m.delay, b: m.b })) : null, day: r.airtimePerDay, duty: r.duty }
 }
 const ybits = (d: Row, S: State) => (S.met === 'svp' ? d.svp : S.met === 'adps' ? d.adps : d.lo) - S.shrink
@@ -66,10 +70,14 @@ const yspan = (d: Row, S: State): [number, number] | null => S.met === 'svp' ? [
 const st = (v: number, l: number, ex: boolean, ls: boolean) => ex ? (ls && v > l ? 'fail' : ls ? 'lb' : (v <= l ? 'pass' : 'fail')) : (v > l ? 'fail' : 'unk')
 function verdict(d: Row, r: Res, S: State) {
   const L = S.lim, o: string[] = [], ex = r.bound === 'exact', ls = S.p > 0
-  if (L.key[0]) o.push(r.tkey != null ? st(r.tkey, L.key[1], true, ls) : (d.split ? 'fail' : 'unk'))
-  if (L.hs[0]) o.push(st(r.ths, L.hs[1], ex, ls))
-  if (L.air[0]) o.push(ex ? (r.day <= L.air[1] ? 'pass' : 'fail') : (r.day > L.air[1] ? 'fail' : 'unk'))
-  if (L.bits[0]) o.push(ybits(d, S) >= L.bits[1] ? 'pass' : 'fail')
+  // a limit counts only when it is ticked and has a value; an empty field is no limit
+  const on = (k: LimKey): number | null => (L[k][0] && L[k][1] != null ? L[k][1] : null)
+  const kL = on('key'), hL = on('hs'), aL = on('air'), bL = on('bits')
+  const tk = r.tkey ?? r.tkeyOpt
+  if (kL != null) o.push(tk != null ? st(tk, kL, true, ls) : (d.split ? 'fail' : 'unk'))
+  if (hL != null) o.push(st(r.ths, hL, ex, ls))
+  if (aL != null) o.push(ex ? (r.day <= aL ? 'pass' : 'fail') : (r.day > aL ? 'fail' : 'unk'))
+  if (bL != null) o.push(ybits(d, S) >= bL ? 'pass' : 'fail')
   return !o.length ? 'no' : o.includes('fail') ? 'fail' : o.includes('unk') ? 'unk' : o.includes('lb') ? 'lb' : 'pass'
 }
 
@@ -189,11 +197,12 @@ export function Calculator() {
     <div id="lims">{([['key', 'Time to key ≤', 's'], ['hs', 'Handshake ≤', 's'], ['air', 'Airtime / day ≤', 's'], ['bits', 'Security ≥', 'bit']] as [LimKey, string, string][]).map(([k, l, u]) =>
       <div className="lim" key={k}><input type="checkbox" id={`c_${k}`} checked={S.lim[k][0]} onChange={(e) => set({ lim: { ...S.lim, [k]: [e.target.checked, S.lim[k][1]] } })} />
         <label htmlFor={`c_${k}`}>{l}</label>
-        <span><input type="number" id={`n_${k}`} value={S.lim[k][1]} disabled={!S.lim[k][0]} onChange={(e) => set({ lim: { ...S.lim, [k]: [S.lim[k][0], +e.target.value] } })} /> {u}</span></div>)}</div>
+        <span><input type="number" id={`n_${k}`} min={0} placeholder="—" value={S.lim[k][1] ?? ''} disabled={!S.lim[k][0]} onChange={(e) => { const v = e.target.value; set({ lim: { ...S.lim, [k]: [S.lim[k][0], v === '' ? null : Math.max(0, +v)] } }) }} /> {u}</span></div>)}</div>
     <details className="adv"><summary>Advanced inputs <span className="pl">＋</span></summary>
       <div className="f" style={{ marginTop: 10 }}><label>Header per packet <b id="vH">{S.h + ' B'}</b></label><Range id="H" min={0} max={60} value={S.h} onValue={(v) => set({ h: v })} /></div>
       <div className="f"><label>Rekeys per day <b id="vK">{S.r + ' /day'}</b></label><Range id="K" min={1} max={96} value={S.r} onValue={(v) => set({ r: v })} /></div>
-      <div className="f"><label>Resend unit</label><Seg id="sgU" value={S.unit} options={[['packet', 'Packet'], ['message', 'Message']]} onPick={(v) => set({ unit: v })} /></div>
+      <div className="f"><label>Resend unit</label><Seg id="sgU" value={S.unit} options={[['packet', 'Packet'], ['message', 'Message']]} onPick={(v) => set({ unit: v })} />
+        {S.unit === 'message' && <p className="small hint">Protocols whose papers give no size per message keep packet resends: the message formula on their total would overstate the time, so packet resends are their lower bound.</p>}</div>
       <div className="f"><label>Framing</label><Seg id="sgF" value={S.framing} options={[['variable', 'Variable'], ['fixed', 'Fixed']]} onPick={(v) => set({ framing: v })} /></div>
     </details>
     {!ran && <button className="btn calc" onClick={calculate}>Calculate</button>}
@@ -206,8 +215,10 @@ export function Calculator() {
   const D = pivot.d, R = pivot.r
   // baseline: the ML-KEM AKE at the same level, same group only
   const base = rowsAll.find((x) => x.d.level === D.level && (x.d.protocol === 'MLKEM-AKE' || x.d.protocol === 'MLKEM-UAKE'))
-  const hi14 = Math.round(0.12 * D.svp)
   const mlkem = rowsAll.find((x) => x.d.level === D.level && x.d.params === 'ML-KEM' && x.d.protocol.startsWith('MLKEM'))
+  // "Level" is the category each paper targets; at the same level AFS-MLKEM and Maul sit lower than ML-KEM
+  const lower = mlkem && D.params !== 'ML-KEM' && ybits(D, S) < ybits(mlkem.d, S)
+  const levelNote = lower ? <span className="lvn">{`ML-KEM at the same level: ${ybits(mlkem!.d, S).toFixed(S.met === 'svp' ? 0 : 1)} bits`}</span> : null
   // one or two sentences behind the ⓘ of each number
   const INFO: Record<string, string> = {
     'Handshake': 'All the bytes the key exchange sends, before packet headers. The line below adds the headers.',
@@ -215,7 +226,7 @@ export function Calculator() {
     'Security': S.met === 'svp' ? 'Core-SVP: the core cost of the cheapest known attack, in bits. Higher is harder to break.'
       : S.met === 'adps' ? 'Cost of the cheapest attack from the lattice-estimator (ADPS16 model), in bits. Higher is harder to break.'
         : "Lower end of the lattice-estimator's cost-model band, in bits. Higher is harder to break.",
-    'Quantum band': 'How many bits an idealised quantum attack could remove from the security figure.',
+    'Quantum band': 'How many bits an idealised quantum sieve could remove from the security figure (Chailloux–Loyer, ePrint 2021/570). The larger figure assumes free quantum memory access; the smaller one prices it.',
     'Failure rate': 'Chance that the two sides end up with different keys in one exchange. Smaller is better.',
   }
   const Info = ({ k }: { k: string }) => <span className={info === k ? 'inf on' : 'inf'}>
@@ -223,10 +234,12 @@ export function Calculator() {
     <span className="pop" role="tooltip">{INFO[k]}</span></span>
   const kv: [string, ReactNode, string, ReactNode, string][] = [
     ['Handshake', fB(D.total), 'B', `${fB(R.bytes)} B on the wire with headers` + (base ? (D.id === base.d.id ? ' · the baseline' : ` · baseline ${fB(base.d.total)} B`) : ''), LT[D.labels?.total] || 's'],
-    ['Time to key', R.tkey != null ? ge + fT(R.tkey).replace(' s', '') : ge + fT(R.ths).replace(' s', ''), 's',
-      R.tkey != null ? (base && D.id === base.d.id ? '' : base && base.r.tkey == null ? `baseline ≥ ${fT(base.r.ths)} (full handshake)` : base ? `baseline ${ge}${fT(base.r.tkey)}` : 'until the key is confirmed') : 'the paper gives no split per message: full handshake, lower bound', 'e'],
-    ['Security', ybits(D, S).toFixed(D.lo && S.met !== 'svp' ? 1 : 0), 'bits', <span title={S.met === 'svp' ? 'Core-SVP: the cost of one shortest-vector search at the block size the cheapest attack needs. A conservative figure used to compare parameter sets, not a full attack cost.' : 'Full attack cost from the lattice-estimator, in log2 of operations.'}>{(S.met === 'svp' ? 'Core-SVP, classical' : S.met === 'adps' ? 'ADPS16, cheapest attack' : 'lower end of the MATZOV/BDGL16/GJ21 band') + (S.shrink ? ` · −${S.shrink} margin` : '')}</span>, 'e'],
-    ['Quantum band', `0 – ${hi14}`, 'bits', D.level === 1 ? 'possible reduction, idealised · with QRAM cost ≈ 0–4' : 'possible reduction, idealised · QRAM-cost band not computed', 'e'],
+    ['Time to key', ge + fT(R.tkey ?? R.tkeyOpt ?? R.ths).replace(' s', ''), 's',
+      R.tkey != null ? (base && D.id === base.d.id ? '' : base && base.r.tkey == null ? `baseline ≥ ${fT(base.r.ths)} (full handshake)` : base ? `baseline ${ge}${fT(base.r.tkey)}` : 'until the key is confirmed')
+        : R.tkeyOpt != null ? 'counts the optional message 3, the only one that confirms the key'
+        : 'the paper gives no split per message: full handshake, lower bound' + (S.unit === 'message' && S.p > 0 ? ', packet resends' : ''), 'e'],
+    ['Security', ybits(D, S).toFixed(D.lo && S.met !== 'svp' ? 1 : 0), 'bits', <><span title={S.met === 'svp' ? 'Core-SVP: the cost of one shortest-vector search at the block size the cheapest attack needs. A conservative figure used to compare parameter sets, not a full attack cost.' : 'Full attack cost from the lattice-estimator, in log2 of operations.'}>{(S.met === 'svp' ? 'Core-SVP, classical' : S.met === 'adps' ? 'ADPS16, cheapest attack' : 'lower end of the MATZOV/BDGL16/GJ21 band') + (S.shrink ? ` · −${S.shrink} margin` : '')}</span>{levelNote}</>, 'e'],
+    ['Quantum band', `0 – ${Math.round(D.qband.hi)}`, 'bits', <span title={D.qband.source}>{`possible reduction, idealised · with QRAM cost ≈ 0–${Math.round(D.qband.qram)}`}</span>, LT[D.qband.label] || 'e'],
     ['Failure rate', <>2<sup style={{ fontSize: 14 }}>{D.fail}</sup></>, '', D.fail_caveat ? <span style={{ color: 'var(--bad)' }} title="Failure boosting has been studied for fixed keys only at rates up to 2^-120 (ePrint 2021/193). The AFS authors argue that per-session re-randomisation blocks it (informal).">Static keys: failure-boosting risk not quantified at this rate (ePrint 2021/193)</span> : mlkem && mlkem.d.fail < D.fail ? <>higher than ML-KEM 2<sup>{mlkem.d.fail}</sup></> : D.fail_label === 'sourced' ? 'as printed in the source' : 'from the component rates', LT[D.fail_label] || 'e'],
   ]
 
@@ -236,7 +249,8 @@ export function Calculator() {
   const fams = [...new Set(rowsAll.map((x) => FAM(x.d)))]
   const vis = rowsAll.filter((x) => !S.hide[FAM(x.d)])
   const XF = ({ time: (x: Item) => x.r.ths, bytes: (x: Item) => x.r.bytes, fail: (x: Item) => x.d.fail } as Record<View, (x: Item) => number>)[S.view]
-  const xs = vis.map(XF), ys = vis.flatMap((x) => { const sp = yspan(x.d, S); return [ybits(x.d, S), ...(sp ? [sp[0] - S.shrink, sp[1] - S.shrink] : [])] })
+  const plot = vis.length ? vis : rowsAll  // axes stay finite when every series is hidden
+  const xs = plot.map(XF), ys = plot.flatMap((x) => { const sp = yspan(x.d, S); return [ybits(x.d, S), ...(sp ? [sp[0] - S.shrink, sp[1] - S.shrink] : [])] })
   // NIST categories are gate counts: drawn only against the estimator band, which is in gate counts too
   const NIST: [number, string][] = S.met === 'band' ? [[143, '1'], [207, '3'], [272, '5']] : []
   const bz = S.view === 'bytes', mn = Math.min(...xs), mxx = Math.max(...xs)
@@ -249,7 +263,7 @@ export function Calculator() {
   vis.forEach((x) => (byF[FAM(x.d)] = byF[FAM(x.d)] || []).push(x))
   const chartTitle = { time: 'Time on the link against estimated security', bytes: 'Handshake size against estimated security', fail: 'Decryption failure against estimated security' }[S.view]
 
-  const chart = <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Time against estimated security">
+  const chart = <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={chartTitle}>
     {niceTicks(ymin, ymax, 6).map((v) => <Fragment key={'y' + v}><line x1={pl} x2={W - pr} y1={Y(v)} y2={Y(v)} stroke="#26303A" strokeWidth="1" /><text x={pl - 9} y={Y(v) + 3.5} textAnchor="end" fill="#87928D" fontSize="10">{v}</text></Fragment>)}
     {niceTicks(xmin, xmax, NARROW ? 5 : bz ? 16 : 7).map((v) => <Fragment key={'x' + v}><line x1={X(v)} x2={X(v)} y1={pt} y2={H - pb} stroke="#26303A" strokeWidth="1" opacity=".45" /><text x={X(v)} y={H - pb + 16} textAnchor="middle" fill="#87928D" fontSize="10">{v < 100 ? +v.toFixed(1) : v.toLocaleString('en-US')}</text></Fragment>)}
     <line x1={pl} x2={W - pr} y1={H - pb} y2={H - pb} stroke="#3A4752" /><line x1={pl} x2={pl} y1={pt} y2={H - pb} stroke="#3A4752" />
@@ -283,7 +297,7 @@ export function Calculator() {
 
   // ---- table
   const lv = rowsAll.filter((x) => x.d.level === D.level)
-  const anyL = Object.values(S.lim).some((v) => v[0])
+  const anyL = Object.values(S.lim).some((v) => v[0] && v[1] != null)
   const lab: Record<string, string> = { pass: 'Pass', fail: 'Fail', unk: 'Unknown', lb: 'Lower bound', no: '' }
   const cc: Record<string, string> = { pass: 't-m', fail: '', unk: 't-a', lb: 't-e' }
   const head = <tr><th>Protocol</th><th>Bytes</th><th>Time</th><th>Bits</th><th>{anyL ? 'Limits' : 'Bound'}</th></tr>
@@ -309,18 +323,18 @@ export function Calculator() {
           <div className="pn"><div className="ph" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 14, flexWrap: 'wrap' }}>
             <div style={{ minWidth: 0 }}><h3 id="ctit">{chartTitle}</h3><p id="csub" hidden /></div>
             <Seg id="sgV" value={S.view} options={[['bytes', 'Size'], ['time', 'Time'], ['fail', 'Failure']]} onPick={(v) => set({ view: v })} /></div>
-            {ran && <div className="leg" id="leg">{fams.map((f) => { const d = rowsAll.find((x) => FAM(x.d) === f)!.d; return <span key={f} className={S.hide[f] ? 'off' : undefined} data-f={f} onClick={() => set({ hide: { ...S.hide, [f]: !S.hide[f] } })}><i style={{ background: ckey(d) }} />{f}</span> })}</div>}
-            <div id="chart" style={{ padding: '6px 10px 10px 4px' }}>{ran ? chart : <div className="cph">
+            {ran && <div className="leg" id="leg">{fams.map((f) => { const d = rowsAll.find((x) => FAM(x.d) === f)!.d; return <button type="button" key={f} className={S.hide[f] ? 'off' : undefined} data-f={f} aria-pressed={!S.hide[f]} onClick={() => set({ hide: { ...S.hide, [f]: !S.hide[f] } })}><i style={{ background: ckey(d) }} />{f}</button> })}</div>}
+            <div id="chart" style={{ padding: '6px 10px 10px 4px' }}>{ran && vis.length ? chart : <div className="cph">
               <svg viewBox={`0 0 ${W} ${H}`} width="100%" aria-hidden="true">
                 {[0, 1, 2, 3, 4].map((k) => <line key={k} x1={pl} x2={W - pr} y1={pt + k * (H - pt - pb) / 4} y2={pt + k * (H - pt - pb) / 4} stroke="#26303A" />)}
                 <line x1={pl} x2={pl} y1={pt} y2={H - pb} stroke="#3A4752" /><line x1={pl} x2={W - pr} y1={H - pb} y2={H - pb} stroke="#3A4752" />
               </svg>
-              <div className="cpt"><p>Choose your link and protocol on the left, then calculate.</p><button className="btn" onClick={calculate}>Calculate</button></div></div>}</div></div>
+              <div className="cpt">{ran ? <p>Every protocol is hidden. Click a name above to show it again.</p> : <><p>Choose your link and protocol on the left, then calculate.</p><button className="btn" onClick={calculate}>Calculate</button></>}</div></div>}</div></div>
           <div className="col">
             <div className="pn"><div className="ph"><h3>Where the time goes</h3><p id="wsub">{NO ? '' : <>{`${NAME(D)} L${D.level} · airtime `}<span style={{ color: '#C9A15B' }}>■</span>{' and propagation '}<span style={{ color: '#7FA7B0' }}>■</span></>}</p></div>
               <div style={{ padding: '10px 18px 16px' }} id="where">{NO ? <p className="small" style={{ margin: 0 }}>{ran ? 'Click a point in the chart to see where the time goes.' : ''}</p>
-                : R.per ? (() => { const tot = R.ths; let t = 0; return R.per.map((m) => { const el = <div className="mr" key={m.i}><span>{`Msg ${m.i} →`}</span><div className="mb"><i className="a" style={{ left: `${t / tot * 100}%`, width: `${m.a / tot * 100}%` }} /><i className="p" style={{ left: `${(t + m.a) / tot * 100}%`, width: `${m.p / tot * 100}%` }} /></div><span style={{ textAlign: 'right', color: '#DDE2DE' }}>{`${(m.a + m.p).toFixed(1)} s`}</span></div>; t += m.a + m.p; return el }) })()
-                : <><div className="mr"><span>{`All ${D.n}`}</span><div className="mb"><i className="u" style={{ left: 0, width: '100%' }} /></div><span style={{ textAlign: 'right', color: '#DDE2DE' }}>{`≥ ${R.ths.toFixed(1)} s`}</span></div><p className="small">The paper gives only the number of messages, not which item goes in which one. Per-message times are unknown, so only a lower bound for the whole handshake is shown.</p></>}</div></div>
+                : R.per ? <>{(() => { const tot = R.ths; let t = 0; return R.per.map((m) => { const el = <div className="mr" key={m.i}><span>{`Msg ${m.i} →`}</span><div className="mb"><i className="a" style={{ left: `${t / tot * 100}%`, width: `${m.a / tot * 100}%` }} /><i className="p" style={{ left: `${(t + m.a) / tot * 100}%`, width: `${m.p / tot * 100}%` }} /></div><span style={{ textAlign: 'right', color: '#DDE2DE' }}>{`${(m.a + m.p).toFixed(1)} s`}</span></div>; t += m.a + m.p; return el }) })()}{R.tkeyOpt != null && <p className="small">Message 3 is optional in the paper and is not drawn. It is the only message that confirms the key, so the time to key counts it.</p>}</>
+                : <><div className="mr"><span>{`All ${D.n}`}</span><div className="mb"><i className="u" style={{ left: 0, width: '100%' }} /></div><span style={{ textAlign: 'right', color: '#DDE2DE' }}>{`≥ ${R.ths.toFixed(1)} s`}</span></div><p className="small">The paper gives only the number of messages, not which item goes in which one. Per-message times are unknown, so only a lower bound for the whole handshake is shown.{S.unit === 'message' && S.p > 0 ? ' Resends are counted per packet here, the lower bound, even with Message selected.' : ''}</p></>}</div></div>
             <div className="pn"><div className="ph"><h3 id="tt">{NO ? 'Compare protocols' : `Level ${D.level}, all protocols`}</h3><p>same setting only</p></div>
               <div className="pd"><table id="tbl" className="rt"><tbody>{head}{NO
                 ? <>{[...new Set(rowsAll.map((x) => NAME(x.d)))].map((n) => <tr key={n} style={{ cursor: 'default' }}><td>{n}</td><td style={dash}>—</td><td style={dash}>—</td><td style={dash}>—</td><td style={dash}>—</td></tr>)}
@@ -328,7 +342,8 @@ export function Calculator() {
                 : lv.map((x) => { const v = verdict(x.d, x.r, S), lbT = x.r.bound === 'lb' || S.p > 0
                   return <tr key={x.d.id} className={x.d.id === cur?.d.id ? 'sel' : undefined} data-id={x.d.id} onClick={() => pick(x.d.id)}>
                     <td>{NAME(x.d)}<Mat d={x.d} /></td><td data-l="Bytes">{fB(x.d.total)}</td><td data-l="Time">{`${lbT ? '≥ ' : ''}${fT(x.r.ths)}`}</td><td data-l="Bits">{ybits(x.d, S).toFixed(0)}</td>
-                    <td data-l={anyL ? 'Limits' : 'Bound'}>{anyL ? <span className={`tg ${cc[v]}`} style={v === 'fail' ? { color: 'var(--bad)' } : undefined}>{lab[v] || '—'}</span> : <span className={`tg ${lbT ? 't-e' : 't-m'}`} title={lbT ? (x.r.bound === 'lb' ? 'The paper gives the number of messages but not which item goes in which, so only a lower bound on the time is known.' : 'With packet loss, waiting for resends is not counted, so the time is a lower bound.') : 'Every message size is known, so the time is exact for these inputs.'}>{lbT ? 'Lower bound' : 'Exact'}</span>}</td></tr> })}</tbody></table></div></div>
+                    <td data-l={anyL ? 'Limits' : 'Bound'}>{anyL ? <span className={`tg ${cc[v]}`} style={v === 'fail' ? { color: 'var(--bad)' } : undefined}>{lab[v] || '—'}</span> : <span className={`tg ${lbT ? 't-e' : 't-m'}`} title={lbT ? (x.r.bound === 'lb' ? 'The paper gives the number of messages but not which item goes in which, so only a lower bound on the time is known.' + (S.unit === 'message' && S.p > 0 ? ' Resends are counted per packet, the lower bound.' : '') : 'With packet loss, waiting for resends is not counted, so the time is a lower bound.') : 'Every message size is known, so the time is exact for these inputs.'}>{lbT ? 'Lower bound' : 'Exact'}</span>}</td></tr> })}</tbody></table>
+                {!NO && new Set(lv.map((x) => x.d.params)).size > 1 && <p className="small lvt">Level is the category each paper targets. At the same level the security figure differs between parameter sets: compare the Bits column.</p>}</div></div>
           </div>
         </div>
         <p className="foot">Handshake bytes come from the cited papers (sourced; a total is estimated where an item size is derived, see the tag); link settings are your inputs; times, Core-SVP and the quantum band are estimated (asymptotic, logical cost, not physical). Nothing here says a configuration is secure for a number of years.</p>

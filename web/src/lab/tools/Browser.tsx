@@ -1,7 +1,7 @@
 // Tools that run in the browser: Handshake (bytes per message, including the customer's own
 // protocol), Link (link model v1, src/lib/linkModel.ts) and Mosca.
 import { useEffect, useState } from 'react'
-import { forward, minBitrate, type LinkProfile, type ProtocolRow } from '../../lib/linkModel'
+import { confirmsOnlyInOptional, forward, minBitrate, withOptional, type LinkProfile, type ProtocolRow } from '../../lib/linkModel'
 import { useApi } from '../api'
 import { Field, fB, fR, fT, Kpis, Num, Range, Seg, Select, Table } from '../ui'
 
@@ -100,7 +100,7 @@ export function Handshake() {
   else if (!d) main = <p className="empty">Loading…</p>
   else main = <>
     <div className="row" style={{ marginBottom: 14, fontSize: 14 }}><b>{FAM(d)}{kx === 'hyb' ? ' + X25519' : ''}</b><Mat d={d} /></div>
-    <Kpis items={[{ cap: 'Total payload', value: fB(d.total), unit: 'B', label: d.labels.total as any, sub: kx === 'hyb' ? `${fB(d0!.total)} B without X25519` : undefined }, { cap: 'Messages', value: d.n, label: 'sourced' },
+    <Kpis items={[{ cap: 'Total payload', value: fB(d.total), unit: 'B', label: d.labels.total as any, sub: kx === 'hyb' ? `${fB(d0!.total)} B without X25519` : undefined }, { cap: 'Messages', value: d.n, label: 'sourced', sub: d.msgs.some((m) => m.opt) ? `${d.msgs.filter((m) => m.opt).length} optional, not in the total` : undefined },
       { cap: 'Failure rate', value: <>2<sup style={{ fontSize: 13 }}>{d.fail}</sup></>, label: d.fail_label as any,
         sub: d.fail_caveat ? <span style={{ color: 'var(--bad)' }}>Static keys: failure-boosting risk not quantified at this rate (ePrint 2021/193)</span> : undefined }]} />
     {d.split ? <Table head={['Message', 'Bytes', 'Share']} rows={d.msgs.map((m, i) => [`Msg ${i + 1}${m.opt ? ' (optional, not counted)' : ''}${kx === 'hyb' && i < 2 && !m.opt ? ' · with X25519 key' : ''}${m.conf ? ' · confirms key' : ''}`, fB(m.b), m.opt ? '—' : (m.b / d.total * 100).toFixed(0) + ' %'])} />
@@ -147,16 +147,24 @@ export function Link() {
     <Field label="Time to key must be ≤" value={tmax + ' s'}><Range value={tmax} min={1} max={120} onChange={setTmax} /></Field>
   </>
 
-  const res = rows.map((x) => ({ ...x, r: forward(x.d, prof), m: minBitrate(x.d, prof, tmax, 'key') }))
+  // DUAKE with pre-installed keys confirms the key only in its optional message 3: time to key
+  // and the rate needed count that message (link/model.py's "with message 3" variant)
+  const res = rows.map((x) => {
+    const o = confirmsOnlyInOptional(x.d), dk = o ? withOptional(x.d) : x.d
+    return { ...x, o, r: forward(x.d, prof), tk: forward(dk, prof).tKey, m: minBitrate(dk, prof, tmax, 'key') }
+  })
+  const unsplitMsg = prof.resend_unit === 'message' && prof.p > 0 && res.some((x) => !x.d.split)
   const main = <>
     {error && <div className="warn hot">The protocol data is not available right now. Try again in a moment.</div>}
-    <Table head={['Protocol', 'Bytes', 'Packets', 'Time to key', 'Handshake', 'Airtime/day', 'Duty']} rows={res.map(({ name, mine, r, row }) => [
-      mine ? <b>{name}</b> : <span style={{ whiteSpace: 'nowrap' }}>{name}{row && <Mat d={row} />}</span>, fB(r.unpaddedBytes), r.packets, r.tKey != null ? ge + fT(r.tKey) : '—',
+    <Table head={['Protocol', 'Bytes', 'Packets', 'Time to key', 'Handshake', 'Airtime/day', 'Duty']} rows={res.map(({ name, mine, r, row, tk, o }) => [
+      mine ? <b>{name}</b> : <span style={{ whiteSpace: 'nowrap' }}>{name}{row && <Mat d={row} />}</span>, fB(r.unpaddedBytes), r.packets, tk != null ? ge + fT(tk) + (o ? ' *' : '') : '—',
       (r.bound === 'lower bound' || prof.p > 0 ? '≥ ' : '') + fT(r.tHs), r.airtimePerDay.toFixed(0) + ' s', (r.duty * 100).toFixed(2) + ' %'])} />
+    {res.some((x) => x.o) && <p className="note">* Counts the optional message 3, the only message in that protocol that confirms the key.</p>}
+    {unsplitMsg && <p className="note">Protocols whose papers give no size per message keep packet resends even with Message selected: the message formula on their total would overstate the time, so packet resends are their lower bound.</p>}
     <div className="h4">Minimum rate to reach the key in {tmax} s</div>
-    <Table head={['Protocol', 'Rate needed', 'Note']} rows={res.map(({ name, mine, m }) => [mine ? <b>{name}</b> : name,
+    <Table head={['Protocol', 'Rate needed', 'Note']} rows={res.map(({ name, mine, m, o }) => [mine ? <b>{name}</b> : name,
       m.rMin != null ? fR(m.rMin) : m.reason === 'delay floor' ? 'impossible' : '—',
-      m.reason === 'delay floor' ? 'the one-way delays alone take longer' : m.reason === '' ? 'messages up to the key confirmation' : m.reason === 'no key confirmation' ? 'no message marked as confirming the key' : 'the paper gives no split per message'])} />
+      m.reason === 'delay floor' ? 'the one-way delays alone take longer' : m.reason === '' ? (o ? 'messages up to the key confirmation, with the optional message 3' : 'messages up to the key confirmation') : m.reason === 'no key confirmation' ? 'no message marked as confirming the key' : 'the paper gives no split per message'])} />
   </>
   return { side, main }
 }

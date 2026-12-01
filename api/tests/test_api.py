@@ -164,3 +164,23 @@ def test_cell_parsing():
     assert data.cell("inf") is None and data.cell("") is None and data.cell("nan") is None
     assert data.cell("True") is True and data.cell("2^5") == "2^5"
     assert data.cell("7d59f866655362ea8eab803dbc833710c2bc362a").startswith("7d59")
+
+
+def test_quantum_band_matches_the_cl_ceiling_csv():
+    """The band shown in the Calculator comes from the API (not a constant in the browser).
+    For ML-KEM it must agree with results/quantum_ceiling_cl.csv, no-d4f edge, within the
+    spread between the primal and dual block sizes."""
+    import csv
+    want = {}
+    with open(data._abs("results/quantum_ceiling_cl.csv")) as f:
+        for x in csv.DictReader(f):
+            if x["d4f_edge"] == "none" and x["tau"] in ("0.257", "0.2826"):
+                want.setdefault((int(x["level"]), x["tau"]), []).append(float(x["delta_ceiling_bits"]))
+    for r in client.get("/api/protocols").json()["rows"]:
+        q = r["qband"]
+        assert q["label"] == "estimated" and "2021/570" in q["source"]
+        assert 0 < q["qram"] < q["hi"] < r["svp"]
+        if r["params"] == "ML-KEM":
+            for tau, got in (("0.257", q["hi"]), ("0.2826", q["qram"])):
+                lo, hi = min(want[(r["level"], tau)]), max(want[(r["level"], tau)])
+                assert lo - 0.6 <= got <= hi + 0.6, (r["id"], tau, got, lo, hi)
