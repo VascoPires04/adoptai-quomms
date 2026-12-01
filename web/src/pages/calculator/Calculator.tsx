@@ -12,6 +12,7 @@ interface Row extends ProtocolRow {
   svp: number; svp_p: number; svp_d: number; svp_q: number; adps: number; lo: number; hi: number
   fail: number; fail_label: string; fail_caveat?: string; comp: string; labels: Record<string, string>
   qband: { hi: number; qram: number; label: string; source: string }
+  structure?: string; svp_paper?: number | null
 }
 type View = 'bytes' | 'time' | 'fail'
 type Met = 'svp' | 'adps' | 'band'
@@ -19,7 +20,7 @@ type LimKey = 'key' | 'hs' | 'air' | 'bits'
 interface State {
   view: View; R: number; T: number; p: number; P: number; h: number; r: number
   unit: 'packet' | 'message'; framing: 'variable' | 'fixed'; auth: string; setting: string
-  met: Met; shrink: number; sel: string | null; hide: Record<string, boolean>; lim: Record<LimKey, [boolean, number | null]>
+  scale: 'lin' | 'log'; met: Met; shrink: number; sel: string | null; hide: Record<string, boolean>; lim: Record<LimKey, [boolean, number | null]>
 }
 interface Res {
   bound: 'exact' | 'lb'; packets: number; bytes: number; air: number; tkey: number | null; ths: number
@@ -34,12 +35,12 @@ const PROFILES: Record<string, { R: number; T: number }> = {
 }
 const INITIAL: State = {
   view: 'bytes', R: 2400, T: 0.27, p: 0, P: 1000, h: 28, r: 24, unit: 'packet', framing: 'variable',
-  auth: 'mutual', setting: 'post-id', met: 'svp', shrink: 0, sel: null, hide: {},
+  auth: 'mutual', setting: 'post-id', scale: 'log', met: 'svp', shrink: 0, sel: null, hide: {},
   lim: { key: [false, 20], hs: [false, 30], air: [false, 600], bits: [false, 100] },
 }
 const COL: Record<string, string> = {
   'MLKEM-AKE': '#3B82E0', 'MLKEM-UAKE': '#3B82E0', DAKE: '#E0592A', DUAKE: '#E0592A',
-  'pMAKE|ML-KEM': '#1FA67A', 'pUAKE|ML-KEM': '#1FA67A', 'pMAKE|AFS-MLKEM': '#A78BFA', 'pUAKE|AFS-MLKEM': '#A78BFA',
+  'FRODO-AKE': '#E0B23C', 'FRODO-UAKE': '#E0B23C', 'pMAKE|ML-KEM': '#1FA67A', 'pUAKE|ML-KEM': '#1FA67A', 'pMAKE|AFS-MLKEM': '#A78BFA', 'pUAKE|AFS-MLKEM': '#A78BFA',
 }
 const LT: Record<string, string> = { sourced: 's', estimated: 'e', measured: 'm', assumed: 'a' }
 const TAGTXT: Record<string, string> = { e: 'Estimated', m: 'Measured', s: 'Sourced', a: 'Your input' }
@@ -49,12 +50,17 @@ const NOHOVER = typeof matchMedia !== 'undefined' && matchMedia('(hover: none)')
 const isAFS = (d: Row) => d.params === 'AFS-MLKEM'
 const isDK = (d: Row) => d.protocol === 'DAKE' || d.protocol === 'DUAKE'
 const isStd = (d: Row) => d.protocol.startsWith('MLKEM')
+const isFrodo = (d: Row) => d.protocol.startsWith('FRODO')
+// the all-salted FrodoKEM variants differ by 32 to 64 B; the Calculator shows the default
+// (salted static keys, eFrodoKEM ephemeral key) and states the difference
+const isSalted = (d: Row) => d.protocol.endsWith('-salted')
 const ckey = (d: Row) => COL[d.protocol + '|' + d.params] || COL[d.protocol]
-const FAM = (d: Row) => d.protocol === 'MLKEM-AKE' || d.protocol === 'MLKEM-UAKE' ? 'ML-KEM AKE (baseline)' : (d.protocol === 'DAKE' || d.protocol === 'DUAKE') ? 'DAKE (Maul)'
+const FAM = (d: Row) => isFrodo(d) ? 'FrodoKEM AKE' : d.protocol === 'MLKEM-AKE' || d.protocol === 'MLKEM-UAKE' ? 'ML-KEM AKE (baseline)' : (d.protocol === 'DAKE' || d.protocol === 'DUAKE') ? 'DAKE (Maul)'
   : d.params === 'AFS-MLKEM' ? (d.protocol === 'pMAKE' ? 'pMAKE · AFS' : 'pUAKE · AFS') : (d.protocol === 'pMAKE' ? 'pMAKE · ML-KEM' : 'pUAKE · ML-KEM')
 const NAME = FAM
-// maturity: the baseline uses only the FIPS 203 KEM; every other protocol comes from a recent preprint
-const MAT = (d: Row) => isStd(d) ? 'FIPS 203 KEM' : d.protocol.startsWith('D') ? 'Preprint 2025' : 'Preprint 2026'
+// maturity: the baseline uses only the FIPS 203 KEM, FrodoKEM AKE only the ISO/IEC 18033-2 KEM;
+// every other protocol comes from a recent preprint
+const MAT = (d: Row) => isStd(d) ? 'FIPS 203 KEM' : isFrodo(d) ? 'ISO 18033-2 KEM' : d.protocol.startsWith('D') ? 'Preprint 2025' : 'Preprint 2026'
 const Mat = ({ d }: { d: Row }) => <span className="tg t-a mat">{MAT(d)}</span>
 
 function fwd(d: Row, S: State): Res {
@@ -86,6 +92,13 @@ const fB = (b: number) => b.toLocaleString('en-US')
 const fR = (r: number) => r >= 1000 ? (r / 1000).toFixed(r >= 10000 ? 0 : 1) + ' kbps' : Math.round(r) + ' bps'
 const rOf = (v: number) => Math.round(Math.pow(10, 2.4 + v / 1000 * 2.7) / 10) * 10
 const vOf = (r: number) => (Math.log10(r) - 2.4) / 2.7 * 1000
+// 1-2-5 ticks per decade for a log axis (1 and 10 only on narrow screens when the range is wide)
+function logTicks(lo: number, hi: number, narrow: boolean) {
+  const o: number[] = [], wide = hi / lo > 30
+  for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++)
+    for (const m of narrow && wide ? [1, 3] : [1, 2, 5]) { const v = m * 10 ** e; if (v >= lo && v <= hi) o.push(v) }
+  return o
+}
 function niceTicks(lo: number, hi: number, n: number) {
   const raw = (hi - lo) / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p, s = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p
   const o: number[] = []
@@ -140,7 +153,7 @@ export function Calculator() {
     return () => window.removeEventListener('scroll', off)
   }, [])
 
-  const rowsAll: Item[] = useMemo(() => (rows ?? []).filter((d) => d.setting === S.setting && d.auth === S.auth).map((d) => ({ d, r: fwd(d, S) })), [rows, S])
+  const rowsAll: Item[] = useMemo(() => (rows ?? []).filter((d) => d.setting === S.setting && d.auth === S.auth && !isSalted(d)).map((d) => ({ d, r: fwd(d, S) })), [rows, S])
   const cur = rowsAll.find((x) => x.d.id === S.sel)
   const NO = !cur
 
@@ -217,7 +230,9 @@ export function Calculator() {
   const base = rowsAll.find((x) => x.d.level === D.level && (x.d.protocol === 'MLKEM-AKE' || x.d.protocol === 'MLKEM-UAKE'))
   const mlkem = rowsAll.find((x) => x.d.level === D.level && x.d.params === 'ML-KEM' && x.d.protocol.startsWith('MLKEM'))
   // "Level" is the category each paper targets; at the same level AFS-MLKEM and Maul sit lower than ML-KEM
+  const salted = isFrodo(D) ? (rows ?? []).find((x) => x.protocol === D.protocol + '-salted' && x.level === D.level) : undefined
   const lower = mlkem && D.params !== 'ML-KEM' && ybits(D, S) < ybits(mlkem.d, S)
+  const paperNote = D.svp_paper != null && S.met === 'svp' ? <span className="lvn">{`FrodoKEM's own estimate: ${D.svp_paper} (a different formula)`}</span> : null
   const levelNote = lower ? <span className="lvn">{`ML-KEM at the same level: ${ybits(mlkem!.d, S).toFixed(S.met === 'svp' ? 0 : 1)} bits`}</span> : null
   // one or two sentences behind the ⓘ of each number
   const INFO: Record<string, string> = {
@@ -233,12 +248,13 @@ export function Calculator() {
     <button type="button" aria-label={`About ${k}`} onClick={(e) => { e.stopPropagation(); setInfo(info === k ? null : k) }}>i</button>
     <span className="pop" role="tooltip">{INFO[k]}</span></span>
   const kv: [string, ReactNode, string, ReactNode, string][] = [
-    ['Handshake', fB(D.total), 'B', `${fB(R.bytes)} B on the wire with headers` + (base ? (D.id === base.d.id ? ' · the baseline' : ` · baseline ${fB(base.d.total)} B`) : ''), LT[D.labels?.total] || 's'],
+    ['Handshake', fB(D.total), 'B', `${fB(R.bytes)} B on the wire with headers` + (base ? (D.id === base.d.id ? ' · the baseline' : ` · baseline ${fB(base.d.total)} B`) : '')
+      + (salted ? ` · all-salted variant +${fB(salted.total - D.total)} B` : ''), LT[D.labels?.total] || 's'],
     ['Time to key', ge + fT(R.tkey ?? R.tkeyOpt ?? R.ths).replace(' s', ''), 's',
       R.tkey != null ? (base && D.id === base.d.id ? '' : base && base.r.tkey == null ? `baseline ≥ ${fT(base.r.ths)} (full handshake)` : base ? `baseline ${ge}${fT(base.r.tkey)}` : 'until the key is confirmed')
         : R.tkeyOpt != null ? 'counts the optional message 3, the only one that confirms the key'
-        : 'the paper gives no split per message: full handshake, lower bound' + (S.unit === 'message' && S.p > 0 ? ', packet resends' : ''), 'e'],
-    ['Security', ybits(D, S).toFixed(D.lo && S.met !== 'svp' ? 1 : 0), 'bits', <><span title={S.met === 'svp' ? 'Core-SVP: the cost of one shortest-vector search at the block size the cheapest attack needs. A conservative figure used to compare parameter sets, not a full attack cost.' : 'Full attack cost from the lattice-estimator, in log2 of operations.'}>{(S.met === 'svp' ? 'Core-SVP, classical' : S.met === 'adps' ? 'ADPS16, cheapest attack' : 'lower end of the MATZOV/BDGL16/GJ21 band') + (S.shrink ? ` · −${S.shrink} margin` : '')}</span>{levelNote}</>, 'e'],
+        : (isFrodo(D) ? 'no paper prints a FrodoKEM AKE' : 'the paper gives no split per message') + ': full handshake, lower bound' + (S.unit === 'message' && S.p > 0 ? ', packet resends' : ''), 'e'],
+    ['Security', ybits(D, S).toFixed(D.lo && S.met !== 'svp' ? 1 : 0), 'bits', <><span title={S.met === 'svp' ? 'Core-SVP: the cost of one shortest-vector search at the block size the cheapest attack needs. A conservative figure used to compare parameter sets, not a full attack cost.' : 'Full attack cost from the lattice-estimator, in log2 of operations.'}>{(S.met === 'svp' ? 'Core-SVP, classical' : S.met === 'adps' ? 'ADPS16, cheapest attack' : 'lower end of the MATZOV/BDGL16/GJ21 band') + (S.shrink ? ` · −${S.shrink} margin` : '')}</span>{levelNote}{paperNote}</>, 'e'],
     ['Quantum band', `0 – ${Math.round(D.qband.hi)}`, 'bits', <span title={D.qband.source}>{`possible reduction, idealised · with QRAM cost ≈ 0–${Math.round(D.qband.qram)}`}</span>, LT[D.qband.label] || 'e'],
     ['Failure rate', <>2<sup style={{ fontSize: 14 }}>{D.fail}</sup></>, '', D.fail_caveat ? <span style={{ color: 'var(--bad)' }} title="Failure boosting has been studied for fixed keys only at rates up to 2^-120 (ePrint 2021/193). The AFS authors argue that per-session re-randomisation blocks it (informal).">Static keys: failure-boosting risk not quantified at this rate (ePrint 2021/193)</span> : mlkem && mlkem.d.fail < D.fail ? <>higher than ML-KEM 2<sup>{mlkem.d.fail}</sup></> : D.fail_label === 'sourced' ? 'as printed in the source' : 'from the component rates', LT[D.fail_label] || 'e'],
   ]
@@ -254,20 +270,23 @@ export function Calculator() {
   // NIST categories are gate counts: drawn only against the estimator band, which is in gate counts too
   const NIST: [number, string][] = S.met === 'band' ? [[143, '1'], [207, '3'], [272, '5']] : []
   const bz = S.view === 'bytes', mn = Math.min(...xs), mxx = Math.max(...xs)
-  const xmin = S.view === 'fail' ? Math.floor(mn / 10) * 10 - 5 : bz ? Math.max(0, Math.floor(mn / 500) * 500 - 500) : 0
-  const xmax = S.view === 'fail' ? Math.ceil(mxx / 10) * 10 + 5 : bz ? Math.ceil(mxx / 500) * 500 + 500 : Math.max(...xs, 1) * 1.12
+  // FrodoKEM is about ten times larger than the module-lattice protocols, so size and time
+  // default to a log axis; the failure axis is already a log2
+  const LOG = S.view !== 'fail' && S.scale === 'log'
+  const xmin = S.view === 'fail' ? Math.floor(mn / 10) * 10 - 5 : LOG ? mn / 1.35 : bz ? Math.max(0, Math.floor(mn / 500) * 500 - 500) : 0
+  const xmax = S.view === 'fail' ? Math.ceil(mxx / 10) * 10 + 5 : LOG ? mxx * 1.35 : bz ? Math.ceil(mxx / 500) * 500 + 500 : Math.max(...xs, 1) * 1.12
   const ymin = Math.floor((Math.min(...ys, ...(NIST.length ? [143] : [])) - 12) / 10) * 10
   const ymax = Math.ceil((Math.max(...ys, ...(NIST.length ? [272] : [])) + 14) / 10) * 10
-  const X = (v: number) => pl + (v - xmin) / (xmax - xmin) * (W - pl - pr), Y = (v: number) => pt + (1 - (v - ymin) / (ymax - ymin)) * (H - pt - pb)
+  const X = (v: number) => pl + (LOG ? Math.log(v / xmin) / Math.log(xmax / xmin) : (v - xmin) / (xmax - xmin)) * (W - pl - pr), Y = (v: number) => pt + (1 - (v - ymin) / (ymax - ymin)) * (H - pt - pb)
   const byF: Record<string, Item[]> = {}
   vis.forEach((x) => (byF[FAM(x.d)] = byF[FAM(x.d)] || []).push(x))
   const chartTitle = { time: 'Time on the link against estimated security', bytes: 'Handshake size against estimated security', fail: 'Decryption failure against estimated security' }[S.view]
 
   const chart = <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={chartTitle}>
     {niceTicks(ymin, ymax, 6).map((v) => <Fragment key={'y' + v}><line x1={pl} x2={W - pr} y1={Y(v)} y2={Y(v)} stroke="#26303A" strokeWidth="1" /><text x={pl - 9} y={Y(v) + 3.5} textAnchor="end" fill="#87928D" fontSize="10">{v}</text></Fragment>)}
-    {niceTicks(xmin, xmax, NARROW ? 5 : bz ? 16 : 7).map((v) => <Fragment key={'x' + v}><line x1={X(v)} x2={X(v)} y1={pt} y2={H - pb} stroke="#26303A" strokeWidth="1" opacity=".45" /><text x={X(v)} y={H - pb + 16} textAnchor="middle" fill="#87928D" fontSize="10">{v < 100 ? +v.toFixed(1) : v.toLocaleString('en-US')}</text></Fragment>)}
+    {(LOG ? logTicks(xmin, xmax, NARROW) : niceTicks(xmin, xmax, NARROW ? 5 : bz ? 16 : 7)).map((v) => <Fragment key={'x' + v}><line x1={X(v)} x2={X(v)} y1={pt} y2={H - pb} stroke="#26303A" strokeWidth="1" opacity=".45" /><text x={X(v)} y={H - pb + 16} textAnchor="middle" fill="#87928D" fontSize="10">{v < 100 ? +v.toFixed(1) : LOG && v >= 1000 ? v / 1000 + 'k' : v.toLocaleString('en-US')}</text></Fragment>)}
     <line x1={pl} x2={W - pr} y1={H - pb} y2={H - pb} stroke="#3A4752" /><line x1={pl} x2={pl} y1={pt} y2={H - pb} stroke="#3A4752" />
-    <text x={(pl + W - pr) / 2} y={H - 8} textAnchor="middle" fill="#87928D" fontSize="10">{S.view === 'time' ? (S.p > 0 ? '≥ ' : '') + 'time for the full handshake, seconds' : S.view === 'bytes' ? 'handshake size on the wire, bytes (payload plus headers)' : 'decryption failure probability, log2 (further left is rarer)'}</text>
+    <text x={(pl + W - pr) / 2} y={H - 8} textAnchor="middle" fill="#87928D" fontSize="10">{S.view === 'time' ? (S.p > 0 ? '≥ ' : '') + 'time for the full handshake, seconds' + (LOG ? ' (log scale)' : '') : S.view === 'bytes' ? 'handshake size on the wire, bytes (payload plus headers)' + (LOG ? ', log scale' : '') : 'decryption failure probability, log2 (further left is rarer)'}</text>
     <text transform={`translate(12 ${(pt + H - pb) / 2}) rotate(-90)`} textAnchor="middle" fill="#87928D" fontSize="10">{S.met === 'svp' ? 'Core-SVP bits' : S.met === 'adps' ? 'log2 operations (ADPS16)' : 'log2 operations (band, lower end)'}</text>
     {NIST.filter(([b]) => b > ymin && b < ymax).map(([b, c]) => <Fragment key={'n' + b}><line x1={pl} x2={W - pr} y1={Y(b)} y2={Y(b)} stroke="#C9A15B" strokeDasharray="2 5" opacity=".6" /><text x={W - pr - 4} y={Y(b) - 5} textAnchor="end" fill="#C9A15B" fontSize="9.5" opacity=".85">{`Category ${c} · ${b}`}</text></Fragment>)}
     {Object.values(byF).map((a) => { a.sort((p, q) => p.d.level - q.d.level); return <path key={'p' + FAM(a[0].d)} d={a.map((x, i) => `${i ? 'L' : 'M'}${X(XF(x)).toFixed(1)},${Y(ybits(x.d, S)).toFixed(1)}`).join(' ')} fill="none" stroke={ckey(a[0].d)} strokeWidth="2" strokeDasharray={isAFS(a[0].d) ? '6 4' : undefined} opacity=".9" /> })}
@@ -276,7 +295,8 @@ export function Calculator() {
       let span = null
       if (sp) { const yh = Y(sp[1] - S.shrink), yl = Y(sp[0] - S.shrink), hh = Math.max(yl - yh, 8), y0 = yh - (hh - (yl - yh)) / 2; span = <rect x={px - 9} y={y0} width="18" height={hh} rx="4" fill={c} opacity=".16" stroke={c} strokeOpacity=".5" /> }
       const f = (lb || isAFS(d)) ? '#12181D' : c
-      const marker = isDK(d) ? <rect x={px - 6} y={py - 6} width="12" height="12" fill={f} stroke={c} strokeWidth="2" />
+      const marker = isFrodo(d) ? <polygon points={`${px},${py - 8} ${px + 8},${py} ${px},${py + 8} ${px - 8},${py}`} fill={f} stroke={c} strokeWidth="2" strokeLinejoin="round" />
+        : isDK(d) ? <rect x={px - 6} y={py - 6} width="12" height="12" fill={f} stroke={c} strokeWidth="2" />
         : isStd(d) ? <circle cx={px} cy={py} r="7" fill={f} stroke={c} strokeWidth="2" />
         : <polygon points={`${px},${py - 8} ${px - 8},${py + 6} ${px + 8},${py + 6}`} fill={f} stroke={c} strokeWidth="2" strokeLinejoin="round" />
       return <Fragment key={d.id}>
@@ -311,7 +331,7 @@ export function Calculator() {
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button></div>
       <main id="main">
         {/* the title row is always there (no jump when a point is picked); placeholder until then */}
-        <div className="hd"><h2 id="ttl" ref={ttl} style={NO ? { color: 'var(--mu)' } : undefined}>{NO ? 'No protocol selected' : `${NAME(D)} · level ${D.level}`}</h2>{!NO && <Mat d={D} />}<p id="meta" /></div>
+        <div className="hd"><h2 id="ttl" ref={ttl} style={NO ? { color: 'var(--mu)' } : undefined}>{NO ? 'No protocol selected' : `${NAME(D)} · level ${D.level}`}</h2>{!NO && <Mat d={D} />}{!NO && D.structure === 'unstructured' && <span className="tg t-a mat">Unstructured lattice</span>}<p id="meta" /></div>
         <div className="kp" id="kp">{NO
           // nothing selected yet: the same five cards with their titles, no numbers. Handshake and
           // failure tags depend on the protocol (sourced or estimated), so they appear once a point is chosen.
@@ -322,7 +342,8 @@ export function Calculator() {
         <div className="grid">
           <div className="pn"><div className="ph" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 14, flexWrap: 'wrap' }}>
             <div style={{ minWidth: 0 }}><h3 id="ctit">{chartTitle}</h3><p id="csub" hidden /></div>
-            <Seg id="sgV" value={S.view} options={[['bytes', 'Size'], ['time', 'Time'], ['fail', 'Failure']]} onPick={(v) => set({ view: v })} /></div>
+            <div className="ctl">{S.view !== 'fail' && <Seg id="sgX" value={S.scale} options={[['lin', 'Linear'], ['log', 'Log']]} onPick={(v) => set({ scale: v })} />}
+              <Seg id="sgV" value={S.view} options={[['bytes', 'Size'], ['time', 'Time'], ['fail', 'Failure']]} onPick={(v) => set({ view: v })} /></div></div>
             {ran && <div className="leg" id="leg">{fams.map((f) => { const d = rowsAll.find((x) => FAM(x.d) === f)!.d; return <button type="button" key={f} className={S.hide[f] ? 'off' : undefined} data-f={f} aria-pressed={!S.hide[f]} onClick={() => set({ hide: { ...S.hide, [f]: !S.hide[f] } })}><i style={{ background: ckey(d) }} />{f}</button> })}</div>}
             <div id="chart" style={{ padding: '6px 10px 10px 4px' }}>{ran && vis.length ? chart : <div className="cph">
               <svg viewBox={`0 0 ${W} ${H}`} width="100%" aria-hidden="true">
@@ -334,7 +355,7 @@ export function Calculator() {
             <div className="pn"><div className="ph"><h3>Where the time goes</h3><p id="wsub">{NO ? '' : <>{`${NAME(D)} L${D.level} · airtime `}<span style={{ color: '#C9A15B' }}>■</span>{' and propagation '}<span style={{ color: '#7FA7B0' }}>■</span></>}</p></div>
               <div style={{ padding: '10px 18px 16px' }} id="where">{NO ? <p className="small" style={{ margin: 0 }}>{ran ? 'Click a point in the chart to see where the time goes.' : ''}</p>
                 : R.per ? <>{(() => { const tot = R.ths; let t = 0; return R.per.map((m) => { const el = <div className="mr" key={m.i}><span>{`Msg ${m.i} →`}</span><div className="mb"><i className="a" style={{ left: `${t / tot * 100}%`, width: `${m.a / tot * 100}%` }} /><i className="p" style={{ left: `${(t + m.a) / tot * 100}%`, width: `${m.p / tot * 100}%` }} /></div><span style={{ textAlign: 'right', color: '#DDE2DE' }}>{`${(m.a + m.p).toFixed(1)} s`}</span></div>; t += m.a + m.p; return el }) })()}{R.tkeyOpt != null && <p className="small">Message 3 is optional in the paper and is not drawn. It is the only message that confirms the key, so the time to key counts it.</p>}</>
-                : <><div className="mr"><span>{`All ${D.n}`}</span><div className="mb"><i className="u" style={{ left: 0, width: '100%' }} /></div><span style={{ textAlign: 'right', color: '#DDE2DE' }}>{`≥ ${R.ths.toFixed(1)} s`}</span></div><p className="small">The paper gives only the number of messages, not which item goes in which one. Per-message times are unknown, so only a lower bound for the whole handshake is shown.{S.unit === 'message' && S.p > 0 ? ' Resends are counted per packet here, the lower bound, even with Message selected.' : ''}</p></>}</div></div>
+                : <><div className="mr"><span>{`All ${D.n}`}</span><div className="mb"><i className="u" style={{ left: 0, width: '100%' }} /></div><span style={{ textAlign: 'right', color: '#DDE2DE' }}>{`≥ ${R.ths.toFixed(1)} s`}</span></div><p className="small">{isFrodo(D) ? 'No paper prints a FrodoKEM AKE: this is the ML-KEM AKE flow with FrodoKEM sizes, so only the number of messages is known, not which item goes in which one.' : 'The paper gives only the number of messages, not which item goes in which one.'} Per-message times are unknown, so only a lower bound for the whole handshake is shown.{S.unit === 'message' && S.p > 0 ? ' Resends are counted per packet here, the lower bound, even with Message selected.' : ''}</p></>}</div></div>
             <div className="pn"><div className="ph"><h3 id="tt">{NO ? 'Compare protocols' : `Level ${D.level}, all protocols`}</h3><p>same setting only</p></div>
               <div className="pd"><table id="tbl" className="rt"><tbody>{head}{NO
                 ? <>{[...new Set(rowsAll.map((x) => NAME(x.d)))].map((n) => <tr key={n} style={{ cursor: 'default' }}><td>{n}</td><td style={dash}>—</td><td style={dash}>—</td><td style={dash}>—</td><td style={dash}>—</td></tr>)}

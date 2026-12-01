@@ -11,10 +11,11 @@ export interface Row extends ProtocolRow {
 }
 
 export const FAM = (d: { protocol: string; params: string }) =>
-  d.protocol === 'MLKEM-AKE' || d.protocol === 'MLKEM-UAKE' ? 'ML-KEM AKE (baseline)' : (d.protocol === 'DAKE' || d.protocol === 'DUAKE') ? 'DAKE (Maul)'
+  d.protocol.startsWith('FRODO') ? (d.protocol.endsWith('-salted') ? 'FrodoKEM AKE (all salted)' : 'FrodoKEM AKE') : d.protocol === 'MLKEM-AKE' || d.protocol === 'MLKEM-UAKE' ? 'ML-KEM AKE (baseline)' : (d.protocol === 'DAKE' || d.protocol === 'DUAKE') ? 'DAKE (Maul)'
     : d.params === 'AFS-MLKEM' ? (d.protocol === 'pMAKE' ? 'pMAKE · AFS' : 'pUAKE · AFS') : (d.protocol === 'pMAKE' ? 'pMAKE · ML-KEM' : 'pUAKE · ML-KEM')
-// maturity: the baseline uses only the FIPS 203 KEM; the others come from recent preprints
-export const MAT = (d: { protocol: string }) => d.protocol.startsWith('MLKEM') ? 'FIPS 203 KEM' : d.protocol.startsWith('D') ? 'Preprint 2025' : 'Preprint 2026'
+// maturity: the baseline uses only the FIPS 203 KEM, FrodoKEM AKE only the ISO/IEC 18033-2 KEM;
+// the others come from recent preprints
+export const MAT = (d: { protocol: string }) => d.protocol.startsWith('MLKEM') ? 'FIPS 203 KEM' : d.protocol.startsWith('FRODO') ? 'ISO 18033-2 KEM' : d.protocol.startsWith('D') ? 'Preprint 2025' : 'Preprint 2026'
 const Mat = ({ d }: { d: { protocol: string } }) => <span className="tg t-a" style={{ marginLeft: 8 }}>{MAT(d)}</span>
 
 // Hybrid: one ephemeral X25519 exchange next to the post-quantum one, as TLS 1.3 hybrid key
@@ -82,7 +83,7 @@ export function Handshake() {
     <Field label="Protocol"><Seg value={src} onChange={setSrc} options={[['ours', 'Studied protocols'], ['yours', 'Your protocol']]} /></Field>
     {src === 'ours' ? <>
       <Field label="Setting and authentication"><Select value={grp} onChange={setGrp} options={GROUPS} /></Field>
-      <Field label="Level"><Seg value={level} onChange={setLevel} options={[[1, 'L1 · 512'], [3, 'L3 · 768'], [5, 'L5 · 1024']]} /></Field>
+      <Field label="Level"><Seg value={level} onChange={setLevel} options={[[1, 'L1'], [3, 'L3'], [5, 'L5']]} /></Field>
       {fams.length > 0 && <Field label="Protocol"><Select value={d ? FAM(d) : ''} onChange={setFam} options={fams.map((f) => [f, f])} /></Field>}
       <Field label="Key exchange"><Seg value={kx} onChange={setKx} options={KX} /></Field>
     </> : <CustomEditor c={c} set={setC} />}
@@ -104,7 +105,10 @@ export function Handshake() {
       { cap: 'Failure rate', value: <>2<sup style={{ fontSize: 13 }}>{d.fail}</sup></>, label: d.fail_label as any,
         sub: d.fail_caveat ? <span style={{ color: 'var(--bad)' }}>Static keys: failure-boosting risk not quantified at this rate (ePrint 2021/193)</span> : undefined }]} />
     {d.split ? <Table head={['Message', 'Bytes', 'Share']} rows={d.msgs.map((m, i) => [`Msg ${i + 1}${m.opt ? ' (optional, not counted)' : ''}${kx === 'hyb' && i < 2 && !m.opt ? ' · with X25519 key' : ''}${m.conf ? ' · confirms key' : ''}`, fB(m.b), m.opt ? '—' : (m.b / d.total * 100).toFixed(0) + ' %'])} />
-      : <p className="note" style={{ marginTop: 0 }}>{d.n} messages, {fB(d.total)} B in total; the paper gives no split per message.</p>}
+      : <p className="note" style={{ marginTop: 0 }}>{d.n} messages, {fB(d.total)} B in total; {d.protocol.startsWith('FRODO')
+        ? 'no paper prints a FrodoKEM AKE, so this is the ML-KEM AKE flow with FrodoKEM sizes (our composition). The split per message is not given.'
+        : 'the paper gives no split per message.'}</p>}
+    {d.protocol.startsWith('FRODO') && <p className="note">{d.protocol.endsWith('-salted') ? 'Every ciphertext uses salted FrodoKEM.' : 'Static keys use salted FrodoKEM, the ephemeral key eFrodoKEM.'} FrodoKEM rests on plain LWE, with no module structure.</p>}
   </>
   return { side, main }
 }
@@ -125,7 +129,8 @@ export function Link() {
   const rows: { name: string; d: ProtocolRow; mine?: boolean; row?: Row }[] = [
     // the customer's own protocol, once they have entered one in Handshake
     ...(JSON.stringify(c) !== JSON.stringify(DEFAULT_CUSTOM) ? [{ name: c.name || 'My protocol', d: customRow(c), mine: true }] : []),
-    ...(data?.rows ?? []).filter((d) => d.setting === setting && d.auth === auth && d.level === level)
+    // the all-salted FrodoKEM variants (+32 to 64 B) are in Handshake; here only the default
+    ...(data?.rows ?? []).filter((d) => d.setting === setting && d.auth === auth && d.level === level && !d.protocol.endsWith('-salted'))
       .map((d) => ({ name: FAM(d), d: kx === 'hyb' ? hybrid(d) : d, row: d })),
   ]
   const ge = prof.p > 0 ? '≥ ' : ''

@@ -22,6 +22,7 @@ from typing import Dict, List, Optional
 
 from handshake.messages import all_protocols
 from quantum.model import constants as QK
+from integrate.join_security import FRODO_TABLE6_MIN_C
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LABELS = ("measured", "sourced", "estimated", "assumed")
@@ -153,7 +154,7 @@ def qband(svp: float) -> dict:
 
 
 def protocols() -> dict:
-    """The 30 protocol rows the Calculator and the Lab use, in headline.csv order.
+    """The 42 protocol rows (30 from the three papers, 12 FrodoKEM) the Calculator and the Lab use, in headline.csv order.
 
     Shape per row (same keys as the static prototype, plus `labels` and the
     per-message `label`):
@@ -192,9 +193,15 @@ def protocols() -> dict:
             "fail": float(p.failure.log2), "fail_label": p.failure.label,
             "fail_caveat": p.failure.caveat,
             "comp": h["sec_components"],
+            # "module" (ML-KEM, AFS-MLKEM, Maul) or "unstructured" (FrodoKEM); text, no number
+            "structure": h.get("lattice_structure", ""),
+            # FrodoKEM's own minimum (Table 6, C-LSF-Sieve, p.25, sourced), a different formula
+            # from our plain Core-SVP; shown next to it, never instead of it
+            "svp_paper": float(FRODO_TABLE6_MIN_C[h["level"]]) if p.params == "FrodoKEM" else None,
             "qband": qband(float(h["core_svp_c"])),
             "labels": {
-                "total": _weakest(counted), "n": "sourced",
+                # a total we compose ourselves (FrodoKEM AKE: no paper prints one) is estimated
+                "total": "estimated" if p.total_label == "estimated" else _weakest(counted), "n": "sourced",
                 "svp": sec, "svp_p": sec, "svp_d": sec, "svp_q": sec,
                 "adps": sec, "lo": sec, "hi": sec, "fail": p.failure.label,
             },

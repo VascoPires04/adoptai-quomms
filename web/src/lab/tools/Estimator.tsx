@@ -20,6 +20,11 @@ const PRESETS: Record<string, Partial<P>> = {
   'ML-KEM-512': { n: 512, q: 3329, m: null, secret: { kind: 'cbd', eta: 3 }, error: { kind: 'cbd', eta: 3 } },
   'ML-KEM-768': { n: 768, q: 3329, m: null, secret: { kind: 'cbd', eta: 2 }, error: { kind: 'cbd', eta: 2 } },
   'ML-KEM-1024': { n: 1024, q: 3329, m: null, secret: { kind: 'cbd', eta: 2 }, error: { kind: 'cbd', eta: 2 } },
+  // FrodoKEM (Glabush et al., 2025-10-07), Tables 1 and 3, pp. 19-20: n, q, sigma; m = n + 8.
+  // The noise is a table approximated by a discrete Gaussian of the same sigma, as the authors' scripts do.
+  'FrodoKEM-640': { n: 640, q: 32768, m: 648, secret: { kind: 'gaussian', sigma: 2.8 }, error: { kind: 'gaussian', sigma: 2.8 } },
+  'FrodoKEM-976': { n: 976, q: 65536, m: 984, secret: { kind: 'gaussian', sigma: 2.3 }, error: { kind: 'gaussian', sigma: 2.3 } },
+  'FrodoKEM-1344': { n: 1344, q: 65536, m: 1352, secret: { kind: 'gaussian', sigma: 1.4 }, error: { kind: 'gaussian', sigma: 1.4 } },
 }
 
 function DistEditor({ label, value, onChange }: { label: string; value: Dist; onChange: (d: Dist) => void }) {
