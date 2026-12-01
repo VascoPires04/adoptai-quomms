@@ -39,12 +39,30 @@ def _cpu():
     return platform.processor() or "unknown"
 
 
+def changed_paths(porcelain_z):
+    """Paths in `git status --porcelain -z` output: entries "XY path", NUL-separated; a rename
+    or copy (X in "RC") is followed by its original path, which is skipped."""
+    out, parts, i = [], porcelain_z.split("\0"), 0
+    while i < len(parts):
+        entry = parts[i]
+        i += 1
+        if len(entry) < 4:
+            continue
+        out.append(entry[3:])
+        if entry[0] in "RC":
+            i += 1
+    return out
+
+
 def repo_dirty():
     """True if anything outside results/ differs from HEAD, untracked files included: outputs
     made from uncommitted code must not claim the HEAD commit."""
-    out = _git("status", "--porcelain", "--untracked-files=all")
-    paths = [line[3:].split(" -> ")[-1].strip('"') for line in out.splitlines() if line.strip()]
-    return any(not p.startswith("results/") for p in paths)
+    try:
+        res = subprocess.run(["git", "-C", str(REPO), "status", "--porcelain", "-z",
+                              "--untracked-files=all"], capture_output=True, text=True, check=True)
+    except (OSError, subprocess.CalledProcessError):
+        return True   # cannot tell: do not claim a clean tree
+    return any(not p.startswith("results/") for p in changed_paths(res.stdout))
 
 
 def runner_text():

@@ -201,6 +201,14 @@ def test_core_svp_read_from_repository(rows):
     assert (rows["ML-KEM-512"]["core_svp_q_bits"], rows["ML-KEM-512"]["core_svp_q_attack"]) == (106, "dual")
 
 
+def test_meta_changed_paths_keeps_the_first_entry_intact():
+    # Regression: stripping the output ate the leading space of " M ..." on the first line.
+    from quantum.model.ql26_meta import changed_paths
+    z = " M results/a.csv\0?? quantum/new.py\0R  results/b.csv\0quantum/old.py\0 M dash board.html\0"
+    assert changed_paths(z) == ["results/a.csv", "quantum/new.py", "results/b.csv", "dash board.html"]
+    assert changed_paths("") == []
+
+
 def test_every_row_labelled(rows):
     for r in rows.values():
         assert r["label"] == "estimated"
