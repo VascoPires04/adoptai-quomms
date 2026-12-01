@@ -5,7 +5,7 @@ import { api, getCode, setCode, type ToolsInfo } from './api'
 import '../shared/nav.css'
 import './lab.css'
 import { Nav } from '../shared/Nav'
-import { Tour, tourSeen, type TourStep } from '../shared/Tour'
+import { Hint, Tour, tourSeen, type TourStep } from '../shared/Tour'
 import { Handshake, Link, Mosca } from './tools/Browser'
 import { Estimator } from './tools/Estimator'
 import { G6K } from './tools/G6K'
@@ -154,6 +154,15 @@ function App() {
   }, [])  // eslint-disable-line react-hooks/exhaustive-deps
   const start = () => { if (location.hash) location.hash = ''; setTour('home') }
   const startTool = () => setTour('tool')
+  const [hint, setHint] = useState<{ run: number; text: string }>({ run: 0, text: '' })
+  const showHint = (text: string) => setHint((h) => ({ run: h.run + 1, text }))
+  // first visit to a tool: point at its Tutorial button once
+  useEffect(() => {
+    if (!m || tourSeen(`quomms.hint.${m.id}`)) return
+    try { localStorage.setItem(`quomms.hint.${m.id}`, '1') } catch { /* ignore */ }
+    const t = window.setTimeout(() => showHint('New here? A short tour'), 700)
+    return () => clearTimeout(t)
+  }, [m?.id])  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setTour((t) => (t === 'tool' ? false : t)) }, [hash])  // leaving a tool ends its tour
   const home = () => { if (location.hash) location.hash = '' }
   const TOUR: TourStep[] = [
@@ -166,16 +175,12 @@ function App() {
     { sel: '#card-handshake', title: 'Handshake', text: 'The bytes of every message, for the protocols we studied or for your own design.', before: home },
     { sel: '#card-link', title: 'Link', text: 'How many packets, how long on air, and how long until both sides share a key.', before: home },
     { sel: '#card-mosca', title: 'Mosca', text: 'How long your data must stay secret plus how long migration takes, against the horizon you set.', before: home },
-    { sel: '#tool-in', title: 'Inside a tool: your inputs', text: 'Every tool works the same way. Set your values on the left. Here, the Classical attack: the size of a small test instance to break.', before: () => { if (location.hash !== '#g6k') location.hash = 'g6k' } },
-    { sel: '#tool-res .warn', title: 'Before you run', text: 'An estimate of how long the run will take, from our own measured runs. Bigger instances take much longer.' },
-    { sel: '#tool-res .btn', title: 'Run it', text: 'Starts the attack on our server. A live log and the result appear in this panel, and you can stop the run at any time.' },
-    { sel: '.crumb .bk', title: 'Server status', text: 'The analyses need our server. If it is offline, the results we saved are still shown.' },
-    { sel: '.crumb a.how', title: 'How it works', text: 'Each tool explains itself below: the idea, the formulas in plain words, and what it does not tell you. Back to all tools from the top left.' },
   ]
   return <div className={m ? 'wrap' : 'wrap home'}>{m ? <ToolView key={m.id} m={m} onTour={startTool} /> : <Home onTour={start} />}
     {tour === 'tool' && m
       ? <Tour key={'tool-' + m.id} storageKey={`quomms.labtool.${m.id}`} steps={TOOL_TOURS[m.id]} open onClose={() => setTour(false)} />
-      : <Tour key="home" storageKey={TOUR_KEY} steps={TOUR} open={tour === 'home'} onClose={() => { setTour(false); home() }} />}</div>
+      : <Tour key="home" storageKey={TOUR_KEY} steps={TOUR} open={tour === 'home'} onClose={() => { setTour(false); home(); window.setTimeout(() => showHint('The tour is here any time'), 350) }} />}
+    <Hint sel={m ? '.crumb .tbtn' : '#lab-home .tbtn'} text={hint.text} run={hint.run} /></div>
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><Nav page="lab" /><App /></StrictMode>)

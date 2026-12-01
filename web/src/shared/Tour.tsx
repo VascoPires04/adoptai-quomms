@@ -179,3 +179,36 @@ function place(cd: HTMLDivElement, n: { x: number; y: number; w: number; h: numb
   st.left = Math.max(12, Math.min(x, vw - CARD_W - 12)) + 'px'
   st.top = Math.max(12, Math.min(y, vh - ch - 12)) + 'px'
 }
+
+// ---------------------------------------------------------------- hint arrow
+// A small arrow that bobs above the Tutorial button and fades out after about 4 s.
+// It never blocks clicks. Shown on the first visit to a Lab tool, and right after a tour ends.
+export function Hint({ sel, text, run, onDone }: { sel: string; text: string; run: number; onDone?: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    if (!run) return
+    const el = document.querySelector(sel)
+    if (!el) return
+    setOn(true)
+    let raf = 0
+    const follow = () => {
+      const h = ref.current, r = el.getBoundingClientRect()
+      if (h) {
+        // keep the label inside the window; the arrow stays over the button
+        const cx = r.left + r.width / 2, w = h.offsetWidth
+        const left = Math.max(8, Math.min(cx - w / 2, window.innerWidth - w - 8))
+        h.style.left = left + 'px'; h.style.top = r.top - h.offsetHeight - 4 + 'px'
+        const a = h.querySelector<HTMLElement>('.hint-a')
+        if (a) a.style.marginLeft = (cx - left - 11) + 'px'
+      }
+      raf = requestAnimationFrame(follow)
+    }
+    raf = requestAnimationFrame(follow)
+    const t = window.setTimeout(() => { setOn(false); onDone?.() }, 4300)
+    return () => { cancelAnimationFrame(raf); clearTimeout(t) }
+  }, [run])  // eslint-disable-line react-hooks/exhaustive-deps
+  if (!on) return null
+  return <div className="hint" ref={ref} aria-hidden="true"><span>{text}</span>
+    <i className="hint-a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4v15M6 13l6 6 6-6" /></svg></i></div>
+}
