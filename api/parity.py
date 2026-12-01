@@ -63,7 +63,8 @@ def _reason_kind(reason: str) -> str:
 
 def build() -> dict:
     rows = [{k: r[k] for k in ("id", "protocol", "setting", "auth", "level", "params",
-                               "split", "n", "total", "msgs")} for r in data.protocols()["rows"]]
+                               "split", "n", "total", "msgs")} for r in data.protocols()["rows"]
+            if not r.get("split_assumed")]   # parity is with link/model.py, which keeps the papers' totals
     for r in rows:
         r["msgs"] = [{k: m[k] for k in ("b", "opt", "conf")} for m in r["msgs"]]
     by_id = {f"{p.name}|{p.setting}|{p.auth}|{p.level}|{p.params}": p for p in all_protocols()}

@@ -16,7 +16,7 @@ client = TestClient(app)
 HERE = os.path.dirname(os.path.abspath(__file__))
 # sha256 of results/headline.csv named in docs/handoff and headline.meta.json. If the
 # join is rerun on purpose, update it here together with the new meta.
-HEADLINE_SHA256 = "2d24e61c9bba02280f4554a45290ed37a9d5fcb4de0351a365a6f24cfec78ef8"
+HEADLINE_SHA256 = "1f1e4d70c34b012e55fdf3c229684433e25d18decc9675d886f92ad5c1005ac7"
 
 
 def _prototype():
@@ -49,7 +49,9 @@ def test_protocols_match_the_static_prototype():
     for got, want in zip(rows, proto):
         for k, v in want.items():
             if k in ("fail", "fail_label"):
-                continue  # since 2026-11-30 the failure rate comes from messages.py (FIPS 203), see below
+                continue
+            if got.get("split_assumed") and k in ("split", "msgs"):
+                continue  # since 2026-12-01 the ML-KEM AKE has an assumed message order, see below  # since 2026-11-30 the failure rate comes from messages.py (FIPS 203), see below
             if k == "msgs":
                 assert [{x: m[x] for x in ("b", "opt", "conf")} for m in got["msgs"]] == v, got["id"]
             elif isinstance(v, float):
@@ -145,7 +147,7 @@ def test_join_serves_headline_with_meta():
     assert f["sha256"] == HEADLINE_SHA256
     assert f["label"] == "estimated"
     assert len(f["rows"]) == 42
-    assert f["meta"]["repo_commit"] == "d3449d1c9fadd08d3955e2a3918109eae3a94f5f"
+    assert f["meta"]["repo_commit"] == "020a8707348ceb12513c1b2393f5249486f7aedb"
 
 
 def test_g6k_measured_rows_and_logs():
@@ -193,10 +195,23 @@ def test_frodokem_rows():
     rows = {r["id"]: r for r in client.get("/api/protocols").json()["rows"]}
     r = rows["FRODO-AKE|post-id|mutual|1|FrodoKEM"]
     assert r["total"] == 3 * 9616 + 2 * 9752 + 9720 + 2 * 32
-    assert r["labels"]["total"] == "estimated" and r["split"] is False
+    assert r["labels"]["total"] == "estimated" and r["split"] and r["split_assumed"]
     assert r["fail"] == -138.7 and r["fail_label"] == "sourced"
     assert r["structure"] == "unstructured" and r["svp_paper"] == 138.5
     assert rows["FRODO-AKE-salted|post-id|mutual|1|FrodoKEM"]["total"] - r["total"] == 32
     assert rows["MLKEM-AKE|post-id|mutual|1|ML-KEM"]["structure"] == "module"
     assert rows["MLKEM-AKE|post-id|mutual|1|ML-KEM"]["svp_paper"] is None
     assert not any("FRODO" in k and "predistributed" in k for k in rows)
+
+
+def test_baseline_has_an_assumed_message_order():
+    rows = {r["id"]: r for r in client.get("/api/protocols").json()["rows"]}
+    for k, want in (("MLKEM-AKE|post-id|mutual|1|ML-KEM", [1600, 2336, 800, 32]),
+                    ("FRODO-AKE|post-id|mutual|1|FrodoKEM", [19232, 9720 + 9752 + 9616, 9752 + 32, 32])):
+        r = rows[k]
+        assert r["split"] and r["split_assumed"]
+        assert [m["b"] for m in r["msgs"]] == want and sum(want) == r["total"]
+        assert [m["conf"] for m in r["msgs"]] == [None, None, "responder", "initiator"]
+        assert all(m["label"] == "estimated" for m in r["msgs"])
+    assert rows["MLKEM-AKE|post-id|mutual|1|ML-KEM"]["fail"] == -138.8
+    assert not rows["DAKE|post-id|mutual|1|Maul+ML-KEM"]["split_assumed"]

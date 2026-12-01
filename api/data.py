@@ -153,6 +153,27 @@ def qband(svp: float) -> dict:
             "label": "estimated", "source": QBAND_SOURCE}
 
 
+# The papers give the ML-KEM AKE (AFS Table 1 fn.1) and hence the FrodoKEM AKE only as totals
+# (3 pk, 3 ct, 2 tags, four rounds), so the link model can give them a lower bound only. For
+# the decision tool we assume a message order: the same as pMAKE (AFS Fig. 2), with the
+# ephemeral and the static key of each side. Label estimated; the total is unchanged.
+#   m1 I->R pk_e, pkA | m2 R->I ct_e, ctA, pkB | m3 I->R ctB, tag (confirms to R) | m4 R->I tag
+SPLIT_NOTE = ("message order assumed by us (same as pMAKE, AFS-KEM Fig. 2): the paper gives "
+              "only the total")
+
+
+def assumed_split(p):
+    if p.name not in ("MLKEM-AKE", "FRODO-AKE", "FRODO-AKE-salted") or p.split_known:
+        return None
+    pk = next(f.nbytes for _, f in p.aggregate if "pk" in f.name)
+    tag = next(f.nbytes for _, f in p.aggregate if "tag" in f.name.lower())
+    cts = [f.nbytes for c, f in p.aggregate if "ct" in f.name for _ in range(c)]
+    ct_static, ct_eph = max(cts), min(cts)          # Frodo: salted to static keys, eFrodo to the ephemeral
+    m = [(2 * pk, None), (ct_eph + ct_static + pk, None), (ct_static + tag, "responder"), (tag, "initiator")]
+    assert sum(b for b, _ in m) == p.total, p.name
+    return [{"b": b, "opt": False, "conf": c, "label": "estimated"} for b, c in m]
+
+
 def protocols() -> dict:
     """The 42 protocol rows (30 from the three papers, 12 FrodoKEM) the Calculator and the Lab use, in headline.csv order.
 
@@ -179,12 +200,14 @@ def protocols() -> dict:
         else:
             counted = [f.label for _, f in p.aggregate]
         sec = h["sec_label"]
+        split = assumed_split(p)
         rows.append({
             "id": k, "protocol": p.name, "setting": p.setting, "auth": p.auth,
-            "level": p.level, "params": p.params, "split": p.split_known,
+            "level": p.level, "params": p.params, "split": p.split_known or split is not None,
+            "split_assumed": split is not None,
             "n": p.n_messages, "total": p.total,
-            "msgs": [{"b": m.nbytes, "opt": m.optional, "conf": m.confirms_key_to, "label": m.label}
-                     for m in p.messages],
+            "msgs": split or [{"b": m.nbytes, "opt": m.optional, "conf": m.confirms_key_to, "label": m.label}
+                              for m in p.messages],
             "svp": float(h["core_svp_c"]), "svp_p": float(h["core_svp_c_primal"]),
             "svp_d": float(h["core_svp_c_dual"]), "svp_q": float(h["core_svp_q"]),
             "adps": float(h["le_adps16_min"]), "lo": float(h["le_band_lo"]), "hi": float(h["le_band_hi"]),
@@ -219,6 +242,7 @@ def protocols() -> dict:
             "Core-SVP and the estimator columns are estimated (asymptotic, logical cost, not physical).",
             "Do not compare rows across settings (post-id, predistributed) or authentication (mutual, unilateral).",
             "Rows with split false give only a lower bound on handshake time; their key point is unknown.",
+            "Rows with split_assumed true (ML-KEM AKE, FrodoKEM AKE): " + SPLIT_NOTE + ".",
         ],
         "rows": rows,
     }
