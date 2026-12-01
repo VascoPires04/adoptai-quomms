@@ -76,7 +76,10 @@ function fwd(d: Row, S: State): Res {
     per: r.per ? r.per.map((m) => ({ i: m.i, a: m.airtime, p: m.delay, b: m.b })) : null, day: r.airtimePerDay, duty: r.duty }
 }
 const ybits = (d: Row, S: State) => (S.met === 'svp' ? d.svp : S.met === 'adps' ? d.adps : d.lo) - S.shrink
-const yspan = (d: Row, S: State): [number, number] | null => S.met === 'svp' ? [d.svp_q, d.svp_p] : S.met === 'band' ? [d.lo, d.hi] : null
+// the short line under each Core-SVP point is the Quantum band's idealised maximum (Chailloux–Loyer, the
+// same model as the card), so the chart and the card never use two different quantum figures
+const qlow = (d: Row) => d.svp - d.qband.hi
+const yspan = (d: Row, S: State): [number, number] | null => S.met === 'svp' ? [qlow(d), d.svp_p] : S.met === 'band' ? [d.lo, d.hi] : null
 
 const st = (v: number, l: number, ex: boolean, ls: boolean) => ex ? (ls && v > l ? 'fail' : ls ? 'lb' : (v <= l ? 'pass' : 'fail')) : (v > l ? 'fail' : 'unk')
 // each ticked limit gives a result and, unless it passes, a short reason shown in the table
@@ -346,13 +349,13 @@ export function Calculator() {
         : <polygon points={`${px},${py - 8} ${px - 8},${py + 6} ${px + 8},${py + 6}`} fill={f} stroke={c} strokeWidth="2" strokeLinejoin="round" />
       return <Fragment key={d.id}>
         {span}
-        {S.met === 'svp' && <line x1={px - 9} x2={px + 9} y1={Y(d.svp_q - S.shrink)} y2={Y(d.svp_q - S.shrink)} stroke={c} strokeWidth="2" />}
+        {S.met === 'svp' && <line x1={px - 9} x2={px + 9} y1={Y(qlow(d) - S.shrink)} y2={Y(qlow(d) - S.shrink)} stroke={c} strokeWidth="2" />}
         {d.id === cur?.d.id && <circle cx={px} cy={py} r="11" fill="none" stroke="#DDE2DE" strokeWidth="1" strokeDasharray="2 3" />}
         <g className="pt" data-id={d.id} role="button" tabIndex={0} aria-label={`${NAME(d)}, level ${d.level}`} onClick={() => pick(d.id, true)}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(d.id, true) } }} onMouseLeave={tipOff}
           onMouseMove={(e) => tipOn(e, <><b>{NAME(d)}</b> · level {d.level}<div>{ge}{fT(x.r.ths)} full handshake · {x.r.bound === 'lb' ? 'lower bound, split unknown' : 'exact split'}</div>
             <div>{fB(d.total)} B payload · {fB(x.r.bytes)} B on the wire · {x.r.packets} packets</div>
-            <div>{S.met === 'svp' ? `Short line: Core-SVP with an idealised quantum sieve, ${d.svp_q} bits · ` : ''}{ybits(d, S).toFixed(0)} bits ({S.met === 'svp' ? 'Core-SVP' : S.met === 'adps' ? 'ADPS16' : 'band low'}){S.shrink ? ` after −${S.shrink}` : ''}</div>
+            <div>{S.met === 'svp' ? `Short line: with the Quantum band's idealised maximum, ${Math.round(qlow(d))} bits · ` : ''}{ybits(d, S).toFixed(0)} bits ({S.met === 'svp' ? 'Core-SVP' : S.met === 'adps' ? 'ADPS16' : 'band low'}){S.shrink ? ` after −${S.shrink}` : ''}</div>
             <div>Failure 2^{d.fail} ({d.fail_label})</div><div style={{ color: '#C9A15B' }}>click to select</div></>)}>
           <circle cx={px} cy={py} r={NARROW ? 22 : 14} fill="transparent" />{marker}</g>
         <text x={px + 11} y={py + 3.5} fill="#DDE2DE" fontSize="10" opacity=".85">{`L${d.level}`}</text>
