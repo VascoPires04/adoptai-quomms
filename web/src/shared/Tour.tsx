@@ -31,6 +31,7 @@ export function Tour({ steps, open, onClose, storageKey }: { steps: TourStep[]; 
   const t0 = useRef(0)
   const target = useRef<DOMRect | null>(null)
   const elRef = useRef<Element[]>([])
+  const clipRef = useRef<Element | null>(null)   // the scrolling panel the elements sit in, if any
 
   useEffect(() => { if (open) { setI(0); cur.current = null } }, [open])
 
@@ -44,8 +45,9 @@ export function Tour({ steps, open, onClose, storageKey }: { steps: TourStep[]; 
       const els = Array.from(document.querySelectorAll(step.sel))
       if (!els.length && tries++ < 20) { t = window.setTimeout(find, 100); return }
       elRef.current = els
+      clipRef.current = els.length ? scrollParent(els[0]) : null
       from.current = cur.current; t0.current = performance.now()
-      if (els.length) els[0].scrollIntoView({ block: window.innerWidth < 860 ? 'center' : 'nearest', behavior: 'smooth' })
+      if (els.length) bring(els, clipRef.current)
       force((n) => n + 1)
     }
     t = window.setTimeout(find, 90)
@@ -63,7 +65,12 @@ export function Tour({ steps, open, onClose, storageKey }: { steps: TourStep[]; 
       if (els.length) {
         const rs = els.map((e) => e.getBoundingClientRect())
         const l = Math.min(...rs.map((q) => q.left)), tp = Math.min(...rs.map((q) => q.top))
-        const r = new DOMRect(l, tp, Math.max(...rs.map((q) => q.right)) - l, Math.max(...rs.map((q) => q.bottom)) - tp)
+        let rr = { l, t: tp, r: Math.max(...rs.map((q) => q.right)), b: Math.max(...rs.map((q) => q.bottom)) }
+        // never light up what is hidden: clip to the scrolling panel and to the window
+        const c = clipRef.current?.getBoundingClientRect()
+        if (c) rr = { l: Math.max(rr.l, c.left), t: Math.max(rr.t, c.top), r: Math.min(rr.r, c.right), b: Math.min(rr.b, c.bottom) }
+        rr = { l: Math.max(rr.l, PAD + 2), t: Math.max(rr.t, PAD + 2), r: Math.min(rr.r, window.innerWidth - PAD - 2), b: Math.min(rr.b, window.innerHeight - PAD - 2) }
+        const r = new DOMRect(rr.l, rr.t, Math.max(0, rr.r - rr.l), Math.max(0, rr.b - rr.t))
         target.current = r
         const g = { x: r.left - PAD, y: r.top - PAD, w: r.width + 2 * PAD, h: r.height + 2 * PAD }
         const f = from.current
@@ -119,6 +126,38 @@ export function Tour({ steps, open, onClose, storageKey }: { steps: TourStep[]; 
       </div>
     </div>
   </>
+}
+
+const union = (els: Element[]) => {
+  const rs = els.map((e) => e.getBoundingClientRect())
+  const top = Math.min(...rs.map((q) => q.top)), bottom = Math.max(...rs.map((q) => q.bottom))
+  return { top, bottom, height: bottom - top }
+}
+
+function scrollParent(el: Element): Element | null {
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY
+    if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight + 1) return p
+  }
+  return null
+}
+
+// scroll so the whole group is visible: first inside its panel, then the page if needed
+function bring(els: Element[], panel: Element | null) {
+  const u = union(els), M = 16, vh = window.innerHeight
+  let top = u.top, bottom = u.bottom
+  if (panel) {
+    const c = panel.getBoundingClientRect()
+    let d = 0
+    if (u.height > c.height - 2 * M || u.top < c.top + M) d = u.top - c.top - M
+    else if (u.bottom > c.bottom - M) d = u.bottom - c.bottom + M
+    if (d) panel.scrollBy({ top: d, behavior: 'smooth' })
+    top = Math.max(u.top - d, c.top); bottom = Math.min(u.bottom - d, c.bottom)
+  }
+  let w = 0
+  if (bottom - top > vh - 2 * M || top < M) w = top - M
+  else if (bottom > vh - M) w = bottom - vh + M
+  if (w) window.scrollBy({ top: w, behavior: 'smooth' })
 }
 
 // card placement, following the spotlight: beside it when there is room, else below or
