@@ -1,5 +1,24 @@
 # Quantum toy: Grover search for a reducing partner
 
+> **Part 2 (M6 to M9, [below](#part-2-qram-free-quantum-enumeration-tag-search-m6-to-m9)): a quantum search that needs no
+> QRAM.** It replaces the stored list with candidates the circuit computes, so its gain over the same classical
+> search keeps growing (up to 9.6 bits on toy instances, estimated from measured gate counts) instead of hitting
+> M4's QROM ceiling. It is verified exactly, and its full Grover run finds vectors with ‖v‖ ≤ 1.05·GH (the
+> SVP-challenge bound) on non-trivial lattices up to d = 48. It does not beat the best classical enumeration at
+> toy scale, and it does not threaten ML-KEM.
+
+**In short:**
+- **The oracle is exact (measured).** Every basis input of 160 circuits built from real sieve searches
+  gets the right phase and leaves every work register clean. The full Grover circuit then behaves as
+  ideal Grover. Rounding coordinates to b bits changes which entries count as partners, and those errors
+  carry straight into the search.
+- **The cost of a memory lookup decides the result (estimated).** If one lookup costs about N Toffolis,
+  quantum search is cheaper only for a bounded range of N. With select-swap QROM it is cheaper by a
+  constant factor, paid for with extra qubits. Only with QRAM at unit cost does the gain keep growing as √N.
+- **The published quantum gains for ML-KEM assume QRAM at unit cost (sourced).** That is true of every
+  quantum model in M5: ADPS16 core-SVP (through Laarhoven's quantum sieve), ChaLoy21 and the AGPS20-based
+  models (Kyber, MATZOV). Their quantum figures all fall under M4's most optimistic memory model.
+
 This is the optional toy circuit the mentors agreed to. It illustrates one step of a lattice sieve,
 the partner search, which is the step that Grover-based quantum sieves speed up (Laarhoven, Mosca,
 van de Pol 2015; AGPS20; Doriguello et al. 2024). Quantum-walk sieves (Chailloux–Loyer 2021, Part A
@@ -131,8 +150,14 @@ assumptions, not a measured speed-up. All four AGPS20 quantum metrics allow "uni
 in the form of qRAM" (AGPS20 Sec 2.1, p.4), and the authors call a unit-cost qRAM gate "a powerful, and
 potentially unrealistic, resource" (Sec 7.1, p.26). So the Kyber and MATZOV quantum columns belong to
 M4's most optimistic memory model, QRAM at unit cost. ChaLoy21 also assumes QRAM at unit cost (see
-`results/quantum_band_limits.md`). M4 shows that this one assumption decides whether the gain keeps
-growing with N.
+`results/quantum_band_limits.md`). ADPS16's quantum exponent 2^(0.265β) is the Grover speed-up of
+sieving "shown [54, 56]", that is, Laarhoven's PhD thesis and Laarhoven, Mosca, van de Pol 2015 (ADPS16,
+USENIX Security 2016, Sec 6, p.8). ADPS16 do not discuss quantum memory. Chailloux and Loyer place that
+result in the model "where QRAM operations can be done efficiently. Notice that Laarhoven's result is
+in this model" (arXiv 2105.05608v1, Sec 1, p.3), with QRAM "constructed efficiently, typically in time
+O(d + log(N))" (Sec 2.2, p.5). So every quantum column of M5 belongs to M4's most optimistic memory
+model, QRAM at unit cost, ADPS16 included. M4 shows that this one assumption decides whether the gain
+keeps growing with N.
 
 ## Relation to the literature
 
@@ -179,3 +204,283 @@ growing with N.
   replaces the partner search.
 - That the toy settings say anything about ML-KEM directly. A toy LWE instance is not a small ML-KEM
   instance. The ML-KEM numbers are only those of M5.
+
+---
+
+# Part 2: QRAM-free quantum enumeration ("tag search", M6 to M9)
+
+**In short:**
+- **Without QRAM, the gain over the same classical search keeps growing (estimated, from measured inputs).**
+  - In M4, Grover inside a sieve gains at most 2.1 to 8.3 bits unless memory lookups are free, because every
+    oracle call must read the list.
+  - Here the candidates are *computed* instead. A register of random coins is decoded, inside the circuit, into
+    a lattice vector: one cell of Aono–Nguyen discrete pruning. The only data are poly(d) constants taken from
+    the reduced basis, so there is no list, no QRAM and no QROM over data.
+  - Compared with the same sampler run classically (M4's like-for-like comparison), the gain grows by
+    0.48 bits per bit of classical work, close to Grover's ideal 0.5.
+  - It reaches 9.6 bits on the largest instances (1/P = 2^21.5). That is above M4's best QROM gain (8.3 bits,
+    which needs 1.8·10^7 extra qubits), here with at most 2,894 qubits in total.
+  - On M4's own axes (gain against the classical work of the same search), the new points lie on M4's
+    QRAM-at-unit-cost curve: a median 0.35 bits above it, and within half a bit of it on 35 of 47 instances.
+    Without QRAM, the search gains what part 1 could only get by assuming QRAM at unit cost. The one point far
+    below the curve (d44_s7_b20) is an instance where fixed-point false positives carry 54 times the mass of
+    its single solution.
+- **The circuit is exact and solves real instances (measured).**
+  - Every checked input gets the right phase, every work qubit returns to 0, and the closed-form Toffoli count
+    matches every built circuit (M6).
+  - The full Grover run, simulated exactly gate by gate, finds a vector with ‖v‖ ≤ 1.05·GH with probability
+    0.69 to 0.9999. This holds on six *non-trivial* q-ary lattices (q = 3329, d = 36 to 48, 1,629 to 2,150
+    qubits), where no basis vector is short enough (M7).
+- **At toy scale it does not beat the best classical enumeration (estimated, from measured inputs).**
+  - Classical extreme pruning was measured on 48 re-randomised trees per instance. Against it the quantum search
+    costs more at every dimension from 28 to 56: 1.4 to 2.5 bits more at the median under M4's known-P
+    convention, 3.4 to 4.5 bits with P unknown. The gap does not close in that range.
+  - A crossover needs classical searches of about 2^24 nodes. BKZ-20 instances need 2^15.6 at d = 56.
+  - An earlier estimate of a crossover near d = 59 came from fplll's one-target pruning model. That model ignores
+    that these instances have 2 to 12 solutions; measuring showed it overstates the classical cost by 2.15 bits
+    (median), so the estimate was withdrawn.
+- **No threat to ML-KEM (estimated extrapolation).** Per SVP call at ML-KEM block sizes, the tag search stays
+  above the classical sieving cost model under any depth limit of 2^96 or less. This agrees with Bindel et al.
+  (CRYPTO 2024).
+
+## Why this avoids QRAM
+
+M4 explains the bound: a Grover iteration over a stored list of N vectors must load an entry, and a
+lookup costs about N Toffolis (QROM) or about √N with millions of extra qubits (select-swap). The
+square-root saving is eaten by the lookup unless QRAM has unit cost. A search keeps its square-root
+saving without QRAM only if each candidate is *generated* by a circuit of cost poly(d) instead of
+being read from memory. Enumeration has this property: a candidate is a coefficient vector, and the
+lattice vector, its norm and the test all follow from the basis. Asymptotically this is the
+square-root speed-up of enumeration shown by Aono, Nguyen and Shen (ASIACRYPT 2018, eprint
+2018/546), for cylinder and discrete pruning alike, through Montanaro's quantum backtracking. This
+toy takes the simplest version, plain Grover over a discrete-pruning sampler, and builds it as a
+concrete circuit that is verified exactly and run in full.
+
+## The idea (`tags.py`)
+
+Rows b₀…b_{d−1} of the reduced basis, Gram–Schmidt norms r_i = ‖b_i*‖², coefficients μ.
+- **Decoding a tag vector into a lattice vector.**
+  - The centre at level i is c_i = −Σ_{j>i} μ_{j,i} x_j.
+  - The decoding goes from level d−1 down to 0 and sets x_i = round(c_i) + s_i·ζ(t_i), with
+    ζ(0, 1, 2, 3) = 0, +1, −1, +2 (the Schnorr–Euchner zig-zag) and s_i the side of c_i. So x_i is the
+    (t_i + 1)-th integer closest to c_i.
+  - Each tag vector t is one cell of Aono–Nguyen discrete pruning (EUROCRYPT 2017) and holds exactly one
+    lattice vector v. Its squared norm is ‖v‖² = Σ r_i (x_i − c_i)².
+- **Coins.**
+  - Level i gets m_i ≤ 8 coin qubits and three thresholds, so a uniform coin register samples tags from a
+    product distribution with dyadic probabilities.
+  - The distribution comes from the GSO profile only, never from the solutions: each y_i = x_i − c_i is
+    matched to a Gaussian of variance (0.85 R)²/(d r_i).
+  - Levels where leaving Babai's choice is too expensive get no coins (t_i = 0). The number of coins grows
+    from 30 at d = 8 to 162 at d = 56 (medians).
+- **Search.**
+  - Mark the coins whose vector is nonzero and has ‖v‖² ≤ R², with R = 1.05·GH (the SVP-challenge criterion).
+  - If P is the probability that the sampler outputs such a vector, classical sampling needs 1/P decodes and
+    Grover about √(1/P) oracle calls.
+
+## The circuit (`tag_oracle.py`)
+
+Gates used: X, CX, Toffoli, H and Z. One oracle call is forward, Z on the flag, and forward⁻¹:
+1. **Tags:** compare each level's coins with constants (Toffoli carry chains).
+2. **Centres, levels d−1 down to 0:**
+   - Each centre is a fixed-point register C_i of Wc = 15 bits: 10 fractional bits, plus 5 bits that end up
+     holding x_i.
+   - The zig-zag offset s_i·ζ(t_i) is added into the top 5 bits.
+   - x_i then indexes a lookup of the constants −x_i·round(2^10 μ_{i,j}) (unary iteration over 32 entries).
+     These constants are added into every lower centre C_j with Cuccaro adders, which gives d(d−1)/2
+     additions per call.
+3. **Norm:** at each level, look up (t_i, the position of c_i inside its unit interval), read from bits of C_i,
+   in a table of r_i·y_i² in units of R²/2^12. Each table has at most 4·2^7 entries of constants. Add the
+   result into an accumulator and compare it with 2^12, AND it with "some t_i ≥ 1", and set the flag.
+
+Everything is computed in the circuit from the coins: no memory access depends on the search space.
+The fixed-point norm test is not exact near the boundary. Over all instances, the vectors it wrongly
+marks lie at most 0.8 % above R. It misses 19 of the 475 listed solutions (±v counted once), all at
+most 0.73 % below R. A final
+classical check rejects the false positives, and P_true counts only the solutions the circuit marks.
+
+## Experiments
+
+Run each one from the repository root inside the container. `python` is the G6K/fpylll environment and
+`qpython` the Qiskit one.
+
+| Script | What it does | Label | Output in `results/quantum/` |
+|---|---|---|---|
+| `python -m quantum.enum_instances` | q-ary lattices (q = 3329, k = d/2), LLL or BKZ-β; lists **every** solution ‖v‖ ≤ 1.05·GH by full enumeration (fplll); full-tree node count; fplll pruner (extreme pruning, one-target model). d = 8–48 (BKZ-20), 24–40 (BKZ-10, LLL), 52–56 (BKZ-20, solutions listed up to 1.01 R; eight runs of one seed each, `--dims 52,56 --seeds 1 --seed0 k --slack 0.01 --out PART`, then `--merge`). | measured | `enum_instances.json` |
+| `python -m quantum.enum_rerand` | Classical extreme pruning, run for real: 48 trees per instance on re-randomised, re-reduced bases with the pruner's coefficients; counts trees that find any solution. Also the pruner model with every solution counted. | measured | `enum_rerand.json` |
+| `qpython -m quantum.m6_tag_oracle_check` | Builds the oracle and simulates it on every coin value (samplers of ≤ 20 coins) or on 4096 random coin values plus every solution's coins (full sampler); checks the phase against the emulator, clean work qubits, unchanged coins, the decoded x, the flag, and the closed-form Toffoli count; true/false positives against exact norms. | measured | `m6_tag_oracle_check.csv` |
+| `qpython -m quantum.m7_tag_grover` | The full Grover circuit (prepare, then k × (oracle, diffusion)) on six non-trivial instances (d = 36–48, samplers cut to 16–18 coins so that the simulation is exact); every gate on every qubit, one branch per coin value; P(success) after every iteration against sin²((2k+1)θ); Aer matrix-product-state cross-check on a small instance. | measured | `m7_tag_grover.csv`, `m7_tag_grover_runs.csv`, `m7_tag_aer_check.csv`, `m7_tag_grover.png` |
+| `qpython -m quantum.m8_tag_resources` | Builds the oracle for every BKZ-20 instance (d = 8–56) without simulating it: qubits, Toffolis by component, CX; checks the closed form. | measured | `m8_tag_resources.csv`, `m8_tag_resources.png` |
+| `qpython -m quantum.m9_tag_compare` | Costs per instance, in M4's unit (Toffoli vs AND gates of the same arithmetic): Level 1 against the same sampler run classically, Level 2 against measured extreme pruning, best-first discrete pruning and the full tree, Level 3 extrapolated to ML-KEM block sizes. | estimated (built on measured inputs) | `m9_tag_compare.csv`, `m9_tag_summary.csv`, `m9_mlkem_extrapolation.csv`, `m9_tag_compare.png` |
+
+**Exact simulation of 2,000-qubit circuits:**
+- Apart from the H gates on the coins, every gate permutes basis states. So the state is at most 2^n
+  branches, one per coin value, each holding a basis state of all qubits.
+- `tag_oracle.BranchSim` keeps the bits of every qubit for every branch, and one amplitude per branch.
+- Every H gate on a coin checks that all work qubits are 0. That makes each branch's coin value unique, and the
+  H pairs branches by that value.
+- The simulator matches a dense statevector on a small test and Qiskit Aer on a 387-qubit Grover run.
+
+**Non-trivial instances:** with BKZ-20, a basis vector is already shorter than 1.05·GH up to about d = 40.
+Those instances are excluded from every cost claim, since the search there has nothing to do.
+
+## Results
+
+All runs used the Docker image. The instances (`enum_instances.json`) are reproducible from their seeds.
+
+**M6: the oracle is exact (measured).** `m6_tag_oracle_check.csv` has 160 circuits and 2,426,523 inputs:
+- 21 circuits were checked on every coin value. Their samplers have 12 to 20 coins: every
+  instance up to d = 28 that a 14-coin sampler still solves, plus the seven non-trivial demos (d = 36 to 48,
+  16 to 20 coins).
+- 139 circuits (full sampler, d = 16 to 56) were checked on 4,096 random coin values plus the coins of
+  every listed solution.
+- Errors: none. No input got the wrong phase, left a work qubit dirty, changed a coin, decoded the wrong
+  vector or set the wrong flag. The closed-form Toffoli count matches every built circuit.
+- Against the exact norms of the decoded vectors, the fixed-point test gives 27,939 true positives,
+  1,958 false positives and 112 false negatives. The coins of solutions are over-represented on
+  purpose.
+  - 1,680 of the false positives come from d8_s3_b20, a tiny instance checked on every coin value.
+  - Every false negative decodes to one of the 19 missed solutions described above; 84 of them
+    come from one LLL-reduced instance (d32_s1_b2).
+
+**M7: the full Grover search finds short vectors, ‖v‖ ≤ 1.05·GH (measured).** `m7_tag_grover_runs.csv`:
+
+| Instance | d | Coins | Qubits | Toffolis / iteration | Classical samples (1/P) | Grover iterations | P(‖v‖ ≤ 1.05·GH) | Most likely outcome, ‖v‖/GH |
+|---|---|---|---|---|---|---|---|---|
+| d36_s1_b20 | 36 | 16 | 1,629 | 58,637 | 1,040 | 25 | 0.9999 | 1.045 |
+| d36_s5_b10 | 36 | 18 | 1,636 | 59,579 | 154 | 9 | 0.9985 | 0.936 |
+| d40_s4_b20 | 40 | 16 | 1,807 | 69,937 | 202 | 11 | 0.9977 | 1.046 |
+| d40_s5_b10 | 40 | 16 | 1,807 | 70,309 | 135 | 9 | 0.9955 | 1.031 |
+| d40_s7_b20 | 40 | 16 | 1,801 | 68,569 | 149 | 7 | 0.69 | 1.025 |
+| d48_s3_b20 | 48 | 16 | 2,150 | 92,201 | 404 | 15 | 0.9992 | 1.028 |
+
+- After every iteration, the probability of a marked outcome equals sin²((2k+1)θ) with sin²θ = P_marked, to
+  the 10⁻⁶ rounding of the CSV.
+- In d40_s7_b20, 189 of the 630 marked coin values are fixed-point false positives, vectors just above R, so the
+  probability of a true solution peaks at 0.69. A classical check of the measured vector rejects them.
+- Qiskit Aer (matrix product state) agrees with the branch simulator to 4.6·10⁻¹¹ (d = 8, 6 coins, 387 qubits,
+  2 iterations).
+- The 16- to 18-coin samplers were chosen knowing that a solution stays reachable, which was needed to fit an
+  exact simulation. So these runs demonstrate the circuit. Cost claims use the full sampler, chosen without
+  the solutions (M9).
+
+**M8: resources (measured).** 104 circuits (every BKZ-20 instance, d = 8 to 56), and the closed form
+`tag_oracle.formula` matches all of them exactly. Medians:
+
+| d | 8 | 24 | 48 | 52 | 56 |
+|---|---|---|---|---|---|
+| qubits | 454 | 1,332 | 2,494 | 2,682 | 2,874 |
+| coin qubits (search register) | 30 | 100 | 149 | 155 | 162 |
+| Toffolis per Grover iteration | 11,194 | 48,031 | 110,958 | 124,424 | 139,005 |
+| AND gates per classical decode | 1,192 | 9,374 | 35,959 | 42,076 | 48,658 |
+
+- The d(d−1)/2 centre additions take 67 % of the Toffolis at d = 56 and the norm lookups 20 %.
+- Width grows linearly, about 50 qubits per dimension. Nothing in the circuit grows with the search space
+  2^(coins).
+
+**M9: costs against classical search (estimated, from measured inputs).** `m9_tag_summary.csv`,
+47 non-trivial instances (30 with BKZ-20 and the measured pruning baseline).
+
+*Level 1, the like-for-like comparison of M4:* the quantum search against the same sampler run
+classically, with 1/P decodes at the same arithmetic counted as AND gates.
+
+| | Grover's ideal | Measured inputs: slope | Intercept | Range over instances | Largest 1/P |
+|---|---|---|---|---|---|
+| known P (M4's convention) | 0.5 | 0.484 bits per bit | −1.3 bits | 2.5 to 9.6 bits | 2^21.8 |
+| unknown P (3.1/√P, Doriguello et al. Fact 7) | 0.5 | 0.486 bits per bit | −3.3 bits | 0.5 to 7.6 bits | |
+
+- The gain keeps growing because one iteration costs poly(d) Toffolis (3.3 × one classical decode, median),
+  whatever the size of the search space.
+- In M4 the gain is capped: 2.1 to 4.3 bits with unary-iteration QROM, levelling off at 5.4 to 8.3 bits with
+  select-swap QROM (millions of extra qubits). Only "QRAM at unit cost" kept growing, and the left panel of
+  `m9_tag_compare.png` puts the new points on that line.
+- Example: d52_s5_b20 (1/P = 2^21.5) needs 1,361 Grover iterations (2^27.3 Toffolis) against 2^21.5 classical
+  decodes (2^36.9 AND gates).
+
+*Level 2, against the best classical enumeration measured here,* with the same per-node arithmetic as AND gates
+(C_node = 2·Wc + 4·Wn + 2·wx ≈ 116, which favours the classical side):
+
+| d (BKZ-20) | 28 | 36 | 40 | 44 | 48 | 52 | 56 |
+|---|---|---|---|---|---|---|---|
+| quantum, unknown P (log2 Toffoli, median) | 23.4 | 23.9 | 23.4 | 23.9 | 24.9 | 25.7 | 27.3 |
+| classical extreme pruning, measured (log2 AND, median) | 19.1 | 20.5 | 19.9 | 20.3 | 20.7 | 21.9 | 22.5 |
+| gain, unknown P / known P (bits, median) | −4.3 / −2.3 | −3.4 / −1.4 | −3.4 / −1.5 | −4.0 / −2.0 | −4.4 / −2.4 | −4.3 / −2.3 | −4.5 / −2.5 |
+
+- **The gap does not close up to d = 56.** The line through the medians from d = 36 on has slope −0.06 bits per
+  dimension.
+- **Why the quantum search is behind.** It pays 3.1·C_iteration/C_node ≈ 2^12 per oracle call against one
+  classical node, so it wins only once √(classical nodes) exceeds that. With 1/P ≈ nodes (measured: median
+  log2(1/P) − log2(nodes) = 0.11), that means about 2^24 nodes. BKZ-20 instances need 2^15.6 nodes at d = 56.
+  Classical enumeration shares the work of a node among its whole subtree; each Grover iteration decodes a full
+  path, O(d²) arithmetic.
+- **Why the baseline is measured.**
+  - These instances have 2 to 12 solutions, and a pruned tree succeeds if it keeps *any* of them. At d = 56,
+    fplll's one-target model gives each tree a 1.4 to 2.0 % chance, while the measured trees succeed 4 to 40 %
+    of the time (median over all BKZ-20 instances: 44 %).
+  - That model overstates the classical cost by 2.15 bits (median). Against it the gap would seem to close near
+    d = 59 (grey line in the right panel). That is an artefact, not a result.
+- **Other classical baselines.**
+  - Against best-first discrete pruning, where every cell is decoded from scratch as in the quantum circuit,
+    the gain ranges from −3.1 to +4.1 bits and is positive on 19 of 47 instances.
+  - Against the full enumeration tree it ranges from −3.5 to +12.6 bits.
+  - Neither is the best classical algorithm.
+
+*Level 3, ML-KEM block sizes (estimated extrapolation, per SVP call):*
+- **Assumptions.**
+  - log2(1/P) = log2(nodes) − 2.55, the toy median against the one-target model. The estimator's enumeration
+    fits are one-target costs.
+  - Toffolis per iteration extrapolated quadratically from d ≤ 56, at the toy's fixed precision. This is
+    optimistic: precision must grow with β.
+  - Toffoli depth of one iteration: only the x_i → lookup → add → x_{i−1} chain is taken as sequential, which is
+    optimistic. Under MAXDEPTH = 2^D, the search space is split into parallel Grover runs.
+- **Sources.** Enumeration nodes come from the lattice-estimator fit ABLR21 (`reduction.py`). Sieving per call is
+  the estimator's BDGL16 model, 2^(0.292β + 16.4), in its own operation unit, so it is an order of magnitude
+  rather than a like-for-like count.
+
+| | β | Classical enumeration (log2 AND) | Sieving per call (BDGL16 model) | Tag search, no depth limit | MAXDEPTH 2^96 | MAXDEPTH 2^64 | MAXDEPTH 2^40 |
+|---|---|---|---|---|---|---|---|
+| ML-KEM-512 | 406 | 207.0 | 135.0 | 122.1 | 140.8 | 172.8 | 196.8 |
+| ML-KEM-768 | 624 | 348.9 | 198.6 | 194.2 | 284.5 | 316.5 | 340.5 |
+| ML-KEM-1024 | 874 | 528.7 | 271.6 | 285.0 | 465.7 | 497.7 | 521.7 |
+
+- Without any depth limit, the square root of enumeration would undercut the sieving model per call for
+  ML-KEM-512 and ML-KEM-768, but not for ML-KEM-1024 (with mixed units). Under any MAXDEPTH of 2^96 or less it
+  does not undercut it for any of the three.
+- Bindel, Bonnetain, Tiepelt and Virdia (CRYPTO 2024, eprint 2023/1423) reach the same verdict with a much finer
+  model: quantum enumeration with cylinder pruning is unlikely to give practical speed-ups under MAXDEPTH, and
+  Kyber-768 and Kyber-1024 are likely unaffected even at MAXDEPTH = 2^96, with Kyber-512 the more nuanced case.
+- **This toy claims no break and no change to M5's figures.**
+
+## What part 2 does and does not show
+
+- **It shows** a quantum search for a cryptographically meaningful problem (vectors with ‖v‖ ≤ 1.05·GH, the
+  SVP-challenge bound, in q-ary lattices with the ML-KEM modulus) whose gain over the same classical
+  algorithm keeps growing with no QRAM. The circuit is verified exactly and its full Grover run is simulated exactly.
+- **It does not show** a gain over the best classical algorithm. Re-randomised extreme pruning stays ahead at
+  the median at every d from 28 to 56: by 1.4 to 2.5 bits under M4's known-P convention, 3.4 to 4.5 bits with P
+  unknown. A crossover needs classical searches of about 2^24 nodes, well beyond what these instances need.
+- **Gate counts only**, as in M4: no error correction, no clock speed, Clifford gates not priced. A logical
+  Toffoli costs far more than a classical AND, so every quantum figure here is optimistic.
+- **Known vs unknown P.** M4's convention (known P) gives the quantum side about 2 bits more than the
+  unknown-P rule of Doriguello et al. Both are reported.
+- **What is not measured.**
+  - BKZ preprocessing is the same for both sides and is not counted.
+  - Re-randomisation for extreme pruning is priced at 2^12 nodes. Measured BKZ-20 re-reduction takes 2^13 to
+    2^15 enumeration nodes, so this favours the classical side.
+  - d = 60 was started but not finished. Listing every solution took 30 minutes to 3.4 hours of wall-clock time
+    per instance at d = 56, with eight runs sharing the machine.
+
+## Relation to the literature (part 2)
+
+- **Aono and Nguyen, EUROCRYPT 2017** (discrete pruning) define the cells and tags used here. Their classical
+  algorithm decodes cells in order of expected norm; M9's "best-first" baseline mimics it.
+- **Aono, Nguyen and Shen, ASIACRYPT 2018** (eprint 2018/546) show that enumeration with cylinder or discrete
+  pruning admits a quantum speed-up to about the square root of its classical cost, through Montanaro's
+  quantum backtracking. This toy is the plain-Grover special case for discrete pruning, built as a verified
+  circuit, run in exact simulation, and priced gate by gate against measured classical runs.
+- **Gama, Nguyen and Regev, EUROCRYPT 2010** (extreme pruning) is the classical bar, run through fplll's
+  pruner and enumeration.
+- **Bindel, Bonnetain, Tiepelt and Virdia, CRYPTO 2024** (eprint 2023/1423) cost quantum enumeration under
+  MAXDEPTH (see Level 3).
+- **Doriguello et al. 2024** (eprint 2024/1692), Fact 7 p.21: 3.1·√(1/P) expected oracle calls when P is
+  unknown.
