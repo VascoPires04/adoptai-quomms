@@ -126,7 +126,7 @@ def test_two_kem_failure_is_max_rule():
         assert float(r["failure_log2"]) == want
         assert r["failure_label"] == "estimated" and r["failure_source"].startswith("max of the component")
         assert "Maul 2^" in r["failure_source"] and "ML-KEM 2^" in r["failure_source"]
-    # ML-KEM fails more often than Maul at every level, so the ML-KEM rate wins (-139.1 at L1).
+    # ML-KEM fails more often than Maul at every level, so the ML-KEM rate wins (-138.8 at L1, FIPS 203 Table 1).
     assert {row(_load()["head"], protocol="DAKE", level="1", auth="mutual",
                 setting="predistributed", variant="base")["failure_log2"]} == {t["ML-KEM"]["1"]["failure_log2"]}
     # Single-component rows keep the input rate and label (DUAKE runs Maul only).
