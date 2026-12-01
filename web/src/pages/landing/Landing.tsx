@@ -9,7 +9,7 @@ const DEP: [string, string, string, string?][] = [
   ['Message sensitivity', 'How long the data must stay confidential.', 'Lab · Mosca'],
   ['Decision-makers', 'Risk appetite, budget and mission lifetime.', 'Calculator · Requirements'],
   ['Evaluation model', 'The cost model and the attack set move the answer by 20 to 25 bits.', 'Calculator · Evaluation'],
-  ['State of the art', 'A new attack can shift a margin overnight. On 30 November 2026 Anthropic published a quantum algorithm for module lattices, the family behind ML-KEM, stating it is not practical at the parameter sizes ML-KEM uses.', 'Calculator · Margin', 'https://cryptobriefing.com/anthropic-lattice-cryptography-quantum/'],
+  ['State of the art', 'A new attack can shift a margin overnight. On 30 November 2026 Anthropic published a quantum algorithm for structured lattices, the family behind ML-KEM. Cryptographers confirmed ML-KEM remains safe.', 'Calculator · Margin', 'https://casrai.org/news/anthropic-post-quantum-lattice-cryptography-research-nist-standards-2026'],
   ['Quantum assumptions', 'Free QRAM, error correction and hardware decide whether any gain exists.', 'Lab · Quantum'],
   ['Your inputs', 'Every value you set is visible, labelled and editable.', 'Evidence'],
   ['Protocol and keys', 'ML-KEM baseline, DAKE, pMAKE or FrodoKEM. Module or unstructured lattice. Static keys sent or pre-installed.', 'Calculator · Protocol'],
