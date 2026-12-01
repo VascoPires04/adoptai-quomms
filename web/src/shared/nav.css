@@ -1,5 +1,5 @@
 /* One menu for every page: same height, same left edge, same type. */
-.qnav{height:48px;display:flex;align-items:center;gap:26px;padding:0 max(20px,env(safe-area-inset-left,0px));border-bottom:1px solid #26303A;background:#0F1418;position:relative;z-index:5;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.qnav{height:48px;display:flex;align-items:center;gap:26px;padding:0 max(20px,env(safe-area-inset-left,0px));border-bottom:1px solid #26303A;background:#0F1418;position:relative;z-index:5;font-family:"IBM Plex Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .qnav a{color:#87928D;font-size:12px;letter-spacing:.05em;text-decoration:none;height:48px;display:flex;align-items:center;white-space:nowrap;flex:none}
 .qnav a:hover{color:#DDE2DE}
 .qnav a.on{color:#DDE2DE;box-shadow:inset 0 -1px #9BB27C}

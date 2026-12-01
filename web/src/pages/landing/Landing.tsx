@@ -99,9 +99,8 @@ export function Landing() {
     <div className="wrap">
       <section className="hero">
         <div className="copy">
-          <div className="eyebrow">POST-QUANTUM SECURITY ASSESSMENT</div>
-          <h1>Which key exchange fits a constrained link, and what does that choice depend on?</h1>
-          <p className="lead">An evidence-labelled framework. Bytes on the wire, time on the link, estimated security and the quantum threat, computed from your constraints and your inputs. No verdicts, only margins you can inspect.</p>
+          <h1>Post-quantum key exchange, sized for your link</h1>
+          <p className="lead">A decision tool for you: how many bytes, how long, and how much margin each protocol leaves on the links you actually run.</p>
           <div className="cta"><a className="btn b1" href="/calculator.html">Open the calculator</a><a className="btn b2" href="/evidence.html">Read the method</a></div>
           <div className="lbls"><span><i style={{ background: 'var(--ac)' }} />Measured</span><span><i style={{ background: 'var(--sr)' }} />Sourced</span><span><i style={{ background: 'var(--ac2)' }} />Estimated</span><span><i style={{ background: 'var(--mu)' }} />Your input</span></div>
         </div>

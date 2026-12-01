@@ -183,7 +183,7 @@ export function Mosca() {
     <Kpis items={[{ cap: 'X + Y', value: tot, unit: 'years', label: 'estimated', sub: 'secrecy plus migration' },
       { cap: 'Threat horizon Z', value: o.Z, unit: 'years', label: 'assumed', sub: 'the horizon you set' },
       { cap: 'Z − (X + Y)', value: (gap > 0 ? '+' : '') + gap, unit: 'years', label: 'estimated', sub: gap > 0 ? 'migration ends before the horizon' : gap === 0 ? 'migration ends exactly at the horizon' : 'secrecy plus migration run past the horizon' }]} />
-    <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', gap: 12, alignItems: 'center', margin: '8px 0', font: '400 12px Inter,system-ui,sans-serif', color: 'var(--mu)' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', gap: 12, alignItems: 'center', margin: '8px 0', font: '400 12px \'IBM Plex Sans\',system-ui,sans-serif', color: 'var(--mu)' }}>
       <span>Y + X</span><div style={{ position: 'relative', height: 16, background: 'color-mix(in srgb,var(--ln) 55%,transparent)' }}>
         {seg(0, o.Y, 'var(--ac2)')}{seg(o.Y, o.X, 'var(--sr)')}<i style={{ position: 'absolute', top: -4, bottom: -4, width: 2, left: `${o.Z / mx * 100}%`, background: 'var(--tx)' }} /></div></div>
     <p className="note" style={{ marginTop: 6 }}><span style={{ color: 'var(--ac2)' }}>■</span> migration Y &nbsp; <span style={{ color: 'var(--sr)' }}>■</span> data lifetime X &nbsp; <span style={{ color: 'var(--tx)' }}>|</span> threat horizon Z</p>

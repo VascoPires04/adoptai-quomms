@@ -1,6 +1,6 @@
 :root{--bg:#0F1418;--bg2:#12181D;--ln:#26303A;--ln2:#3A4752;--tx:#DDE2DE;--mu:#98A39E;--ac:#9BB27C;--ac2:#C9A15B;--sr:#7FA7B0;--bad:#C4705F;color-scheme:dark}
 *{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--tx);font:13px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+body{background:var(--bg);color:var(--tx);font:13px/1.45 "IBM Plex Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
 .mono,.kv,.tg,.hl,.cap{font-family:'IBM Plex Mono',monospace}
 .tg{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--c,var(--mu));white-space:nowrap}.tg:before{content:"[ "}.tg:after{content:" ]"}
 .t-e{--c:var(--ac2)}.t-m{--c:var(--ac)}.t-s{--c:var(--sr)}.t-a{--c:var(--mu)}.t-b{--c:var(--bad)}
@@ -28,9 +28,9 @@ input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:2px;
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:16px;background:var(--ac);border:0;border-radius:1px;cursor:ew-resize}
 input[type=range]::-moz-range-thumb{width:10px;height:16px;background:var(--ac);border:0;border-radius:1px;cursor:ew-resize}
 .seg{display:flex;border:1px solid var(--ln2)}
-.seg button{flex:1;background:transparent;border:0;border-right:1px solid var(--ln2);color:var(--mu);padding:7px 4px;font:500 11.5px Inter;cursor:pointer}
+.seg button{flex:1;background:transparent;border:0;border-right:1px solid var(--ln2);color:var(--mu);padding:7px 4px;font:500 11.5px "IBM Plex Sans";cursor:pointer}
 .seg button:last-child{border:0}.seg button:hover{color:var(--tx)}.seg button.on{background:var(--ac);color:#10140D}
-select,input[type=number],input[type=text]{width:100%;background:var(--bg);border:1px solid var(--ln2);color:var(--tx);padding:8px 10px;font:12px Inter;border-radius:0}
+select,input[type=number],input[type=text]{width:100%;background:var(--bg);border:1px solid var(--ln2);color:var(--tx);padding:8px 10px;font:12px "IBM Plex Sans";border-radius:0}
 select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mu) 50%),linear-gradient(135deg,var(--mu) 50%,transparent 50%);background-position:calc(100% - 15px) 14px,calc(100% - 10px) 14px;background-size:5px 5px;background-repeat:no-repeat}
 input[type=number]{font:500 12px 'IBM Plex Mono',monospace}
 input:invalid{border-color:var(--bad)}
@@ -50,14 +50,14 @@ table{border-collapse:collapse;width:100%;font-size:11.5px}
 th{font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mu);text-align:right;padding:0 8px 8px;border-bottom:1px solid var(--ln);white-space:nowrap}
 th:first-child,td:first-child{text-align:left;padding-left:0}
 td{padding:7px 8px;border-bottom:1px solid color-mix(in srgb,var(--ln) 60%,transparent);text-align:right;font:400 11.5px 'IBM Plex Mono',monospace;white-space:nowrap}
-td:first-child{font-family:Inter;font-size:12px}
+td:first-child{font-family:"IBM Plex Sans";font-size:12px}
 td.min{color:var(--ac)}
 .tw{overflow-x:auto}
 .note{font-size:11.5px;color:var(--mu);line-height:1.55;margin:14px 0 0;max-width:760px}
 .warn{border:1px solid var(--ac2);color:var(--ac2);padding:10px 12px;font-size:12px;margin:12px 0}
 .warn.hot{border-color:var(--bad);color:var(--bad)}.warn.ok{border-color:var(--ac);color:var(--ac)}
 .term{background:#0A0E11;border:1px solid var(--ln);padding:12px 14px;font:400 11px/1.55 'IBM Plex Mono',monospace;color:#B9C4BE;max-height:250px;overflow:auto;white-space:pre}
-.btn{background:var(--ac);color:#10140D;border:0;padding:9px 16px;font:500 12px Inter;letter-spacing:.04em;cursor:pointer}.btn:disabled{background:var(--ln);color:var(--mu);cursor:not-allowed}
+.btn{background:var(--ac);color:#10140D;border:0;padding:9px 16px;font:500 12px "IBM Plex Sans";letter-spacing:.04em;cursor:pointer}.btn:disabled{background:var(--ln);color:var(--mu);cursor:not-allowed}
 .btn.o{background:transparent;color:var(--tx);border:1px solid var(--ln2)}.btn.o:hover{border-color:var(--ac)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .h4{font-size:12.5px;font-weight:600;margin:20px 0 10px}
@@ -86,7 +86,7 @@ svg text{font-family:'IBM Plex Mono',monospace}svg{max-width:680px;display:block
 
 
 /* How it works */
-.crumb a.how{border:0;color:var(--mu);font-family:Inter;letter-spacing:0;font-size:12px;display:inline-flex;align-items:center;gap:7px}.crumb a.how:hover{color:var(--tx)}
+.crumb a.how{border:0;color:var(--mu);font-family:"IBM Plex Sans";letter-spacing:0;font-size:12px;display:inline-flex;align-items:center;gap:7px}.crumb a.how:hover{color:var(--tx)}
 .info{flex:none;color:var(--ac)}
 .learn h2{display:flex;align-items:center;gap:10px}.learn h2 .info{width:19px;height:19px}
 .learn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:56px;margin-top:56px;padding-top:40px;border-top:1px solid var(--ln);scroll-margin-top:64px}
@@ -115,9 +115,9 @@ svg text{font-family:'IBM Plex Mono',monospace}svg{max-width:680px;display:block
 .ef .br{font-size:1.45em;line-height:0;vertical-align:-.12em;color:var(--mu)}
 
 /* Type: sans for the interface, tabular figures for numbers, mono only for logs */
-body{font-family:Inter,system-ui,sans-serif}
+body{font-family:"IBM Plex Sans",system-ui,sans-serif}
 .kv,td,.f>label b,.status,.lim input[type=number],input[type=number],.mr span{font-variant-numeric:tabular-nums}
-.mono,.kv,.tg,.hl,.cap,.f>label b,.lim input[type=number],.hd p,svg text,.mr,th,td,.crumb,.bk,.bk input,.status,input[type=number]{font-family:Inter,system-ui,sans-serif}
+.mono,.kv,.tg,.hl,.cap,.f>label b,.lim input[type=number],.hd p,svg text,.mr,th,td,.crumb,.bk,.bk input,.status,input[type=number]{font-family:"IBM Plex Sans",system-ui,sans-serif}
 .hl{font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--tx)}.hl i{display:none}
 .tg{display:inline-block;font-size:10.5px;font-weight:500;letter-spacing:0;text-transform:none;line-height:1.5;padding:0 7px;border:1px solid color-mix(in srgb,var(--c,var(--mu)) 45%,transparent);border-radius:3px}
 .tg:before,.tg:after{content:none}
@@ -151,7 +151,7 @@ td{font-size:12.5px}
 /* phones: the inputs fold behind one bar */
 .intog{display:none}
 @media(max-width:900px){
- .intog{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;background:transparent;border:0;color:var(--tx);font:500 13px Inter,system-ui,sans-serif;padding:14px 0;cursor:pointer;text-align:left}
+ .intog{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;background:transparent;border:0;color:var(--tx);font:500 13px "IBM Plex Sans",system-ui,sans-serif;padding:14px 0;cursor:pointer;text-align:left}
  .intog span{display:flex;flex-direction:column;gap:3px;color:var(--mu);font-size:12px}.intog span b{color:var(--tx);font-size:13.5px;font-weight:600}
  .intog i{font-style:normal;font-size:20px;color:var(--ac);flex:none}
  aside:not(.open)>*:not(.intog){display:none}
@@ -167,3 +167,10 @@ td{font-size:12.5px}
 .cd .tx{padding:16px 18px 16px;display:flex;flex-direction:column;flex:1}
 .cd .tx h3{margin-bottom:6px}
 @media(max-width:760px){.cd .pv{height:96px}}
+
+/* Look: 4 px corners on panels and controls; labels as soft pills on the numbers, plain coloured text in tables */
+.bk,.bk input,.cd,.app,.seg,select,input[type=number],input[type=text],.cmd,.cmd button,.kp,.warn,.term,.btn,.x,.eqs,.learn figure,.tw table.rt tr{border-radius:4px}
+.app,.kp,.seg,.eqs{overflow:hidden}
+.tg{border:0;border-radius:999px;padding:1px 8px;background:color-mix(in srgb,var(--c,var(--mu)) 15%,transparent)}
+td .tg{background:none;padding:0;border-radius:0}
+td .tg.mat{color:var(--mu);font-weight:400}
