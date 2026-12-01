@@ -5,6 +5,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { confirmsOnlyInOptional, forward, withOptional, type ProtocolRow } from '../../lib/linkModel'
 import { Nav } from '../../shared/Nav'
+import { Tour, tourSeen, type TourStep } from './Tour'
 
 // ---------------------------------------------------------------- types and constants
 interface Row extends ProtocolRow {
@@ -135,7 +136,8 @@ export function Calculator() {
   const [S, setS] = useState<State>(INITIAL)
   const [ran, setRan] = useState(false)
   const [side, setSide] = useState(true)          // desktop: the input panel can fold away
-  const [info, setInfo] = useState<string | null>(null)  // which info popup is pinned open
+  const [info, setInfo] = useState<string | null>(null)
+  const [tour, setTour] = useState(false)          // guided tour: by itself on the first visit, then from the Tutorial button  // which info popup is pinned open
   const [inOpen, setInOpen] = useState(true)
   const [tip, setTip] = useState<{ node: ReactNode; x: number; y: number; on: boolean }>({ node: null, x: 0, y: 0, on: false })
   const width = useWidth()
@@ -147,6 +149,11 @@ export function Calculator() {
     fetch('/api/protocols').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json() })
       .then((b) => setRows(b.rows)).catch(() => setFailed(true))
   }, [])
+  useEffect(() => {
+    if (!rows || tourSeen()) return
+    const t = window.setTimeout(() => startTour(), 700)
+    return () => clearTimeout(t)
+  }, [rows])  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const off = () => setTip((t) => (t.on ? { ...t, on: false } : t))
     window.addEventListener('scroll', off, { passive: true })
@@ -171,6 +178,9 @@ export function Calculator() {
     if (fromChart) scrollAfterPick.current = true
     set({ sel: id })
   }
+  function startTour() {
+    setRan(false); setS((s) => ({ ...s, sel: null, view: 'bytes' })); setSide(true); setInOpen(true); setInfo(null); setTour(true)
+  }
   function calculate() {
     setRan(true); setInOpen(false)
     requestAnimationFrame(() => { if (window.innerWidth <= 860) document.getElementById('main')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) })
@@ -189,7 +199,7 @@ export function Calculator() {
     {/* phones: the inputs fold behind one bar, so the numbers come first */}
     <button className="intog" aria-expanded={inOpen} onClick={() => setInOpen(!inOpen)}>
       <span><b>Inputs</b>{`${profile ? profile[0] : 'Custom link'} · ${S.auth} · ${MET[S.met] ?? ''}`}</span><i>{inOpen ? '−' : '+'}</i></button>
-    <div className="hl"><i>01</i>Link profile</div>
+    <div id="tz-link"><div className="hl"><i>01</i>Link profile</div>
     <div className="f"><select id="prof" value={profile ? profile[0] : 'custom'} onChange={(e) => {
       const q = PROFILES[e.target.value]
       if (q) set({ R: q.R, T: q.T, p: 0, P: 1000, h: 28, r: 24, unit: 'packet', framing: 'variable' })
@@ -199,19 +209,19 @@ export function Calculator() {
       <Seg id="sgO" style={{ marginTop: 9 }} value={S.T} options={[[0.02, 'LEO'], [0.27, 'GEO']]} onPick={(v) => set({ T: v })} /></div>
     <div className="f"><label>Packet loss <b id="vL">{Math.round(S.p * 100) + ' %'}</b></label><Range id="L" min={0} max={30} value={Math.round(S.p * 100)} onValue={(v) => set({ p: v / 100 })} /></div>
     <div className="f"><label>Payload per packet <b id="vP">{S.P + ' B'}</b></label><Range id="P" min={50} max={1472} value={S.P} onValue={(v) => set({ P: v })} /></div>
-    <div className="hl"><i>02</i>Protocol setting</div>
+    </div><div id="tz-set"><div className="hl"><i>02</i>Protocol setting</div>
     <div className="f"><label>Authentication</label><Seg id="sgA" value={S.auth} options={[['mutual', 'Mutual'], ['unilateral', 'Unilateral']]} onPick={(v) => set({ auth: v })} /></div>
     <div className="f"><label>Static keys</label><Seg id="sgS" value={S.setting} options={[['post-id', 'Sent'], ['predistributed', 'Pre-installed']]} onPick={(v) => set({ setting: v })} /></div>
-    <div className="hl"><i>03</i>Evaluation</div>
+    </div><div className="hl"><i>03</i>Evaluation</div>
     <div className="f"><label>Security measure</label><select id="met" value={S.met} onChange={(e) => set({ met: e.target.value as Met })}>
       <option value="svp">Core-SVP · classical sieve</option><option value="adps">Estimator · ADPS16, cheapest attack</option><option value="band">Estimator · cost-model band</option></select></div>
     <div className="f"><label>If the margin shrinks by <b id="vM">{S.shrink + ' bits'}</b></label><Range id="M" min={0} max={60} value={S.shrink} onValue={(v) => set({ shrink: v })} /></div>
-    <div className="hl"><i>04</i>Requirements</div>
+    <div id="tz-req"><div className="hl"><i>04</i>Requirements</div>
     <div id="lims">{([['key', 'Time to key ≤', 's'], ['hs', 'Handshake ≤', 's'], ['air', 'Airtime / day ≤', 's'], ['bits', 'Security ≥', 'bit']] as [LimKey, string, string][]).map(([k, l, u]) =>
       <div className="lim" key={k}><input type="checkbox" id={`c_${k}`} checked={S.lim[k][0]} onChange={(e) => set({ lim: { ...S.lim, [k]: [e.target.checked, S.lim[k][1]] } })} />
         <label htmlFor={`c_${k}`}>{l}</label>
         <span><input type="number" id={`n_${k}`} min={0} placeholder="—" value={S.lim[k][1] ?? ''} disabled={!S.lim[k][0]} onChange={(e) => { const v = e.target.value; set({ lim: { ...S.lim, [k]: [S.lim[k][0], v === '' ? null : Math.max(0, +v)] } }) }} /> {u}</span></div>)}</div>
-    <details className="adv"><summary>Advanced inputs <span className="pl">＋</span></summary>
+    </div><details className="adv"><summary>Advanced inputs <span className="pl">＋</span></summary>
       <div className="f" style={{ marginTop: 10 }}><label>Header per packet <b id="vH">{S.h + ' B'}</b></label><Range id="H" min={0} max={60} value={S.h} onValue={(v) => set({ h: v })} /></div>
       <div className="f"><label>Rekeys per day <b id="vK">{S.r + ' /day'}</b></label><Range id="K" min={1} max={96} value={S.r} onValue={(v) => set({ r: v })} /></div>
       <div className="f"><label>Resend unit</label><Seg id="sgU" value={S.unit} options={[['packet', 'Packet'], ['message', 'Message']]} onPick={(v) => set({ unit: v })} />
@@ -320,6 +330,34 @@ export function Calculator() {
   const anyL = Object.values(S.lim).some((v) => v[0] && v[1] != null)
   const lab: Record<string, string> = { pass: 'Pass', fail: 'Fail', unk: 'Unknown', lb: 'Lower bound', no: '' }
   const cc: Record<string, string> = { pass: 't-m', fail: '', unk: 't-a', lb: 't-e' }
+  // ---- guided tour (texts approved 2026-12-01)
+  const baseL1 = rowsAll.find((x) => x.d.level === 1 && isStd(x.d)) ?? rowsAll.find((x) => x.d.level === 1)
+  const TOUR: TourStep[] = [
+    { sel: '#tz-link', title: 'Your link', text: 'How fast and how far your link is. Pick a preset or set rate, delay and loss yourself.', before: () => { setSide(true); setInOpen(true) } },
+    { sel: '#tz-set', title: 'Your protocol setting', text: 'Do both sides prove who they are? Are the long-term keys sent or already installed?' },
+    { sel: '#tz-req', title: 'Your requirements', text: 'Optional limits. Each protocol then shows Pass or Fail against them.' },
+    { sel: 'aside .btn.calc', title: 'Calculate', text: 'Every protocol is computed for your link, in your browser.', before: () => { setRan(false); setInOpen(true) } },
+    { sel: '#tz-chart', title: 'The chart, three ways', text: 'Height is always security. Switch what runs left to right: Size in bytes, Time on your link, or Failure rate. Watch the points move.',
+      before: () => {
+        setRan(true); setInOpen(false)
+        if (baseL1) setS((s) => ({ ...s, sel: baseL1.d.id }))
+        const views: View[] = ['bytes', 'time', 'fail']; let k = 0
+        setS((s) => ({ ...s, view: 'bytes' }))
+        const t = window.setInterval(() => { k = (k + 1) % 3; setS((s) => ({ ...s, view: views[k] })) }, 1400)
+        return () => { clearInterval(t); setS((s) => ({ ...s, view: 'bytes' })) }
+      } },
+    { sel: baseL1 ? `#chart .pt[data-id="${baseL1.d.id}"]` : '#chart', title: 'Each point is a protocol', text: 'One protocol at one level. We picked the ML-KEM baseline, level 1. Tap any point to switch.',
+      before: () => { setRan(true); if (baseL1) setS((s) => ({ ...s, sel: baseL1.d.id, view: 'bytes' })) } },
+    { sel: '#kp .k:nth-child(1)', title: 'Handshake', text: 'All the bytes the key exchange sends before packet headers. The tag says where the number comes from.' },
+    { sel: '#kp .k:nth-child(2)', title: 'Time to key', text: 'How long until both sides share the key on your link.' },
+    { sel: '#kp .k:nth-child(3)', title: 'Security', text: 'Bits of work for the cheapest known attack. Every extra bit doubles the work.' },
+    { sel: '#kp .k:nth-child(4)', title: 'Quantum band', text: 'How many bits an idealised quantum attack could remove.' },
+    { sel: '#kp .k:nth-child(5)', title: 'Failure rate', text: 'How often the two sides end up with different keys. Smaller is better.' },
+    { sel: '#tz-where', title: 'Where the time goes', text: 'Each message of the handshake: gold is time on air, blue is the trip through the link. Shows which message is the bottleneck.'
+      + (baseL1 && !baseL1.d.split ? ' The baseline paper gives only the total, so here it is one bar; pick pMAKE to see each message.' : '') },
+    { sel: '#tz-tbl', title: 'Compare protocols', text: 'Every protocol at this level, side by side. With requirements set, the last column says Pass or Fail.' },
+  ]
+
   const head = <tr><th>Protocol</th><th>Bytes</th><th>Time</th><th>Bits</th><th>{anyL ? 'Limits' : 'Bound'}</th></tr>
   const dash = { color: 'var(--ln2)' }
 
@@ -331,7 +369,7 @@ export function Calculator() {
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button></div>
       <main id="main">
         {/* the title row is always there (no jump when a point is picked); placeholder until then */}
-        <div className="hd"><h2 id="ttl" ref={ttl} style={NO ? { color: 'var(--mu)' } : undefined}>{NO ? 'No protocol selected' : `${NAME(D)} · level ${D.level}`}</h2>{!NO && <Mat d={D} />}{!NO && D.structure === 'unstructured' && <span className="tg t-a mat">Unstructured lattice</span>}<p id="meta" /></div>
+        <div className="hd"><button type="button" className="tbtn" onClick={startTour}>Tutorial</button><h2 id="ttl" ref={ttl} style={NO ? { color: 'var(--mu)' } : undefined}>{NO ? 'No protocol selected' : `${NAME(D)} · level ${D.level}`}</h2>{!NO && <Mat d={D} />}{!NO && D.structure === 'unstructured' && <span className="tg t-a mat">Unstructured lattice</span>}<p id="meta" /></div>
         <div className="kp" id="kp">{NO
           // nothing selected yet: the same five cards with their titles, no numbers. Handshake and
           // failure tags depend on the protocol (sourced or estimated), so they appear once a point is chosen.
@@ -340,7 +378,7 @@ export function Calculator() {
           : kv.map((k, i) => <div className={i === 1 ? 'k sel' : 'k'} key={k[0]}><div className="cap"><span>{k[0]}<Info k={k[0]} /></span><Tag k={k[4]} /></div>
             <div className="kv">{k[1]}<small>{k[2]}</small></div><div className="ks">{k[3]}</div></div>)}</div>
         <div className="grid">
-          <div className="pn"><div className="ph" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 14, flexWrap: 'wrap' }}>
+          <div className="pn" id="tz-chart"><div className="ph" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 14, flexWrap: 'wrap' }}>
             <div style={{ minWidth: 0 }}><h3 id="ctit">{chartTitle}</h3><p id="csub" hidden /></div>
             <div className="ctl">{S.view !== 'fail' && <Seg id="sgX" value={S.scale} options={[['lin', 'Linear'], ['log', 'Log']]} onPick={(v) => set({ scale: v })} />}
               <Seg id="sgV" value={S.view} options={[['bytes', 'Size'], ['time', 'Time'], ['fail', 'Failure']]} onPick={(v) => set({ view: v })} /></div></div>
@@ -352,11 +390,11 @@ export function Calculator() {
               </svg>
               <div className="cpt">{ran ? <p>Every protocol is hidden. Click a name above to show it again.</p> : <><p>Choose your link and protocol on the left, then calculate.</p><button className="btn" onClick={calculate}>Calculate</button></>}</div></div>}</div></div>
           <div className="col">
-            <div className="pn"><div className="ph"><h3>Where the time goes</h3><p id="wsub">{NO ? '' : <>{`${NAME(D)} L${D.level} · airtime `}<span style={{ color: '#C9A15B' }}>■</span>{' and propagation '}<span style={{ color: '#7FA7B0' }}>■</span></>}</p></div>
+            <div className="pn" id="tz-where"><div className="ph"><h3>Where the time goes</h3><p id="wsub">{NO ? '' : <>{`${NAME(D)} L${D.level} · airtime `}<span style={{ color: '#C9A15B' }}>■</span>{' and propagation '}<span style={{ color: '#7FA7B0' }}>■</span></>}</p></div>
               <div style={{ padding: '10px 18px 16px' }} id="where">{NO ? <p className="small" style={{ margin: 0 }}>{ran ? 'Click a point in the chart to see where the time goes.' : ''}</p>
                 : R.per ? <>{(() => { const tot = R.ths; let t = 0; return R.per.map((m) => { const el = <div className="mr" key={m.i}><span>{`Msg ${m.i} →`}</span><div className="mb"><i className="a" style={{ left: `${t / tot * 100}%`, width: `${m.a / tot * 100}%` }} /><i className="p" style={{ left: `${(t + m.a) / tot * 100}%`, width: `${m.p / tot * 100}%` }} /></div><span style={{ textAlign: 'right', color: '#DDE2DE' }}>{`${(m.a + m.p).toFixed(1)} s`}</span></div>; t += m.a + m.p; return el }) })()}{R.tkeyOpt != null && <p className="small">Message 3 is optional in the paper and is not drawn. It is the only message that confirms the key, so the time to key counts it.</p>}</>
                 : <><div className="mr"><span>{`All ${D.n}`}</span><div className="mb"><i className="u" style={{ left: 0, width: '100%' }} /></div><span style={{ textAlign: 'right', color: '#DDE2DE' }}>{`≥ ${R.ths.toFixed(1)} s`}</span></div><p className="small">{isFrodo(D) ? 'No paper prints a FrodoKEM AKE: this is the ML-KEM AKE flow with FrodoKEM sizes, so only the number of messages is known, not which item goes in which one.' : 'The paper gives only the number of messages, not which item goes in which one.'} Per-message times are unknown, so only a lower bound for the whole handshake is shown.{S.unit === 'message' && S.p > 0 ? ' Resends are counted per packet here, the lower bound, even with Message selected.' : ''}</p></>}</div></div>
-            <div className="pn"><div className="ph"><h3 id="tt">{NO ? 'Compare protocols' : `Level ${D.level}, all protocols`}</h3><p>same setting only</p></div>
+            <div className="pn" id="tz-tbl"><div className="ph"><h3 id="tt">{NO ? 'Compare protocols' : `Level ${D.level}, all protocols`}</h3><p>same setting only</p></div>
               <div className="pd"><table id="tbl" className="rt"><tbody>{head}{NO
                 ? <>{[...new Set(rowsAll.map((x) => NAME(x.d)))].map((n) => <tr key={n} style={{ cursor: 'default' }}><td>{n}</td><td style={dash}>—</td><td style={dash}>—</td><td style={dash}>—</td><td style={dash}>—</td></tr>)}
                   <tr style={{ cursor: 'default' }}><td colSpan={5} style={{ textAlign: 'left', color: 'var(--mu)', whiteSpace: 'normal', border: 0, paddingTop: 10 }}>{ran ? 'Click a point in the chart to compare the protocols at that level.' : ''}</td></tr></>
@@ -370,6 +408,7 @@ export function Calculator() {
         <p className="foot">Handshake bytes come from the cited papers (sourced; a total is estimated where an item size is derived, see the tag); link settings are your inputs; times, Core-SVP and the quantum band are estimated (asymptotic, logical cost, not physical). Nothing here says a configuration is secure for a number of years.</p>
       </main>
     </div>
+    <Tour steps={TOUR} open={tour} onClose={() => setTour(false)} />
     <div className="tip" id="tip" style={{ opacity: tip.on ? 1 : 0, left: tip.x, top: tip.y }}>{tip.node}</div>
   </>
 }
