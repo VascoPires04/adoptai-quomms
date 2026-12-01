@@ -174,3 +174,14 @@ td{font-size:12.5px}
 .tg{border:0;border-radius:999px;padding:1px 8px;background:color-mix(in srgb,var(--c,var(--mu)) 15%,transparent)}
 td .tg{background:none;padding:0;border-radius:0}
 td .tg.mat{color:var(--mu);font-weight:400}
+
+/* Wide screens: a tool's panel fits the window, like the Calculator. The inputs scroll on
+   the left, the results scroll inside their own panel; the page still scrolls on to How it works. */
+@media (min-width:901px) and (min-height:600px){
+  .app{height:calc(100vh - 136px);min-height:440px}
+  .app>aside{overflow-y:auto;min-height:0;scrollbar-width:thin}
+  .app>.res{overflow:auto;min-height:0}
+}
+.tbtn{background:transparent;border:1px solid var(--ln2);color:var(--mu);border-radius:4px;padding:5px 12px;font:500 12px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer;letter-spacing:0}
+.tbtn:hover{color:var(--tx);border-color:var(--mu)}
+.topr{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
