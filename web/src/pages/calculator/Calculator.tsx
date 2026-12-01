@@ -5,7 +5,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { confirmsOnlyInOptional, forward, withOptional, type ProtocolRow } from '../../lib/linkModel'
 import { Nav } from '../../shared/Nav'
-import { Tour, tourSeen, type TourStep } from '../../shared/Tour'
+import { Hint, Tour, tourSeen, type TourStep } from '../../shared/Tour'
 
 // ---------------------------------------------------------------- types and constants
 interface Row extends ProtocolRow {
@@ -149,7 +149,8 @@ export function Calculator() {
   const [ran, setRan] = useState(false)
   const [side, setSide] = useState(true)          // desktop: the input panel can fold away
   const [info, setInfo] = useState<string | null>(null)
-  const [tour, setTour] = useState(false)          // guided tour: by itself on the first visit, then from the Tutorial button  // which info popup is pinned open
+  const [tour, setTour] = useState(false)
+  const [hint, setHint] = useState(0)            // the arrow pointing at the Tutorial button, after a tour ends          // guided tour: by itself on the first visit, then from the Tutorial button  // which info popup is pinned open
   const [inOpen, setInOpen] = useState(true)
   const [tip, setTip] = useState<{ node: ReactNode; x: number; y: number; on: boolean }>({ node: null, x: 0, y: 0, on: false })
   const width = useWidth()
@@ -434,7 +435,8 @@ export function Calculator() {
         <p className="foot">Handshake bytes come from the cited papers (sourced; a total is estimated where an item size is derived, see the tag); link settings are your inputs; times, Core-SVP and the quantum band are estimated (asymptotic, logical cost, not physical). Nothing here says a configuration is secure for a number of years.</p>
       </main>
     </div>
-    <Tour storageKey={TOUR_KEY} steps={TOUR} open={tour} onClose={() => { setTour(false); if (!ran) setS((s) => ({ ...s, sel: null })) }} />
+    <Tour storageKey={TOUR_KEY} steps={TOUR} open={tour} onClose={() => { setTour(false); if (!ran) setS((s) => ({ ...s, sel: null })); window.setTimeout(() => setHint((h) => h + 1), 350) }} />
+    <Hint sel=".tbtn" text="The tour is here any time" run={hint} />
     <div className="tip" id="tip" style={{ opacity: tip.on ? 1 : 0, left: tip.x, top: tip.y }}>{tip.node}</div>
   </>
 }
