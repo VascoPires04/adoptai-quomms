@@ -167,9 +167,9 @@ export function Link() {
     {res.some((x) => x.o) && <p className="note">* Counts the optional message 3, the only message in that protocol that confirms the key.</p>}
     {unsplitMsg && <p className="note">Protocols whose papers give no size per message keep packet resends even with Message selected: the message formula on their total would overstate the time, so packet resends are their lower bound.</p>}
     <div className="h4">Minimum rate to reach the key in {tmax} s</div>
-    <Table head={['Protocol', 'Rate needed', 'Note']} rows={res.map(({ name, mine, m, o }) => [mine ? <b>{name}</b> : name,
+    <Table head={['Protocol', 'Rate needed', 'Note']} rows={res.map(({ name, mine, m, o, d }) => [mine ? <b>{name}</b> : name,
       m.rMin != null ? fR(m.rMin) : m.reason === 'delay floor' ? 'impossible' : '—',
-      m.reason === 'delay floor' ? 'the one-way delays alone take longer' : m.reason === '' ? (o ? 'messages up to the key confirmation, with the optional message 3' : 'messages up to the key confirmation') : m.reason === 'no key confirmation' ? 'no message marked as confirming the key' : 'the paper gives no split per message'])} />
+      m.reason === 'delay floor' ? 'the one-way delays alone take longer' : m.reason === '' ? (o ? 'messages up to the key confirmation, with the optional message 3' : 'messages up to the key confirmation') : m.reason === 'no key confirmation' ? 'no message marked as confirming the key' : d.id.startsWith('FRODO') ? 'no paper prints a FrodoKEM AKE, so the split is unknown' : 'the paper gives no split per message'])} />
   </>
   return { side, main }
 }

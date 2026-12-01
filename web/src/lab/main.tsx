@@ -48,6 +48,61 @@ function Backend() {
 }
 
 const TOUR_KEY = 'quomms.labtour.v1'
+
+// ---------------------------------------------------------------- per-tool tours (Tutorial button inside a tool)
+// phones: the inputs fold behind one bar; open it before lighting up an input
+const openInputs = () => {
+  const a = document.getElementById('tool-in')
+  if (a && !a.classList.contains('open') && window.innerWidth <= 900) a.querySelector<HTMLButtonElement>('.intog')?.click()
+}
+const F = (...labels: string[]) => labels.map((l) => `#tool-in .f[data-f="${l}"]`).join(', ')
+const inp = (sel: string, title: string, text: string): TourStep => ({ sel, title, text, before: openInputs })
+const out = (sel: string, title: string, text: string): TourStep => ({ sel, title, text })
+const TOOL_TOURS: Record<string, TourStep[]> = {
+  estimator: [
+    inp(F('Start from'), 'Start from', 'Start from a known scheme, ML-KEM or FrodoKEM, or choose Your parameters and type your own.'),
+    inp(F('Dimension n', 'Modulus q', 'Samples m'), 'The parameters', 'The size of the problem: dimension n, modulus q and the number of samples m. Leave m empty to use n.'),
+    inp(F('Secret distribution', 'Error distribution'), 'Secret and error', 'How the secret and the noise are drawn. ML-KEM uses a centred binomial; FrodoKEM a narrow Gaussian.'),
+    inp(F('Mode'), 'Mode', 'Quick gives the Core-SVP figure in seconds. Every attack runs the full estimator and can take minutes.'),
+    inp(F('Classical cost models', 'Quantum cost models (idealised)'), 'Cost models', 'Each model prices the same attack differently. Pick several to see how much the answer moves.'),
+    out('#tool-res', 'Run and read', 'Run it. You get the cheapest attack under each model, then every attack in a table, in bits of work.'),
+  ],
+  g6k: [
+    inp(F('LWE dimension n'), 'LWE dimension n', 'The size of the test instance. Real schemes are far too large to break; small ones show how the attack behaves.'),
+    inp(F('Samples m', 'Modulus q', 'Secret and error: centered binomial η', 'Instance seed'), 'Modulus, noise and seed', 'The same kind of parameters as ML-KEM, scaled down. The seed picks one random instance, so a run can be repeated.'),
+    inp(F('Stop after'), 'Stop after', 'A time limit for the run. Bigger instances grow fast.'),
+    out('#tool-res .warn', 'Before you run', 'How long this should take, from our own measured runs.'),
+    out('#tool-res .btn', 'Run', 'Starts G6K on our server. A live log shows each step; you can stop it at any time.'),
+    out('#tool-res', 'Read the result', 'Whether the secret was recovered, at what block size and how fast. The chart shows the attack closing in, tour by tour.'),
+  ],
+  quantum: [
+    inp(F('Lattice dimension d', 'Modulus q', 'Bits per coordinate b'), 'The sieve instance', 'A tiny lattice and how many bits each coordinate gets. This sets the size of the circuit.'),
+    inp(F('Bucket size N (searched by Grover)'), 'Bucket size N', 'How many candidates the quantum search looks through. Grover needs about the square root of N steps.'),
+    inp(F('What to run'), 'What to run', 'Count the qubits and gates only, or also simulate the circuit to see it work.'),
+    out('#tool-res .btn', 'Run', 'Builds the circuit on our server and, if you asked, simulates it exactly.'),
+    out('#tool-res', 'Read the result', 'Qubits and gates per step, how often the circuit finds a partner, and how that compares with a classical search.'),
+  ],
+  handshake: [
+    inp('#tool-in .f[data-f="Protocol"]:has(.seg)', 'Studied or yours', 'See the protocols from the papers, or describe your own message by message.'),
+    inp(F('Setting and authentication', 'Level') + ', #tool-in .f[data-f="Protocol"]:has(select)', 'Setting, level and protocol', 'Pick the scenario, the security level and the protocol to inspect.'),
+    inp(F('Key exchange'), 'Key exchange', 'Hybrid adds a classical X25519 key next to the post-quantum one, as many agencies ask. You see the extra bytes.'),
+    out('#tool-res .kp', 'Totals', 'Total bytes, number of messages and failure rate, each with its source.'),
+    out('#tool-res .tw, #tool-res > .note', 'Message by message', 'What each message carries and its share of the total, and which message confirms the key.'),
+  ],
+  link: [
+    inp(F('Setting and authentication', 'Level', 'Key exchange'), 'Setting, level and key exchange', 'Which protocols to compare, as in Handshake.'),
+    inp(F('Net bit rate', 'One-way delay', 'Packet loss', 'Payload per packet', 'Header per packet', 'Rekeys per day'), 'Your link', 'Rate, delay, loss and packet size. These turn bytes into seconds.'),
+    inp(F('Resend unit', 'Framing'), 'Resend and framing', 'What happens when a packet is lost, and whether packets are padded to full size.'),
+    out('#tool-res .tw:not(.h4 ~ .tw)', 'The results table', 'Packets, time to key, full handshake, and how much of your link rekeying uses every day.'),
+    out('#tool-res .h4, #tool-res .h4 ~ .tw', 'Backwards', 'Set a time limit and read the slowest link rate that still meets it, protocol by protocol.'),
+  ],
+  mosca: [
+    inp(F('Years the data must stay secret (X)'), 'X, how long data must stay secret', 'How many years what you send today must stay confidential.'),
+    inp(F('Years to migrate (Y)'), 'Y, how long migration takes', 'How many years until every system has switched.'),
+    inp(F('Threat horizon you assume (Z)'), 'Z, the horizon', 'The year you plan against. Your own assumption: we give no date.'),
+    out('#tool-res', 'Read it', 'If X plus Y runs past Z, data sent today could still matter when it can be read. The tool shows the gap, not a verdict.'),
+  ],
+}
 const GROUPS: [string, string, boolean][] = [
   ['Security analyses', 'Run on the server with the research tools. Seconds to hours.', true],
   ['Link and planning', 'Computed in your browser, instantly.', false],
@@ -91,13 +146,15 @@ function App() {
   }, [])
   const m = MODS.find((x) => x.id === hash)
   // guided tour: by itself on the first visit to the Lab home, then from the Tutorial buttons
-  const [tour, setTour] = useState(false)
+  const [tour, setTour] = useState<false | 'home' | 'tool'>(false)
   useEffect(() => {
     if (hash || tourSeen(TOUR_KEY)) return
-    const t = window.setTimeout(() => setTour(true), 700)
+    const t = window.setTimeout(() => setTour('home'), 700)
     return () => clearTimeout(t)
   }, [])  // eslint-disable-line react-hooks/exhaustive-deps
-  const start = () => { if (location.hash) location.hash = ''; setTour(true) }
+  const start = () => { if (location.hash) location.hash = ''; setTour('home') }
+  const startTool = () => setTour('tool')
+  useEffect(() => { setTour((t) => (t === 'tool' ? false : t)) }, [hash])  // leaving a tool ends its tour
   const home = () => { if (location.hash) location.hash = '' }
   const TOUR: TourStep[] = [
     { sel: '#lab-home', title: 'Welcome to the Lab', text: 'The tools behind every number in the Calculator, open for your own parameters. Six tools in two groups.', before: home },
@@ -115,8 +172,10 @@ function App() {
     { sel: '.crumb .bk', title: 'Server status', text: 'The analyses need our server. If it is offline, the results we saved are still shown.' },
     { sel: '.crumb a.how', title: 'How it works', text: 'Each tool explains itself below: the idea, the formulas in plain words, and what it does not tell you. Back to all tools from the top left.' },
   ]
-  return <div className={m ? 'wrap' : 'wrap home'}>{m ? <ToolView key={m.id} m={m} onTour={start} /> : <Home onTour={start} />}
-    <Tour storageKey={TOUR_KEY} steps={TOUR} open={tour} onClose={() => { setTour(false); home() }} /></div>
+  return <div className={m ? 'wrap' : 'wrap home'}>{m ? <ToolView key={m.id} m={m} onTour={startTool} /> : <Home onTour={start} />}
+    {tour === 'tool' && m
+      ? <Tour key={'tool-' + m.id} storageKey={`quomms.labtool.${m.id}`} steps={TOOL_TOURS[m.id]} open onClose={() => setTour(false)} />
+      : <Tour key="home" storageKey={TOUR_KEY} steps={TOUR} open={tour === 'home'} onClose={() => { setTour(false); home() }} />}</div>
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><Nav page="lab" /><App /></StrictMode>)
