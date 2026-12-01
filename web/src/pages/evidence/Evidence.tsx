@@ -6,7 +6,7 @@ type L = 'm' | 's' | 'e' | 'a'
 const LNAME: Record<L, string> = { m: 'Measured', s: 'Sourced', e: 'Estimated', a: 'Your input' }
 
 const LABELS: { k: L; text: string; example: string }[] = [
-  { k: 'm', text: 'We ran it and counted: a real attack, a simulated circuit, a counted gate.', example: 'Our G6K attack recovered the secret at block size 53 for n = 130' },
+  { k: 'm', text: 'We ran it and counted: a real attack, a simulated circuit, a counted gate.', example: 'Our G6K attack recovered the secret at block size 53 for n = 130, in all three seeds, with 12 extra dimensions for free (57 to 59 without them)' },
   { k: 's', text: 'Printed in a cited standard or paper, with the table or page. Copied, not recomputed.', example: 'ML-KEM-768 ciphertext, 1,088 bytes (FIPS 203)' },
   { k: 'e', text: 'Computed by a model from other numbers. As good as the model and its inputs.', example: 'Core-SVP of ML-KEM-512, 117 bits (the cheaper of the primal and dual attacks)' },
   { k: 'a', text: 'Set by you for your system: link parameters, rekey rate, how long data must stay secret, the threat horizon.', example: 'A 2.4 kbps link with 270 ms one-way delay' },

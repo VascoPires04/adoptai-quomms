@@ -7,11 +7,12 @@ import { Field, fB, fR, fT, Kpis, Num, Range, Seg, Select, Table } from '../ui'
 
 export interface Row extends ProtocolRow {
   protocol: string; setting: string; auth: string; level: number; params: string; fail: number; fail_label: string
-  labels: Record<string, string>; fail_caveat?: string; msgs: { b: number; opt: boolean; conf: string | null; label?: string }[]
+  labels: Record<string, string>; fail_caveat?: string; split_assumed?: boolean; msgs: { b: number; opt: boolean; conf: string | null; label?: string }[]
 }
 
 export const FAM = (d: { protocol: string; params: string }) =>
-  d.protocol.startsWith('FRODO') ? (d.protocol.endsWith('-salted') ? 'FrodoKEM AKE (all salted)' : 'FrodoKEM AKE') : d.protocol === 'MLKEM-AKE' || d.protocol === 'MLKEM-UAKE' ? 'ML-KEM AKE (baseline)' : (d.protocol === 'DAKE' || d.protocol === 'DUAKE') ? 'DAKE (Maul)'
+  d.protocol.startsWith('FRODO') ? `FrodoKEM ${d.protocol.includes('UAKE') ? 'UAKE' : 'AKE'}${d.protocol.endsWith('-salted') ? ' (all salted)' : ''}`
+    : d.protocol === 'MLKEM-AKE' ? 'ML-KEM AKE (baseline)' : d.protocol === 'MLKEM-UAKE' ? 'ML-KEM UAKE (baseline)' : d.protocol === 'DAKE' ? 'DAKE (Maul)' : d.protocol === 'DUAKE' ? 'DUAKE (Maul)'
     : d.params === 'AFS-MLKEM' ? (d.protocol === 'pMAKE' ? 'pMAKE · AFS' : 'pUAKE · AFS') : (d.protocol === 'pMAKE' ? 'pMAKE · ML-KEM' : 'pUAKE · ML-KEM')
 // maturity: the baseline uses only the FIPS 203 KEM, FrodoKEM AKE only the ISO/IEC 18033-2 KEM;
 // the others come from recent preprints
@@ -51,13 +52,13 @@ export const customRow = (c: Custom): ProtocolRow & { name: string } => ({
   msgs: c.msgs.map((m) => ({ b: m.b, opt: false, conf: m.conf ? 'peer' : null })),
 })
 
-function CustomEditor({ c, set }: { c: Custom; set: (c: Custom) => void }) {
+function CustomEditor({ c, set, onBad }: { c: Custom; set: (c: Custom) => void; onBad: (i: number, bad: boolean) => void }) {
   const upd = (i: number, m: Partial<{ b: number; conf: boolean }>) => set({ ...c, msgs: c.msgs.map((x, k) => k === i ? { ...x, ...m } : x) })
   return <div className="msgs">
     <Field label="Name"><input type="text" value={c.name} maxLength={40} onChange={(e) => set({ ...c, name: e.target.value })} /></Field>
     <div className="mrow" style={{ fontSize: 10.5 }}><span>#</span><span>Bytes</span><span>Confirms key</span><span /></div>
     {c.msgs.map((m, i) => <div className="mrow" key={i}><span>{i + 1}</span>
-      <Num value={m.b} min={1} max={1_000_000} onChange={(v) => v != null && upd(i, { b: v })} />
+      <Num value={m.b} min={1} max={1_000_000} onChange={(v) => v != null && upd(i, { b: v })} onValid={(ok) => onBad(i, !ok)} />
       <label className="chk" style={{ margin: 0 }}><input type="checkbox" checked={m.conf} onChange={() => upd(i, { conf: !m.conf })} />yes</label>
       <button className="x" disabled={c.msgs.length <= 1} onClick={() => set({ ...c, msgs: c.msgs.filter((_, k) => k !== i) })}>×</button></div>)}
     <button className="btn o" disabled={c.msgs.length >= 12} onClick={() => set({ ...c, msgs: [...c.msgs, { b: 32, conf: false }] })}>Add a message</button>
@@ -69,9 +70,11 @@ export function Handshake() {
   const { data, error } = useApi<{ rows: Row[] }>('/api/protocols')
   const [src, setSrc] = useState<'ours' | 'yours'>('ours')
   const [grp, setGrp] = useState('post-id|mutual')
-  const [level, setLevel] = useState(3)
+  const [level, setLevel] = useState(1)
   const [fam, setFam] = useState('pMAKE · ML-KEM')
   const [c, setC] = useCustom()
+  const [bad, setBad] = useState<number[]>([])   // message sizes the visitor typed that are not valid
+  const onBad = (i: number, b: boolean) => setBad((x) => (b ? [...new Set([...x, i])] : x.filter((k) => k !== i)))
   const [kx, setKx] = useState<Kx>('pq')
   const [setting, auth] = grp.split('|')
   const rows = (data?.rows ?? []).filter((d) => d.setting === setting && d.auth === auth && d.level === level)
@@ -86,11 +89,13 @@ export function Handshake() {
       <Field label="Level"><Seg value={level} onChange={setLevel} options={[[1, 'L1'], [3, 'L3'], [5, 'L5']]} /></Field>
       {fams.length > 0 && <Field label="Protocol"><Select value={d ? FAM(d) : ''} onChange={setFam} options={fams.map((f) => [f, f])} /></Field>}
       <Field label="Key exchange"><Seg value={kx} onChange={setKx} options={KX} /></Field>
-    </> : <CustomEditor c={c} set={setC} />}
+    </> : <CustomEditor c={c} set={(x) => { if (x.msgs.length < c.msgs.length) setBad([]); setC(x) }} onBad={onBad} />}
   </>
 
   let main
-  if (src === 'yours') {
+  if (src === 'yours' && bad.length) {
+    main = <div className="warn hot">{`Message ${[...bad].sort((a, b) => a - b).map((i) => i + 1).join(', ')}: enter a whole number of bytes from 1 to 1,000,000.`}</div>
+  } else if (src === 'yours') {
     const tot = c.msgs.reduce((a, m) => a + m.b, 0)
     main = <>
       <Kpis items={[{ cap: 'Total payload', value: fB(tot), unit: 'B', label: 'assumed' }, { cap: 'Messages', value: c.msgs.length, label: 'assumed' },
@@ -100,7 +105,7 @@ export function Handshake() {
   } else if (error) main = <div className="warn hot">The protocol data is not available right now. Try again in a moment.</div>
   else if (!d) main = <p className="empty">Loading…</p>
   else main = <>
-    <div className="row" style={{ marginBottom: 14, fontSize: 14 }}><b>{FAM(d)}{kx === 'hyb' ? ' + X25519' : ''}</b><Mat d={d} /></div>
+    <div className="row" style={{ marginBottom: 14, fontSize: 14 }}><b>{FAM(d)}{kx === 'hyb' ? ' + X25519' : ''} · level {d.level}</b><Mat d={d} /></div>
     <Kpis items={[{ cap: 'Total payload', value: fB(d.total), unit: 'B', label: d.labels.total as any, sub: kx === 'hyb' ? `${fB(d0!.total)} B without X25519` : undefined }, { cap: 'Messages', value: d.n, label: 'sourced', sub: d.msgs.some((m) => m.opt) ? `${d.msgs.filter((m) => m.opt).length} optional, not in the total` : undefined },
       { cap: 'Failure rate', value: <>2<sup style={{ fontSize: 13 }}>{d.fail}</sup></>, label: d.fail_label as any,
         sub: d.fail_caveat ? <span style={{ color: 'var(--bad)' }}>Static keys: failure-boosting risk not quantified at this rate (ePrint 2021/193)</span> : undefined }]} />
@@ -108,6 +113,7 @@ export function Handshake() {
       : <p className="note" style={{ marginTop: 0 }}>{d.n} messages, {fB(d.total)} B in total; {d.protocol.startsWith('FRODO')
         ? 'no paper prints a FrodoKEM AKE, so this is the ML-KEM AKE flow with FrodoKEM sizes (our composition). The split per message is not given.'
         : 'the paper gives no split per message.'}</p>}
+    {d.split_assumed && <p className="note">The paper gives only the total. The order of the messages is our assumption, the same as pMAKE (estimated).</p>}
     {d.protocol.startsWith('FRODO') && <p className="note">{d.protocol.endsWith('-salted') ? 'Every ciphertext uses salted FrodoKEM.' : 'Static keys use salted FrodoKEM, the ephemeral key eFrodoKEM.'} FrodoKEM rests on plain LWE, with no module structure.</p>}
   </>
   return { side, main }
@@ -121,7 +127,7 @@ export function Link() {
   const [c] = useCustom()
   const [prof, setProf] = useState<LinkProfile>({ R: 2400, t_p: 0.27, P: 1000, h: 28, p: 0, r: 24, resend_unit: 'packet', framing: 'variable' })
   const [grp, setGrp] = useState('post-id|mutual')
-  const [level, setLevel] = useState(3)
+  const [level, setLevel] = useState(1)
   const [tmax, setTmax] = useState(20)
   const [kx, setKx] = useState<Kx>('pq')
   const set = (q: Partial<LinkProfile>) => setProf({ ...prof, ...q })
@@ -156,20 +162,21 @@ export function Link() {
   // and the rate needed count that message (link/model.py's "with message 3" variant)
   const res = rows.map((x) => {
     const o = confirmsOnlyInOptional(x.d), dk = o ? withOptional(x.d) : x.d
-    return { ...x, o, r: forward(x.d, prof), tk: forward(dk, prof).tKey, m: minBitrate(dk, prof, tmax, 'key') }
+    return { ...x, o, r: forward(dk, prof), tk: forward(dk, prof).tKey, m: minBitrate(dk, prof, tmax, 'key') }
   })
   const unsplitMsg = prof.resend_unit === 'message' && prof.p > 0 && res.some((x) => !x.d.split)
   const main = <>
     {error && <div className="warn hot">The protocol data is not available right now. Try again in a moment.</div>}
+    <p className="note" style={{ marginTop: 0, color: 'var(--tx)', fontWeight: 500 }}>{`Level ${level} · ${GROUPS.find(([k]) => k === grp)?.[1] ?? ''}${kx === 'hyb' ? ' · hybrid with X25519' : ''}`}</p>
     <Table head={['Protocol', 'Bytes', 'Packets', 'Time to key', 'Handshake', 'Airtime/day', 'Duty']} rows={res.map(({ name, mine, r, row, tk, o }) => [
       mine ? <b>{name}</b> : <span style={{ whiteSpace: 'nowrap' }}>{name}{row && <Mat d={row} />}</span>, fB(r.unpaddedBytes), r.packets, tk != null ? ge + fT(tk) + (o ? ' *' : '') : '—',
       (r.bound === 'lower bound' || prof.p > 0 ? '≥ ' : '') + fT(r.tHs), r.airtimePerDay.toFixed(0) + ' s', (r.duty * 100).toFixed(2) + ' %'])} />
     {res.some((x) => x.o) && <p className="note">* Counts the optional message 3, the only message in that protocol that confirms the key.</p>}
     {unsplitMsg && <p className="note">Protocols whose papers give no size per message keep packet resends even with Message selected: the message formula on their total would overstate the time, so packet resends are their lower bound.</p>}
     <div className="h4">Minimum rate to reach the key in {tmax} s</div>
-    <Table head={['Protocol', 'Rate needed', 'Note']} rows={res.map(({ name, mine, m, o, d }) => [mine ? <b>{name}</b> : name,
+    <Table head={['Protocol', 'Rate needed', 'Note']} rows={res.map(({ name, mine, m, o, d, row }) => [mine ? <b>{name}</b> : name,
       m.rMin != null ? fR(m.rMin) : m.reason === 'delay floor' ? 'impossible' : '—',
-      m.reason === 'delay floor' ? 'the one-way delays alone take longer' : m.reason === '' ? (o ? 'messages up to the key confirmation, with the optional message 3' : 'messages up to the key confirmation') : m.reason === 'no key confirmation' ? 'no message marked as confirming the key' : d.id.startsWith('FRODO') ? 'no paper prints a FrodoKEM AKE, so the split is unknown' : 'the paper gives no split per message'])} />
+      m.reason === 'delay floor' ? 'the one-way delays alone take longer' : m.reason === '' ? (o ? 'messages up to the key confirmation, with the optional message 3' : row?.split_assumed ? 'messages up to the key confirmation (message order assumed)' : 'messages up to the key confirmation') : m.reason === 'no key confirmation' ? 'no message marked as confirming the key' : d.id.startsWith('FRODO') ? 'no paper prints a FrodoKEM AKE, so the split is unknown' : 'the paper gives no split per message'])} />
   </>
   return { side, main }
 }
@@ -185,9 +192,9 @@ export function Mosca() {
   </>
   const seg = (l: number, w: number, c: string) => <i style={{ position: 'absolute', top: 0, height: '100%', left: `${l / mx * 100}%`, width: `${w / mx * 100}%`, background: c }} />
   const main = <>
-    <Kpis items={[{ cap: 'X + Y', value: tot, unit: 'years', label: 'estimated', sub: 'secrecy plus migration' },
+    <Kpis items={[{ cap: 'X + Y', value: tot, unit: 'years', label: 'assumed', sub: 'secrecy plus migration' },
       { cap: 'Threat horizon Z', value: o.Z, unit: 'years', label: 'assumed', sub: 'the horizon you set' },
-      { cap: 'Z − (X + Y)', value: (gap > 0 ? '+' : '') + gap, unit: 'years', label: 'estimated', sub: gap > 0 ? 'migration ends before the horizon' : gap === 0 ? 'migration ends exactly at the horizon' : 'secrecy plus migration run past the horizon' }]} />
+      { cap: 'Z − (X + Y)', value: (gap > 0 ? '+' : '') + gap, unit: 'years', label: 'assumed', sub: gap > 0 ? 'migration ends before the horizon' : gap === 0 ? 'migration ends exactly at the horizon' : 'secrecy plus migration run past the horizon' }]} />
     <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', gap: 12, alignItems: 'center', margin: '8px 0', font: '400 12px \'IBM Plex Sans\',system-ui,sans-serif', color: 'var(--mu)' }}>
       <span>Y + X</span><div style={{ position: 'relative', height: 16, background: 'color-mix(in srgb,var(--ln) 55%,transparent)' }}>
         {seg(0, o.Y, 'var(--ac2)')}{seg(o.Y, o.X, 'var(--sr)')}<i style={{ position: 'absolute', top: -4, bottom: -4, width: 2, left: `${o.Z / mx * 100}%`, background: 'var(--tx)' }} /></div></div>

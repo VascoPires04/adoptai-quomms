@@ -21,16 +21,22 @@ export function Range({ value, min, max, step = 1, onChange }:
 }
 
 /** Number box that only reports valid numbers inside [min, max]; shows red while invalid. */
-export function Num({ value, min, max, step = 1, onChange, placeholder }:
-  { value: number | null; min: number; max: number; step?: number; onChange: (v: number | null) => void; placeholder?: string }) {
+export function Num({ value, min, max, step = 1, onChange, placeholder, onValid }:
+  { value: number | null; min: number; max: number; step?: number; onChange: (v: number | null) => void; placeholder?: string
+    onValid?: (ok: boolean) => void }) {
   const [text, setText] = useState(value == null ? '' : String(value))
+  const [bad, setBad] = useState(false)
   useEffect(() => { setText(value == null ? '' : String(value)) }, [value])
-  return <input type="number" min={min} max={max} step={step} value={text} placeholder={placeholder}
+  return <input type="number" min={min} max={max} step={step} value={text} placeholder={placeholder} className={bad ? 'bad' : undefined}
+    aria-invalid={bad || undefined}
     onChange={(e) => {
-      setText(e.target.value)
-      if (e.target.value === '' && placeholder) { onChange(null); return }
-      const v = Number(e.target.value)
-      if (e.target.value !== '' && Number.isFinite(v) && v >= min && v <= max) onChange(v)
+      const t = e.target.value
+      setText(t)
+      if (t === '' && placeholder) { setBad(false); onValid?.(true); onChange(null); return }
+      const v = Number(t)
+      const ok = t !== '' && Number.isFinite(v) && v >= min && v <= max && (step !== 1 || Number.isInteger(v))
+      setBad(!ok); onValid?.(ok)
+      if (ok) onChange(v)
     }} />
 }
 
@@ -100,7 +106,7 @@ export function RunPanel({ job, log, error, busy, onRun, onCancel, disabled, run
       {busy && <button className="btn o" onClick={onCancel}>Cancel</button>}
       {disabled && <span className="note" style={{ margin: 0 }}>{disabled}</span>}
     </div>
-    {error && <div className="warn hot">{error}</div>}
+    {error && <Failed text={error} />}
     {job && <>
       <div className="status">
         <span>Status <b>{STATUS[job.status]}</b>{job.status === 'queued' && job.queue_position ? ` · position ${job.queue_position}` : ''}</span>
@@ -109,10 +115,18 @@ export function RunPanel({ job, log, error, busy, onRun, onCancel, disabled, run
         <span>Limit <b>{fT(job.max_seconds)}</b></span>
       </div>
       {busy && <div className={`bar ${pct == null ? 'ind' : ''}`}><i style={pct == null ? undefined : { width: pct + '%' }} /></div>}
-      {job.error && <div className="warn hot">{job.error}</div>}
+      {job.error && <Failed text={job.error} />}
       <div className="term" ref={term}>{log || (job.status === 'queued' ? 'Waiting for the current run to finish…' : '')}</div>
     </>}
   </>
+}
+
+/** A failed run: a plain sentence first, the server's own message folded away. */
+function Failed({ text }: { text: string }) {
+  const tech = /Traceback|Error|File "|\n/.test(text)
+  if (!tech) return <div className="warn hot">{text}</div>
+  return <div className="warn hot">The run did not finish on the server. Try smaller parameters, or run it again in a moment.
+    <details className="tech"><summary>Technical details</summary><pre>{text}</pre></details></div>
 }
 
 /** Minimal line/point chart in the Lab style. */
