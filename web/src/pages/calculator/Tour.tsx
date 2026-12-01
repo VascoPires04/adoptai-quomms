@@ -18,29 +18,59 @@ const PAD = 6, CARD_W = 280, GAP = 14
 
 export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolean; onClose: () => void }) {
   const [i, setI] = useState(0)
-  const [rect, setRect] = useState<DOMRect | null>(null)
+  const [, force] = useState(0)                 // re-render when the card side changes
   const stepsRef = useRef(steps)
   stepsRef.current = steps
   const nextRef = useRef<HTMLButtonElement>(null)
+  const spotRef = useRef<HTMLDivElement>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
+  // the spotlight glides: position and size ease together towards the target every frame,
+  // so it never changes shape first and moves after
+  const cur = useRef<{ x: number; y: number; w: number; h: number } | null>(null)
+  const target = useRef<DOMRect | null>(null)
+  const elRef = useRef<Element | null>(null)
 
-  useEffect(() => { if (open) setI(0) }, [open])
+  useEffect(() => { if (open) { setI(0); cur.current = null } }, [open])
 
-  // prepare the page for this step, bring the element into view, then follow it
   useEffect(() => {
     if (!open) return
     const step = stepsRef.current[i]
     const cleanup = step.before?.()
-    let raf = 0
     const t = window.setTimeout(() => {
       const el = document.querySelector(step.sel)
-      if (!el) { setRect(null); return }
-      el.scrollIntoView({ block: 'center', behavior: 'smooth' })
-      const follow = () => { setRect(el.getBoundingClientRect()); raf = requestAnimationFrame(follow) }
-      follow()
-    }, 120)
+      elRef.current = el
+      if (el) el.scrollIntoView({ block: window.innerWidth < 860 ? 'center' : 'nearest', behavior: 'smooth' })
+      force((n) => n + 1)
+    }, 90)
     nextRef.current?.focus({ preventScroll: true })
-    return () => { clearTimeout(t); cancelAnimationFrame(raf); if (typeof cleanup === 'function') cleanup() }
+    return () => { clearTimeout(t); if (typeof cleanup === 'function') cleanup() }
   }, [open, i])
+
+  // one animation loop for the whole tour
+  useEffect(() => {
+    if (!open) return
+    let raf = 0
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const tick = () => {
+      const el = elRef.current
+      if (el && el.isConnected) {
+        const r = el.getBoundingClientRect()
+        target.current = r
+        const g = { x: r.left - PAD, y: r.top - PAD, w: r.width + 2 * PAD, h: r.height + 2 * PAD }
+        const c = cur.current
+        const k = reduce || !c ? 1 : 0.18
+        const n = c ? { x: c.x + (g.x - c.x) * k, y: c.y + (g.y - c.y) * k, w: c.w + (g.w - c.w) * k, h: c.h + (g.h - c.h) * k } : g
+        cur.current = n
+        const sp = spotRef.current
+        if (sp) { sp.style.opacity = '1'; sp.style.transform = `translate(${n.x}px,${n.y}px)`; sp.style.width = n.w + 'px'; sp.style.height = n.h + 'px' }
+        const cd = cardRef.current
+        if (cd) place(cd, n)
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -58,21 +88,10 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
   const next = () => (i < steps.length - 1 ? setI(i + 1) : close())
   const s = steps[i]
 
-  // card placement: beside the element when there is room, else below or above it; on
-  // phones always across the bottom (or the top when the element sits low)
-  const vw = window.innerWidth, vh = window.innerHeight, phone = vw < 640
-  let card: React.CSSProperties
-  if (!rect) card = { left: (vw - CARD_W) / 2, top: vh / 2 - 80 }
-  else if (phone) card = rect.top + rect.height / 2 > vh * 0.55 ? { left: 12, right: 12, top: 12 } : { left: 12, right: 12, bottom: 12 }
-  else if (rect.right + GAP + CARD_W < vw - 12) card = { left: rect.right + PAD + GAP, top: Math.max(12, Math.min(rect.top, vh - 200)) }
-  else if (rect.left - GAP - CARD_W > 12) card = { left: rect.left - PAD - GAP - CARD_W, top: Math.max(12, Math.min(rect.top, vh - 200)) }
-  else if (rect.bottom + 190 < vh) card = { left: Math.max(12, Math.min(rect.left, vw - CARD_W - 12)), top: rect.bottom + PAD + GAP }
-  else card = { left: Math.max(12, Math.min(rect.left, vw - CARD_W - 12)), top: Math.max(12, rect.top - PAD - GAP - 170) }
-
   return <>
     <div className="tour-block" onClick={(e) => e.stopPropagation()} />
-    {rect && <div className="tour-spot" style={{ left: rect.left - PAD, top: rect.top - PAD, width: rect.width + 2 * PAD, height: rect.height + 2 * PAD }} />}
-    <div className="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-t" style={phone ? card : { ...card, width: CARD_W }}>
+    <div className="tour-spot" ref={spotRef} style={{ opacity: 0 }} />
+    <div className="tour-card" ref={cardRef} role="dialog" aria-modal="true" aria-labelledby="tour-t">
       <b id="tour-t">{s.title}</b>
       <p aria-live="polite">{s.text}</p>
       <div className="tour-ft">
@@ -84,4 +103,24 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
       </div>
     </div>
   </>
+}
+
+// card placement, following the spotlight: beside it when there is room, else below or
+// above; on phones across the bottom (or the top when the spotlight sits low)
+function place(cd: HTMLDivElement, n: { x: number; y: number; w: number; h: number }) {
+  const vw = window.innerWidth, vh = window.innerHeight, ch = cd.offsetHeight || 170
+  const st = cd.style
+  if (vw < 640) {
+    st.width = 'auto'; st.left = '12px'; st.right = '12px'
+    if (n.y + n.h / 2 > vh * 0.55) { st.top = '12px'; st.bottom = 'auto' } else { st.top = 'auto'; st.bottom = '12px' }
+    return
+  }
+  st.width = CARD_W + 'px'; st.right = 'auto'; st.bottom = 'auto'
+  let x: number, y: number
+  if (n.x + n.w + GAP + CARD_W < vw - 12) { x = n.x + n.w + GAP; y = n.y }
+  else if (n.x - GAP - CARD_W > 12) { x = n.x - GAP - CARD_W; y = n.y }
+  else if (n.y + n.h + GAP + ch < vh - 12) { x = n.x; y = n.y + n.h + GAP }
+  else { x = n.x; y = n.y - GAP - ch }
+  st.left = Math.max(12, Math.min(x, vw - CARD_W - 12)) + 'px'
+  st.top = Math.max(12, Math.min(y, vh - ch - 12)) + 'px'
 }

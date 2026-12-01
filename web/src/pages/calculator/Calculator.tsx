@@ -107,6 +107,17 @@ function niceTicks(lo: number, hi: number, n: number) {
   return o
 }
 
+const FITQ = '(min-width: 1181px) and (min-height: 640px)'
+function useFit() {
+  const [f, setF] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(FITQ).matches)
+  useEffect(() => {
+    const m = matchMedia(FITQ), on = () => setF(m.matches)
+    m.addEventListener('change', on)
+    return () => m.removeEventListener('change', on)
+  }, [])
+  return f
+}
+
 function useWidth() {
   const [w, setW] = useState(() => window.innerWidth)
   useEffect(() => {
@@ -141,6 +152,18 @@ export function Calculator() {
   const [inOpen, setInOpen] = useState(true)
   const [tip, setTip] = useState<{ node: ReactNode; x: number; y: number; on: boolean }>({ node: null, x: 0, y: 0, on: false })
   const width = useWidth()
+  // wide screens: the right-hand side fits the window (no page scroll); the chart takes the
+  // height that is left, measured from its box
+  const fit = useFit()
+  const chartRef = useRef<HTMLDivElement>(null)
+  const [cbox, setCbox] = useState<[number, number] | null>(null)
+  useEffect(() => {
+    const el = chartRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(([e]) => setCbox([e.contentRect.width, e.contentRect.height]))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [rows, fit])
   const ttl = useRef<HTMLHeadingElement>(null)
   const scrollAfterPick = useRef(false)
   const set = (p: Partial<State>) => setS((s) => ({ ...s, ...p }))
@@ -212,11 +235,11 @@ export function Calculator() {
     </div><div id="tz-set"><div className="hl"><i>02</i>Protocol setting</div>
     <div className="f"><label>Authentication</label><Seg id="sgA" value={S.auth} options={[['mutual', 'Mutual'], ['unilateral', 'Unilateral']]} onPick={(v) => set({ auth: v })} /></div>
     <div className="f"><label>Static keys</label><Seg id="sgS" value={S.setting} options={[['post-id', 'Sent'], ['predistributed', 'Pre-installed']]} onPick={(v) => set({ setting: v })} /></div>
-    </div><div className="hl"><i>03</i>Evaluation</div>
+    </div><div id="tz-eval"><div className="hl"><i>03</i>Evaluation</div>
     <div className="f"><label>Security measure</label><select id="met" value={S.met} onChange={(e) => set({ met: e.target.value as Met })}>
       <option value="svp">Core-SVP · classical sieve</option><option value="adps">Estimator · ADPS16, cheapest attack</option><option value="band">Estimator · cost-model band</option></select></div>
     <div className="f"><label>If the margin shrinks by <b id="vM">{S.shrink + ' bits'}</b></label><Range id="M" min={0} max={60} value={S.shrink} onValue={(v) => set({ shrink: v })} /></div>
-    <div id="tz-req"><div className="hl"><i>04</i>Requirements</div>
+    </div><div id="tz-req"><div className="hl"><i>04</i>Requirements</div>
     <div id="lims">{([['key', 'Time to key ≤', 's'], ['hs', 'Handshake ≤', 's'], ['air', 'Airtime / day ≤', 's'], ['bits', 'Security ≥', 'bit']] as [LimKey, string, string][]).map(([k, l, u]) =>
       <div className="lim" key={k}><input type="checkbox" id={`c_${k}`} checked={S.lim[k][0]} onChange={(e) => set({ lim: { ...S.lim, [k]: [e.target.checked, S.lim[k][1]] } })} />
         <label htmlFor={`c_${k}`}>{l}</label>
@@ -271,7 +294,8 @@ export function Calculator() {
 
   // ---- chart
   // phones: a narrower drawing, so axis text stays readable once scaled to the screen
-  const NARROW = width < 600, W = NARROW ? 430 : 760, H = NARROW ? 420 : 400, pl = NARROW ? 44 : 50, pr = NARROW ? 14 : 22, pt = 18, pb = 48
+  const FIT = fit && cbox && cbox[0] > 200 && cbox[1] > 160
+  const NARROW = width < 600, W = FIT ? Math.round(cbox![0]) : NARROW ? 430 : 760, H = FIT ? Math.round(cbox![1]) : NARROW ? 420 : 400, pl = NARROW ? 44 : 50, pr = NARROW ? 14 : 22, pt = 18, pb = 48
   const fams = [...new Set(rowsAll.map((x) => FAM(x.d)))]
   const vis = rowsAll.filter((x) => !S.hide[FAM(x.d)])
   const XF = ({ time: (x: Item) => x.r.ths, bytes: (x: Item) => x.r.bytes, fail: (x: Item) => x.d.fail } as Record<View, (x: Item) => number>)[S.view]
@@ -335,8 +359,9 @@ export function Calculator() {
   const TOUR: TourStep[] = [
     { sel: '#tz-link', title: 'Your link', text: 'How fast and how far your link is. Pick a preset or set rate, delay and loss yourself.', before: () => { setSide(true); setInOpen(true) } },
     { sel: '#tz-set', title: 'Your protocol setting', text: 'Do both sides prove who they are? Are the long-term keys sent or already installed?' },
+    { sel: '#tz-eval', title: 'How security is measured', text: 'Choose the yardstick: Core-SVP, the standard comparison, or the full attack costs from the lattice-estimator. The slider asks what happens if a new attack removes some bits.' },
     { sel: '#tz-req', title: 'Your requirements', text: 'Optional limits. Each protocol then shows Pass or Fail against them.' },
-    { sel: 'aside .btn.calc', title: 'Calculate', text: 'Every protocol is computed for your link, in your browser.', before: () => { setRan(false); setInOpen(true) } },
+    { sel: 'aside .btn.calc', title: 'Calculate', text: 'Every protocol is computed for your link, in your browser.', before: () => { setRan(false); setInOpen(true); setS((s) => ({ ...s, sel: null })) } },
     { sel: '#tz-chart', title: 'The chart, three ways', text: 'Height is always security. Switch what runs left to right: Size in bytes, Time on your link, or Failure rate. Watch the points move.',
       before: () => {
         setRan(true); setInOpen(false)
@@ -383,7 +408,7 @@ export function Calculator() {
             <div className="ctl">{S.view !== 'fail' && <Seg id="sgX" value={S.scale} options={[['lin', 'Linear'], ['log', 'Log']]} onPick={(v) => set({ scale: v })} />}
               <Seg id="sgV" value={S.view} options={[['bytes', 'Size'], ['time', 'Time'], ['fail', 'Failure']]} onPick={(v) => set({ view: v })} /></div></div>
             {ran && <div className="leg" id="leg">{fams.map((f) => { const d = rowsAll.find((x) => FAM(x.d) === f)!.d; return <button type="button" key={f} className={S.hide[f] ? 'off' : undefined} data-f={f} aria-pressed={!S.hide[f]} onClick={() => set({ hide: { ...S.hide, [f]: !S.hide[f] } })}><i style={{ background: ckey(d) }} />{f}</button> })}</div>}
-            <div id="chart" style={{ padding: '6px 10px 10px 4px' }}>{ran && vis.length ? chart : <div className="cph">
+            <div id="chart" ref={chartRef} style={{ padding: '6px 10px 10px 4px' }}>{ran && vis.length ? chart : <div className="cph">
               <svg viewBox={`0 0 ${W} ${H}`} width="100%" aria-hidden="true">
                 {[0, 1, 2, 3, 4].map((k) => <line key={k} x1={pl} x2={W - pr} y1={pt + k * (H - pt - pb) / 4} y2={pt + k * (H - pt - pb) / 4} stroke="#26303A" />)}
                 <line x1={pl} x2={pl} y1={pt} y2={H - pb} stroke="#3A4752" /><line x1={pl} x2={W - pr} y1={H - pb} y2={H - pb} stroke="#3A4752" />
@@ -408,7 +433,7 @@ export function Calculator() {
         <p className="foot">Handshake bytes come from the cited papers (sourced; a total is estimated where an item size is derived, see the tag); link settings are your inputs; times, Core-SVP and the quantum band are estimated (asymptotic, logical cost, not physical). Nothing here says a configuration is secure for a number of years.</p>
       </main>
     </div>
-    <Tour steps={TOUR} open={tour} onClose={() => setTour(false)} />
+    <Tour steps={TOUR} open={tour} onClose={() => { setTour(false); if (!ran) setS((s) => ({ ...s, sel: null })) }} />
     <div className="tip" id="tip" style={{ opacity: tip.on ? 1 : 0, left: tip.x, top: tip.y }}>{tip.node}</div>
   </>
 }
