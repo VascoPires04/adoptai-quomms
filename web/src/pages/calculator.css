@@ -103,3 +103,24 @@ aside .btn.calc{width:100%;margin-top:22px}
 .cph{position:relative}
 .cpt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:0 24px}
 .cpt p{color:var(--mu);font-size:13px;max-width:380px;line-height:1.5;background:var(--bg2);padding:2px 10px}
+
+/* desktop: the input panel folds away behind a round handle on its right edge */
+.app{transition:grid-template-columns .35s cubic-bezier(.22,.7,.2,1)}
+.app.folded{grid-template-columns:0 minmax(0,1fr)}
+.side{position:sticky;top:0;align-self:start;height:calc(100vh - 48px);z-index:6}
+.side aside{position:static;height:100%;transition:opacity .25s}
+.app.folded .side aside{opacity:0;visibility:hidden;pointer-events:none;overflow:hidden;padding-left:0;padding-right:0}
+.fold{position:absolute;right:-15px;top:50%;margin-top:-15px;width:30px;height:30px;border-radius:50%;border:1px solid var(--ln);background:var(--bg2);color:var(--tx);
+ display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:border-color .2s,color .2s,right .35s}
+.fold:hover{border-color:var(--ac);color:var(--ac)}
+.fold svg{transform:rotate(180deg);transition:transform .35s cubic-bezier(.22,.7,.2,1)}
+.app.folded .fold{right:-34px}.app.folded .fold svg{transform:rotate(0deg)}
+@media(max-width:860px){.side{position:static;height:auto}.fold{display:none}.app.folded{grid-template-columns:1fr}.app.folded .side aside{opacity:1;visibility:visible;pointer-events:auto}}
+/* info buttons on the numbers */
+.inf{position:relative;display:inline-flex;margin-left:6px;vertical-align:1px}
+.inf button{width:15px;height:15px;border-radius:50%;border:1px solid #56626C;background:transparent;color:var(--mu);font:italic 600 9.5px Georgia,serif;padding:0;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center}
+.inf button:hover,.inf.on button{border-color:var(--ac);color:var(--ac)}
+.inf .pop{display:none;position:absolute;left:-10px;top:22px;z-index:30;width:230px;background:#1C242A;border:1px solid #3A4752;padding:9px 11px;font-size:12px;line-height:1.5;color:#C9D1CC;font-weight:400;text-transform:none;letter-spacing:0;white-space:normal;text-align:left}
+.inf:hover .pop,.inf.on .pop{display:block}
+.k:nth-child(n+4) .inf .pop{left:auto;right:-10px}
+.cap>span{white-space:nowrap}@media(max-width:860px){.cap{gap:6px;flex-wrap:wrap}.cap .tg{font-size:10px;padding:0 5px}}
