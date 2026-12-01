@@ -133,3 +133,4 @@ aside .btn.calc{width:100%;margin-top:22px}
 .tg{border:0;border-radius:999px;padding:1px 8px;background:color-mix(in srgb,var(--c,var(--mu)) 15%,transparent)}
 td .tg,.mr .tg{background:none;padding:0;border-radius:0}
 td .tg.mat{color:var(--mu);font-weight:400}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#sgX button{flex:none;padding:6px 10px;white-space:nowrap}

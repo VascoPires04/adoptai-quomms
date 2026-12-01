@@ -12,7 +12,7 @@ const DEP: [string, string, string, string?][] = [
   ['State of the art', 'A new attack can shift a margin overnight. In July 2026 a key-recovery attack forced HAWK, a lattice-based signature, out of the NIST process.', 'Calculator · Margin', 'https://hawk-sign.info/'],
   ['Quantum assumptions', 'Free QRAM, error correction and hardware decide whether any gain exists.', 'Lab · Quantum'],
   ['Your inputs', 'Every value you set is visible, labelled and editable.', 'Evidence'],
-  ['Protocol and keys', 'ML-KEM baseline, DAKE or pMAKE. Static keys sent or pre-installed.', 'Calculator · Protocol'],
+  ['Protocol and keys', 'ML-KEM baseline, DAKE, pMAKE or FrodoKEM. Module or unstructured lattice. Static keys sent or pre-installed.', 'Calculator · Protocol'],
   ['Updatability', 'Can the system be updated, and how long does a migration take?', 'Lab · Mosca'],
   ['Policy and standards', 'Level and hybrid requirements set by national agencies.', 'Lab · Handshake'],
 ]
@@ -100,7 +100,7 @@ export function Landing() {
       <section className="hero">
         <div className="copy">
           <h1>Post-quantum key exchange, sized for your link</h1>
-          <p className="lead">A decision tool for you: how many bytes, how long, and how much margin each protocol leaves on the links you actually run.</p>
+          <p className="lead">Your decision tool: how many bytes, how long, and how much margin each protocol leaves on the links you actually run.</p>
           <div className="cta"><a className="btn b1" href="/calculator.html">Open the calculator</a><a className="btn b2" href="/evidence.html">Read the method</a></div>
           <div className="lbls"><span><i style={{ background: 'var(--ac)' }} />Measured</span><span><i style={{ background: 'var(--sr)' }} />Sourced</span><span><i style={{ background: 'var(--ac2)' }} />Estimated</span><span><i style={{ background: 'var(--mu)' }} />Your input</span></div>
         </div>

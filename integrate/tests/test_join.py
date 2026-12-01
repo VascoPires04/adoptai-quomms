@@ -13,6 +13,12 @@ from integrate import join_security as J
 
 AFS = os.environ.get("QUOMMS_AFS_CSV") or J.DEFAULTS["afs"]
 _HAVE_AFS = os.path.exists(AFS)
+# FrodoKEM security (brief F1). Until results/frodo_security.csv exists (phase 2), these tests
+# skip. The FrodoKEM join logic is tested on a fixture in test_join_frodo.py.
+_HAVE_FRODO = os.path.exists(J.DEFAULTS["frodo"])
+_HAVE_LINK = os.path.exists(J.DEFAULTS["link"])
+# 30 older headline rows + 12 FrodoKEM rows (FRODO-AKE, FRODO-UAKE, mixed and salted, 3 levels).
+N_HEAD = 42
 _STATE = {}
 
 
@@ -28,6 +34,10 @@ def _load():
     if not _STATE:
         if not _HAVE_AFS:
             _skip("no AFS CSV: results/afs_security.csv missing and QUOMMS_AFS_CSV unset")
+        if not _HAVE_FRODO:
+            _skip("no results/frodo_security.csv (brief F1 phase 2 builds it)")
+        if not _HAVE_LINK:
+            _skip("no results/link_model.csv: rebuild with python3 link/run.py results/link_model.csv")
         link, tables = J.load_all({"afs": AFS})
         fields, rows = J.join(link, tables)
         _STATE.update(link=link, tables=tables, fields=fields, rows=rows, head=J.headline(rows))
@@ -72,13 +82,13 @@ def test_headline_pmake_l3_mlkem_params():
 
 def test_row_count_and_no_empty_security():
     s = _load()
-    assert len(s["rows"]) == len(s["link"]) == 38016
+    assert len(s["rows"]) == len(s["link"]) == 51840  # 45 rows per profile x 1152 profiles
     for r in s["rows"]:
         assert r["core_svp_c"] != "" and r["sec_label"] != "unknown"
         assert r["core_svp_q"] != "" and r["core_svp_q_text"] == J.QUANTUM_TEXT
         assert r["le_adps16_min"] != "" and r["le_band_lo"] != "" and r["le_band_hi"] != ""
         assert r["failure_log2"] != "" and r["sec_source"] != ""
-    assert len(s["head"]) == 30
+    assert len(s["head"]) == N_HEAD
 
 
 def test_link_columns_unchanged():
@@ -141,3 +151,27 @@ def test_sec_binding_q_names_the_component_of_core_svp_q():
         names = r["sec_binding_q"].split("=")
         assert names and all(n in t for n in names)
         assert all(t[n][r["level"]]["q"] == r["core_svp_q"] for n in names)
+
+
+def test_committed_headline_rows_unchanged():
+    """Every row of the committed results/headline.csv equals the rebuilt row on the file's own
+    columns. Before the phase 2 rebuild the file has the 30 older rows and no lattice_structure;
+    after it, all 42 rows. Either way the old rows must not change."""
+    import csv
+    path = os.path.join(J.RES, "headline.csv")
+    with open(path, newline="", encoding="utf-8") as f:
+        old = list(csv.DictReader(f))
+    head = _load()["head"]
+    key = ("protocol", "setting", "auth", "level", "params", "variant")
+    new = {tuple(r[k] for k in key): r for r in head}
+    assert len(new) == len(head) == N_HEAD
+    for r in old:
+        n = new[tuple(r[k] for k in key)]
+        assert all(n[c] == r[c] for c in r), {c: (r[c], n[c]) for c in r if n[c] != r[c]}
+    assert len(old) in (30, N_HEAD)
+
+
+def test_lattice_structure_column():
+    for r in _load()["rows"][::101]:
+        want = "unstructured" if r["params"] == "FrodoKEM" else "module"
+        assert r["lattice_structure"] == want

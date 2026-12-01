@@ -16,7 +16,7 @@ client = TestClient(app)
 HERE = os.path.dirname(os.path.abspath(__file__))
 # sha256 of results/headline.csv named in docs/handoff and headline.meta.json. If the
 # join is rerun on purpose, update it here together with the new meta.
-HEADLINE_SHA256 = "731436287812105306c78486da9e3c0bb972c5738edc3bf3e065a97c9fc07ede"
+HEADLINE_SHA256 = "2d24e61c9bba02280f4554a45290ed37a9d5fcb4de0351a365a6f24cfec78ef8"
 
 
 def _prototype():
@@ -34,7 +34,7 @@ def test_health():
 # ------------------------------------------------------------------ protocols
 def test_protocols_30_rows_from_pinned_headline():
     body = client.get("/api/protocols").json()
-    assert len(body["rows"]) == 30
+    assert len(body["rows"]) == 42
     assert body["source"]["file"] == "results/headline.csv"
     assert body["source"]["sha256"] == HEADLINE_SHA256
 
@@ -44,7 +44,8 @@ def test_protocols_match_the_static_prototype():
     (claude/site/calculator.html, DATA). Every key the prototype had, same value, same order."""
     rows = client.get("/api/protocols").json()["rows"]
     proto = _prototype()
-    assert [r["id"] for r in rows] == [p["id"] for p in proto]
+    # the 30 rows of the prototype come first and are unchanged; FrodoKEM rows follow
+    assert [r["id"] for r in rows[:30]] == [p["id"] for p in proto]
     for got, want in zip(rows, proto):
         for k, v in want.items():
             if k in ("fail", "fail_label"):
@@ -143,8 +144,8 @@ def test_join_serves_headline_with_meta():
     (f,) = body["files"]
     assert f["sha256"] == HEADLINE_SHA256
     assert f["label"] == "estimated"
-    assert len(f["rows"]) == 30
-    assert f["meta"]["repo_commit"] == "9cdb8e594442e39d81c90c55d5d71436579ae421"
+    assert len(f["rows"]) == 42
+    assert f["meta"]["repo_commit"] == "d3449d1c9fadd08d3955e2a3918109eae3a94f5f"
 
 
 def test_g6k_measured_rows_and_logs():
@@ -184,3 +185,18 @@ def test_quantum_band_matches_the_cl_ceiling_csv():
             for tau, got in (("0.257", q["hi"]), ("0.2826", q["qram"])):
                 lo, hi = min(want[(r["level"], tau)]), max(want[(r["level"], tau)])
                 assert lo - 0.6 <= got <= hi + 0.6, (r["id"], tau, got, lo, hi)
+
+
+def test_frodokem_rows():
+    """FrodoKEM AKE/UAKE (branch joao/frodo): sizes FrodoKEM Table 5, failure Table 4, the
+    authors' own Table 6 minimum next to our Core-SVP, total our composition (estimated)."""
+    rows = {r["id"]: r for r in client.get("/api/protocols").json()["rows"]}
+    r = rows["FRODO-AKE|post-id|mutual|1|FrodoKEM"]
+    assert r["total"] == 3 * 9616 + 2 * 9752 + 9720 + 2 * 32
+    assert r["labels"]["total"] == "estimated" and r["split"] is False
+    assert r["fail"] == -138.7 and r["fail_label"] == "sourced"
+    assert r["structure"] == "unstructured" and r["svp_paper"] == 138.5
+    assert rows["FRODO-AKE-salted|post-id|mutual|1|FrodoKEM"]["total"] - r["total"] == 32
+    assert rows["MLKEM-AKE|post-id|mutual|1|ML-KEM"]["structure"] == "module"
+    assert rows["MLKEM-AKE|post-id|mutual|1|ML-KEM"]["svp_paper"] is None
+    assert not any("FRODO" in k and "predistributed" in k for k in rows)

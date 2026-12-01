@@ -20,8 +20,8 @@ const cases = golden.cases as { profile: number; id: string; out: PyOut }[]
 
 describe('link model v1: TypeScript matches link/model.py', () => {
   it('has the full grid', () => {
-    expect(protos.size).toBe(30)
-    expect(cases.length).toBe(30 * profiles.length)
+    expect(protos.size).toBe(42)
+    expect(cases.length).toBe(42 * profiles.length)
   })
 
   it.each(profiles.map((p, i) => [p.name, i] as const))('profile %s', (_name, pi) => {
