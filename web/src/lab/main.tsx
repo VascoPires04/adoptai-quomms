@@ -115,8 +115,8 @@ function App() {
     { sel: '.crumb .bk', title: 'Server status', text: 'The analyses need our server. If it is offline, the results we saved are still shown.' },
     { sel: '.crumb a.how', title: 'How it works', text: 'Each tool explains itself below: the idea, the formulas in plain words, and what it does not tell you. Back to all tools from the top left.' },
   ]
-  return <div className="wrap">{m ? <ToolView key={m.id} m={m} onTour={start} /> : <Home onTour={start} />}
-    <Tour storageKey={TOUR_KEY} steps={TOUR} open={tour} onClose={() => setTour(false)} /></div>
+  return <div className={m ? 'wrap' : 'wrap home'}>{m ? <ToolView key={m.id} m={m} onTour={start} /> : <Home onTour={start} />}
+    <Tour storageKey={TOUR_KEY} steps={TOUR} open={tour} onClose={() => { setTour(false); home() }} /></div>
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><Nav page="lab" /><App /></StrictMode>)
