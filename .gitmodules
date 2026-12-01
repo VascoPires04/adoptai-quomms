@@ -13,3 +13,6 @@
 [submodule "external/leaky-LWE-Estimator"]
 	path = external/leaky-LWE-Estimator
 	url = https://github.com/lducas/leaky-LWE-Estimator
+[submodule "external/PQCrypto-LWEKE"]
+	path = external/PQCrypto-LWEKE
+	url = https://github.com/microsoft/PQCrypto-LWEKE
