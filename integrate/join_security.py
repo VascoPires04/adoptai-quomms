@@ -58,6 +58,13 @@ BAND_MODELS = ("MATZOV", "BDGL16", "GJ21")
 COMPONENT_NAME = {"ML-KEM": ["ML-KEM"], "AFS-MLKEM": ["AFS-MLKEM"], "Maul": ["Maul"],
                   "Maul+ML-KEM": ["Maul", "ML-KEM"], "FrodoKEM": ["FrodoKEM"]}
 # Algebraic structure of the lattice problem behind each params value. Text only, no number.
+# FrodoKEM Table 6, p.25 (sourced): minimum over the four attacks, C-LSF-Sieve. Shown next to our
+# plain Core-SVP on every FrodoKEM row, so the row itself says that the two formulas differ
+# (results-reviewer, 2026-12-01; known issue 28). Text only, no column holds it as a number.
+FRODO_TABLE6_MIN_C = {"1": "138.5", "3": "199.8", "5": "254.8"}
+FRODO_NOTE = ("note: core_svp_c is plain Core-SVP (security-estimates, same scale as ML-KEM and AFS); "
+              "FrodoKEM Table 6 minimum (C-LSF-Sieve, p.25) is %s, a different formula (d4f and "
+              "log2 beta' term, p.24)")
 LATTICE_STRUCTURE = {"ML-KEM": "module", "AFS-MLKEM": "module", "Maul": "module",
                      "Maul+ML-KEM": "module", "FrodoKEM": "unstructured"}
 
@@ -224,6 +231,8 @@ def security_for(params, level, tables):
         "sec_source": " | ".join(sorted({r["source"] for _, r in comps})),
         "lattice_structure": LATTICE_STRUCTURE[params],
     }
+    if params == "FrodoKEM":
+        sec["sec_source"] += " | " + FRODO_NOTE % FRODO_TABLE6_MIN_C[level]
     return sec
 
 

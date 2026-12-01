@@ -127,3 +127,12 @@ def test_skip_full_flag_present():
     import inspect
     src = inspect.getsource(J.main)
     assert "--skip-full" in src
+
+
+def test_frodo_rows_carry_table6_note():
+    t = tables()
+    for lvl, want in (("1", "138.5"), ("3", "199.8"), ("5", "254.8")):
+        src = J.security_for("FrodoKEM", lvl, t)["sec_source"]
+        assert "plain Core-SVP" in src and ("Table 6 minimum (C-LSF-Sieve, p.25) is " + want) in src
+    rows = [link("MLKEM-AKE", "ML-KEM", "1")]
+    assert "Table 6" not in J.join(rows, t)[1][0]["sec_source"]

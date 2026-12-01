@@ -37,8 +37,8 @@ FRODO = {
 
 TABLE1_SOURCE = "FrodoKEM (Glabush et al., 2025-10-07) Table 1, p.19; Table 3, p.20"
 TABLE6_SOURCE = "FrodoKEM (Glabush et al., 2025-10-07) Table 6, p.25"
-FAILURE_SOURCE = ("FrodoKEM (Glabush et al., 2025-10-07) Table 4, p.20: failure rate of FrodoPKE "
-                  "(sourced)")
+FAILURE_SOURCE = ("FrodoKEM (Glabush et al., 2025-10-07) Table 4, p.20: failure rate of (e)FrodoKEM, "
+                  "equal to that of FrodoPKE (p.15) (sourced)")
 FAILURE_LABEL = "sourced"
 NOISE_TEXT = "DiscreteGaussian(sigma), Table 3 chi approximated by its sigma (sigma=%g)"
 NOISE_LABEL = "assumed"
