@@ -8,16 +8,22 @@ overwrite. Refuses to write when:
   a required run field is empty,
   security_estimates_commit or lattice_estimator_commit differs from frodo_params,
   the merged header is not FP.MERGED_COLUMNS.
-If authors rows are present, the largest deviation from the sourced Table 6 is recorded. A
-deviation above AUTHORS_TOL is written as "does not reproduce, evidence insufficient", not hidden.
+If authors rows are present: the published-number test is primal uSVP C-LSF and Q-Grover within
+AUTHORS_TOL_PRIMARY = 1 bit of Table 6 (brief F1, step B). A miss is written as "do NOT reproduce,
+evidence insufficient", not hidden. The largest deviation over all 36 cells is also recorded.
+The Core-SVP column is security-estimates 75c2694 by decision (João, 2026-11-30): plain constant x
+beta, the same tool and formula as ML-KEM and AFS, even if it misses Table 6. Its gap to Table 6
+(primal, classical and quantum, per level) is written into the description, not tested.
 
 Added fields: pqcrypto_lweke_commit, sage_run_commit, threads, run_start, run_end, run_seconds,
-exit_code, core_svp_tool, core_svp_test_commit, core_svp_test_date, authors_run_date (optional).
+exit_code, core_svp_tool, core_svp_test_commit, core_svp_test_date, authors_run_date and
+authors_command (both required when authors rows are present), core_svp_gap_to_table6.
 
   scripts/provenance.sh estimated "FrodoKEM security estimates, see description" > prov.json
   python3 estimator/frodo_meta.py prov.json results/frodo_security.csv results/frodo_security.meta.json \\
       --sage-run-commit <c> --run-start <t> --run-end <t> --exit-code 0 --threads 1 \\
-      --core-svp-test-commit <c> --core-svp-test-date <d> [--authors-run-date <d>]
+      --core-svp-test-commit <c> --core-svp-test-date <d> \\
+      [--authors-run-date <d> --authors-command "<exact docker run command>"]
 """
 import argparse
 import csv
@@ -32,7 +38,8 @@ import frodo_merge as FM  # noqa: E402
 import maul_meta as MMETA  # noqa: E402  (lattice-estimator constants citation)
 
 PROV_DESC = "FrodoKEM security estimates, see description"
-AUTHORS_TOL = 0.1  # Table 6 prints one decimal
+AUTHORS_TOL_PRIMARY = 1.0  # brief F1: primal uSVP C-LSF and Q-Grover within 1 bit
+AUTHORS_PRIMARY = (("c_lsf", "usvp"), ("q_grover", "usvp"))
 SLOW_TEST_CMD = ("env FRODO_SLOW=1 python -m pytest -q estimator/tests/test_frodo.py -s "
                  "(inside the container, scripts/in-docker.sh -d frodo_slow ...)")
 
@@ -65,32 +72,69 @@ def _parse_utc(s):
 
 
 def authors_deviation(rows):
-    """Largest |log2_rop - Table 6| over authors_reproduction rows, or None if there are none."""
-    dev = []
+    """(primary, all): largest |log2_rop - Table 6| over the primary cells (primal uSVP, C-LSF and
+    Q-Grover) and over all authors_reproduction rows. (None, None) if there are none."""
+    dev, prim = [], []
+    inv = {v: k for k, v in FM.AUTHORS_COST_MODEL.items()}
     for r in rows:
         if r["role"] != FM.AUTHORS_ROLE:
             continue
-        mkey = {v: k for k, v in FM.AUTHORS_COST_MODEL.items()}[r["cost_model"]]
-        dev.append(abs(float(r["log2_rop"]) - FP.TABLE6[(r["scheme"], mkey, r["attack"])]))
-    return max(dev) if dev else None
+        mkey = inv[r["cost_model"]]
+        d = abs(float(r["log2_rop"]) - FP.TABLE6[(r["scheme"], mkey, r["attack"])])
+        dev.append(d)
+        if (mkey, r["attack"]) in AUTHORS_PRIMARY:
+            prim.append(d)
+    if not dev:
+        return None, None
+    return (max(prim) if prim else None), max(dev)
 
 
-def build_description(le_commit, core_tool, core_test_commit, core_test_date, dev, commands):
-    if dev is None:
+def core_gap(rows):
+    """Gap of our plain Core-SVP primal bits to Table 6 primal uSVP, per scheme:
+    {scheme: (ours_c, table6_c_lsf, ours_q, table6_q_grover)}. Empty if no core rows."""
+    out = {}
+    for name in FP.FRODO:
+        c = [r for r in rows if r["role"] == "core_svp" and r["scheme"] == name and r["attack"] == "primal"]
+        cc = [r for r in c if r["cost_model"] == "Core-SVP classical"]
+        cq = [r for r in c if r["cost_model"] == "Core-SVP quantum"]
+        if cc and cq:
+            out[name] = (int(cc[0]["log2_rop"]), FP.TABLE6[(name, "c_lsf", "usvp")],
+                         int(cq[0]["log2_rop"]), FP.TABLE6[(name, "q_grover", "usvp")])
+    return out
+
+
+def gap_text(gaps):
+    if not gaps:
+        return "Gap to Table 6: no Core-SVP rows."
+    parts = [f"{n}: classical {c} vs {tc} ({c - tc:+.1f}), quantum {q} vs {tq} ({q - tq:+.1f})"
+             for n, (c, tc, q, tq) in gaps.items()]
+    return ("Gap of our Core-SVP primal (floored) to Table 6 primal uSVP (C-LSF, Q-Grover): "
+            + "; ".join(parts) + ".")
+
+
+def build_description(le_commit, core_tool, core_test_commit, core_test_date, dev, commands,
+                      gaps=None):
+    prim, alldev = dev if isinstance(dev, tuple) else (dev, dev)
+    if alldev is None:
         auth = "Authors' scripts: no reproduction rows in this file."
-    elif dev <= AUTHORS_TOL:
-        auth = (f"Authors' scripts (rows with role {FM.AUTHORS_ROLE}): reproduce Table 6, largest "
-                f"deviation {dev:.2f} bits over 36 cells.")
+    elif prim is not None and prim <= AUTHORS_TOL_PRIMARY:
+        auth = (f"Authors' scripts (rows with role {FM.AUTHORS_ROLE}): reproduce Table 6 primal uSVP "
+                f"C-LSF and Q-Grover within 1 bit (largest deviation {prim:.2f} bits); largest "
+                f"deviation over all 36 cells {alldev:.2f} bits.")
     else:
-        auth = (f"Authors' scripts (rows with role {FM.AUTHORS_ROLE}): do NOT reproduce Table 6, largest "
-                f"deviation {dev:.2f} bits. Evidence insufficient for the paper's Table 6.")
+        p = "n/a" if prim is None else f"{prim:.2f}"
+        auth = (f"Authors' scripts (rows with role {FM.AUTHORS_ROLE}): do NOT reproduce Table 6 primal "
+                f"uSVP C-LSF and Q-Grover within 1 bit (largest deviation {p} bits; all 36 cells "
+                f"{alldev:.2f}). Evidence insufficient for the paper's Table 6.")
     return (
         f"FrodoKEM security estimates. Instance: {FP.INSTANCE_TEXT}. {PAPER_TEXT} "
         f"Tools: lattice-estimator {le_commit} (same 8 attacks as Maul and AFS, min over attacks per "
-        f"cost model, 6 cost models, m = n + 8) and the Core-SVP column from {core_tool}, confirmed "
-        f"against Table 6 primal C-LSF and Q-Grover on code {core_test_commit} on {core_test_date} "
-        f"by the slow test in estimator/tests/test_frodo.py. Plain constant x beta does not include "
-        f"d4f or the log2(beta dff) term of the paper's cost models, so it may differ from Table 6. "
+        f"cost model, 6 cost models, m = n + 8) and the Core-SVP column from {core_tool}, block sizes "
+        f"from the slow test in estimator/tests/test_frodo.py on code {core_test_commit} on "
+        f"{core_test_date}. Decision (João, 2026-11-30): the Core-SVP column is plain constant x beta, "
+        f"bits floored, the same tool and formula as ML-KEM and AFS, even if it misses Table 6. "
+        f"Table 6 adds d4f and a log2(beta dff) term (p.24), so it is a different formula; no "
+        f"published-number test applies to this column. {gap_text(gaps or {})} "
         f"Quantum mode (lattice-estimator block): {FP.LE_MODE_QUANTUM}. "
         f"Quantum mode (Core-SVP block): {FP.CORE_MODE_QUANTUM}. Paranoid is a lower bound, not an "
         f"attack. The two tools use different constants ({MMETA.LE_CONSTANTS_CITE}). "
@@ -99,7 +143,8 @@ def build_description(le_commit, core_tool, core_test_commit, core_test_date, de
 
 
 def make_meta(prov_path, merged_path, out_path, *, sage_run_commit, run_start, run_end, exit_code,
-              threads, core_svp_test_commit, core_svp_test_date, authors_run_date=""):
+              threads, core_svp_test_commit, core_svp_test_date, authors_run_date="",
+              authors_command=""):
     if FP.CORE_TOOL is None:
         raise ValueError("frodo_params.CORE_TOOL is unset: the Core-SVP column has no tool yet")
     for name, v in (("sage_run_commit", sage_run_commit), ("core_svp_test_commit", core_svp_test_commit),
@@ -124,23 +169,30 @@ def make_meta(prov_path, merged_path, out_path, *, sage_run_commit, run_start, r
         if r.fieldnames != FP.MERGED_COLUMNS:
             raise ValueError("merged CSV header differs from FP.MERGED_COLUMNS")
         rows = list(r)
-    if authors_run_date and not any(x["role"] == FM.AUTHORS_ROLE for x in rows):
-        raise ValueError("authors_run_date given but the merged CSV has no authors rows")
+    has_auth = any(x["role"] == FM.AUTHORS_ROLE for x in rows)
+    if (authors_run_date or authors_command) and not has_auth:
+        raise ValueError("authors_run_date or authors_command given but the merged CSV has no authors rows")
+    if has_auth and not (authors_run_date.strip() and authors_command.strip()):
+        raise ValueError("authors rows present: authors_run_date and authors_command are required")
     dev = authors_deviation(rows)
+    gaps = core_gap(rows)
     tc, td = core_svp_test_commit.strip(), core_svp_test_date.strip()
     meta.update(
         pqcrypto_lweke_commit=FP.PQCRYPTO_LWEKE_COMMIT, sage_run_commit=sage_run_commit.strip(),
         threads=int(threads), run_start=run_start, run_end=run_end, run_seconds=seconds,
         exit_code=int(exit_code), core_svp_tool=FP.CORE_TOOL, core_svp_test_commit=tc,
         core_svp_test_date=td, authors_run_date=authors_run_date,
+        authors_command=authors_command.strip(),
+        core_svp_gap_to_table6={n: {"ours_c": c, "table6_c_lsf": tc, "ours_q": q, "table6_q_grover": tq}
+                                for n, (c, tc, q, tq) in gaps.items()},
         paper_lattice_estimator_commit=FP.PAPER_LE_COMMIT)
     cmds = (f"(a) at commit {sage_run_commit.strip()}: scripts/in-docker.sh -d frodo_sage env FRODO_SLOW=1 "
             f"sage estimator/frodo_lattice.sage, docker logs frodo_sage > "
             f"results/frodo_security.sage_stdout.csv 2> frodo_sage.err; "
-            f"(b) on code {tc}: {SLOW_TEST_CMD}; (c) authors: see estimator/frodo_authors.sage docstring; "
+            f"(b) on code {tc}: {SLOW_TEST_CMD}; (c) authors: {authors_command.strip() or 'not run'}; "
             f"(d) python3 estimator/frodo_merge.py; (e) scripts/provenance.sh; (f) estimator/frodo_meta.py; "
             f"exit_code {int(exit_code)}, threads {int(threads)}, {seconds} s")
-    meta["description"] = build_description(le_commit, FP.CORE_TOOL, tc, td, dev, cmds)
+    meta["description"] = build_description(le_commit, FP.CORE_TOOL, tc, td, dev, cmds, gaps)
     with open(out_path, "x", encoding="utf-8") as f:  # 'x': refuse to overwrite
         json.dump(meta, f, indent=2, ensure_ascii=False)
         f.write("\n")
@@ -160,11 +212,12 @@ def main(argv=None):
     ap.add_argument("--core-svp-test-commit", required=True)
     ap.add_argument("--core-svp-test-date", required=True)
     ap.add_argument("--authors-run-date", default="")
+    ap.add_argument("--authors-command", default="")
     a = ap.parse_args(argv)
     make_meta(a.prov, a.merged_csv, a.out, sage_run_commit=a.sage_run_commit, run_start=a.run_start,
               run_end=a.run_end, exit_code=a.exit_code, threads=a.threads,
               core_svp_test_commit=a.core_svp_test_commit, core_svp_test_date=a.core_svp_test_date,
-              authors_run_date=a.authors_run_date)
+              authors_run_date=a.authors_run_date, authors_command=a.authors_command)
 
 
 if __name__ == "__main__":

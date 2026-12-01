@@ -13,9 +13,10 @@ Source: "FrodoKEM (Glabush et al., 2025-10-07)", docs/papers/FrodoKEM-2025_Glabu
 Noise: chi is approximated by DiscreteGaussian(sigma), as the authors' estimates.py does.
       So noise_label is "assumed" (the real chi is the Table 3 table, not a Gaussian).
 Table 6 cost models contain d4f and a log2(beta dff_beta) term (p.24), not plain 0.292 beta.
-Core-SVP block: CORE_SVP_BETA and CORE_TOOL stay None until phase 2 shows which tool reproduces
-Table 6 (primal C-LSF 138.5 / 199.8 / 261.8, Q-Grover 126.5 / 182.2 / 238.5) within 1 bit.
-core_svp_rows() raises while they are unset.
+Core-SVP block. Decision (João, 2026-11-30): security-estimates 75c2694, plain constant x beta,
+bits floored, the same tool and formula as ML-KEM and AFS, even if it misses Table 6 (primal C-LSF
+138.5 / 199.8 / 261.8, Q-Grover 126.5 / 182.2 / 238.5). The gap per level is reported, not tested.
+CORE_SVP_BETA comes from the slow test; core_svp_rows() raises while it is unset.
 Q-RW-Sieve values are sourced context only. They never go in the quantum column.
 """
 import sys, os
@@ -113,7 +114,7 @@ def core_svp_rows():
     if CORE_SVP_BETA is None or CORE_TOOL is None or CORE_TOOL_COMMIT is None:
         raise RuntimeError(
             "frodo_params.CORE_SVP_BETA / CORE_TOOL / CORE_TOOL_COMMIT are unset: phase 2 fills them "
-            "from the slow test (FRODO_SLOW=1) that shows which tool reproduces Table 6 within 1 bit. "
+            "from the slow security-estimates test (FRODO_SLOW=1). "
             "Evidence insufficient until then.")
     rows = []
     for name, (bp, bd) in CORE_SVP_BETA.items():

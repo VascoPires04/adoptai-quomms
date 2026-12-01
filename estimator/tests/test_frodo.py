@@ -160,25 +160,33 @@ def _run_se(name):
 
 @pytest.mark.skipif(not SLOW, reason="slow (minutes); set FRODO_SLOW=1")
 @pytest.mark.parametrize("name", NAMES)
-def test_security_estimates_reproduces_table6_primal(name):
-    """Primal C-LSF and Q-Grover within 1 bit of Table 6 (p.25). Prints primal and dual beta and
-    the gap. A failure here means security-estimates is NOT the Core-SVP tool for Frodo
-    (evidence insufficient for that tool): phase 2 then uses lattice-estimator ADPS16 block sizes."""
+def test_security_estimates_core_svp_block_sizes(name):
+    """Block sizes for the Core-SVP column (security-estimates 75c2694, plain constant x beta).
+    Decision (João, 2026-11-30): this tool sets the column even if it misses Table 6, because
+    Table 6 adds d4f and a log2(beta') term (p.24). So there is NO Table 6 assertion here. The test
+    prints primal and dual beta and the gap of the floored bits to Table 6 primal uSVP, and checks
+    that beta is the same under the three SVP models (as for AFS) and, once filled, equals
+    frodo_params.CORE_SVP_BETA."""
     r = _run_se(name)
-    pc, pq = r["primal"]["classical"], r["primal"]["quantum"]
-    dc = r["dual"]["classical"]
+    bp = {mn: r["primal"][mn][1] for mn in r["primal"]}
+    bd = {mn: r["dual"][mn][1] for mn in r["dual"]}
+    assert len(set(bp.values())) == 1 and len(set(bd.values())) == 1, (bp, bd)
+    pb, db = bp["classical"], bd["classical"]
+    c, q = FP.core_bits(3 / 2.0, pb), FP.core_bits(13 / 9.0, pb)
     t_c = FP.TABLE6[(name, "c_lsf", "usvp")]
     t_q = FP.TABLE6[(name, "q_grover", "usvp")]
-    print(f"{name}: primal beta={pc[1]} m={pc[0]} classical={pc[2]:.1f} (Table 6 {t_c}, gap {pc[2]-t_c:+.1f}) "
-          f"quantum={pq[2]:.1f} (Table 6 {t_q}, gap {pq[2]-t_q:+.1f}); dual beta={dc[1]} m={dc[0]} "
-          f"classical={dc[2]:.1f}")
-    assert abs(pc[2] - t_c) <= 1.0, "evidence insufficient: security-estimates misses Table 6 C-LSF"
-    assert abs(pq[2] - t_q) <= 1.0, "evidence insufficient: security-estimates misses Table 6 Q-Grover"
+    print(f"{name}: primal beta={pb} m={r['primal']['classical'][0]} C={c} (Table 6 {t_c}, gap {c - t_c:+.1f}) "
+          f"Q={q} (Table 6 {t_q}, gap {q - t_q:+.1f}); dual beta={db} m={r['dual']['classical'][0]} "
+          f"C={FP.core_bits(3 / 2.0, db)} Q={FP.core_bits(13 / 9.0, db)}")
+    if FP.CORE_SVP_BETA is not None:
+        assert FP.CORE_SVP_BETA[name] == (pb, db)
 
 
 @pytest.mark.skipif(not SLOW, reason="slow; set FRODO_SLOW=1")
 def test_authors_wrapper_reproduces_table6():
-    """Runs estimator/frodo_authors.sage (needs sage and FRODO_LE_DIR). All 36 cells within 0.1."""
+    """Runs estimator/frodo_authors.sage (needs sage and FRODO_LE_DIR). Published-number test
+    (brief F1): primal uSVP C-LSF and Q-Grover within 1 bit of Table 6. Prints the largest
+    deviation over all 36 cells."""
     import csv
     import io
     if shutil.which("sage") is None or not os.environ.get("FRODO_LE_DIR"):
@@ -188,9 +196,12 @@ def test_authors_wrapper_reproduces_table6():
     assert r.returncode == 0, r.stderr[-800:]
     rows = list(csv.DictReader(io.StringIO(r.stdout)))
     assert len(rows) == 36
-    worst = 0.0
+    worst = prim = 0.0
     for x in rows:
         want = FP.TABLE6[(x["scheme"], x["svp_model"], x["attack"])]
-        worst = max(worst, abs(float(x["log2_cost"]) - want))
-    print(f"authors wrapper: largest deviation from Table 6 = {worst:.2f} bits")
-    assert worst <= 0.1, "evidence insufficient: authors' scripts do not reproduce Table 6"
+        d = abs(float(x["log2_cost"]) - want)
+        worst = max(worst, d)
+        if x["attack"] == "usvp" and x["svp_model"] in ("c_lsf", "q_grover"):
+            prim = max(prim, d)
+    print(f"authors wrapper: primal C-LSF/Q-Grover deviation {prim:.2f}, all 36 cells {worst:.2f} bits")
+    assert prim <= 1.0, "evidence insufficient: authors' scripts miss Table 6 primal by more than 1 bit"
