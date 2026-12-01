@@ -26,6 +26,7 @@ const TOOLS: { mono: string; logo: string; name: string; href: string; text: str
   { mono: 'LE', logo: 'lattice-estimator', name: 'lattice-estimator', href: 'https://github.com/malb/lattice-estimator', text: 'Attack costs for every parameter set under several cost models', pin: '7d59f86', full: '7d59f866655362ea8eab803dbc833710c2bc362a', label: 'e' },
   { mono: 'SE', logo: 'security-estimates', name: 'security-estimates', href: 'https://github.com/pq-crystals/security-estimates', text: 'Core-SVP, classical and quantum, and failure rates', pin: '75c2694', full: '75c26949a902ca297b181375bfb7cfaf22cce784', label: 'e' },
   { mono: 'DK', logo: 'dake-estimator', name: 'dake_estimator', href: 'https://github.com/tlegavre/dake_estimator', text: 'Hint-MLWE security of the Maul parameters', pin: '883bf0f', full: '883bf0f0ae7a227d9ed3cd7dd3574411077d1ce1', label: 'e' },
+  { mono: 'FK', logo: 'pqcrypto-lweke', name: 'FrodoKEM authors\' scripts', href: 'https://github.com/microsoft/PQCrypto-LWEKE', text: 'The FrodoKEM authors\' own security estimates, run to check ours against their Table 6', pin: 'e1edeb3', full: 'e1edeb3af1fae0d5727683bd2f5465280ec2437a', label: 'e' },
   { mono: 'G6', logo: 'g6k', name: 'G6K', href: 'https://github.com/fplll/g6k', text: 'The classical attack, run on small instances', pin: 'c71e084', full: 'c71e084dd003e1ffbfe8c91a7211b0ce9da22245', label: 'm' },
   { mono: 'QA', logo: 'qiskit', name: 'Qiskit Aer', href: 'https://github.com/Qiskit/qiskit-aer', text: 'Exact simulation of the Grover circuits', pin: '2.6.2 · Aer 0.18.4', label: 'm' },
   { mono: 'SM', logo: 'sagemath', name: 'SageMath', href: 'https://www.sagemath.org', text: 'Runs the estimator scripts', pin: '10.10 · Python 3.12' },
@@ -33,7 +34,7 @@ const TOOLS: { mono: string; logo: string; name: string; href: string; text: str
 
 const PINS: [string, string][] = [
   ['Base image', 'Ubuntu 24.04, by digest'], ['SageMath', '10.10 · Python 3.12'], ['Qiskit', '2.6.2 · Aer 0.18.4'],
-  ['lattice-estimator', '7d59f86'], ['security-estimates', '75c2694'], ['G6K', 'c71e084'], ['dake_estimator', '883bf0f'],
+  ['lattice-estimator', '7d59f86'], ['security-estimates', '75c2694'], ['G6K', 'c71e084'], ['dake_estimator', '883bf0f'], ['FrodoKEM scripts', 'e1edeb3'],
 ]
 
 const Dot = ({ k }: { k: L }) => <span className={`dot ${k}`}>{LNAME[k]}</span>
