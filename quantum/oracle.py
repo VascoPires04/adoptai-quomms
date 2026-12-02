@@ -28,14 +28,10 @@ import math
 import numpy as np
 from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister
 
+from .oracle_counts import acc_width, formula, mcx_toffoli  # noqa: F401  (re-exported)
+
 
 # ---------------------------------------------------------------- sizes
-
-def acc_width(d, b):
-    # |T| <= ‖w‖² + 2 |<v,w>| <= 3 d 4^(b-1) when |v_j|, |w_j| <= 2^(b-1); one more bit for the sign
-    bound = 3 * d * 4 ** (b - 1)
-    return math.ceil(math.log2(bound + 1)) + 1
-
 
 @dataclass
 class Layout:
@@ -282,28 +278,5 @@ def counts(qc):
 
 
 # ---------------------------------------------------------------- closed-form counts
-# These reproduce the Toffoli counts of the circuits above (checked exactly in M3), so the
-# cost can be extended to sizes too large to build. They assume every entry is non-zero and
-# every coordinate of v is non-zero (otherwise some gates are skipped and counts are lower).
-
-def mcx_toffoli(k):
-    return 0 if k <= 1 else (1 if k == 2 else 2 * k - 3)
-
-
-def formula(N, d, b, both_signs=True):
-    n = max(1, math.ceil(math.log2(N)))
-    N = 2 ** n
-    W = acc_width(d, b)
-    passes = 3 if both_signs else 2
-    qrom_load = N * 2 * mcx_toffoli(n)            # per load (naive QROM)
-    arith_pass = d * b * 2 * W                    # one inner-product pass
-    diff = mcx_toffoli(n - 1)
-    oracle_t = 2 * qrom_load + passes * arith_pass
-    return {"n": n, "N": N, "W": W,
-            "qubits": n + d * b + 2 * W + 2 + max(n - 2, 0),
-            "qrom_load_toffoli": qrom_load,
-            "arith_pass_toffoli": arith_pass,
-            "arith_toffoli": passes * arith_pass,
-            "diffusion_toffoli": diff,
-            "oracle_toffoli": oracle_t,
-            "iteration_toffoli": oracle_t + diff}
+# acc_width, mcx_toffoli and formula live in oracle_counts.py (no Qiskit), so that M12 can use
+# them from the anb-estimator environment; they are imported above and re-exported here.
