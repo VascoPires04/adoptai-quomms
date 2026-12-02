@@ -1,8 +1,10 @@
 # Quantum toy: Grover search for a reducing partner
 
 > **Part 2 (M6 to M9, [below](#part-2-qram-free-quantum-enumeration-tag-search-m6-to-m9)): a quantum search that needs no
-> QRAM.** It replaces the stored list with candidates the circuit computes, so its gain over the same classical
-> search keeps growing (up to 9.6 bits on toy instances, estimated from measured gate counts) instead of hitting
+> QRAM.** The algorithm is Ludwig's quantum search reduction (ISAAC 2003; PhD thesis, 2005) over Aono–Nguyen
+> discrete-pruning cells, with non-uniform weights on the tags; what part 2 adds is the concrete circuit. It
+> replaces the stored list with candidates the circuit computes, so its gain over the same classical search
+> keeps growing (up to 9.6 bits on toy instances, estimated from measured gate counts) instead of hitting
 > M4's QROM ceiling. It is verified exactly, and its full Grover run finds vectors with ‖v‖ ≤ 1.05·GH (the
 > SVP-challenge bound) on non-trivial lattices up to d = 48. Against the best classical enumeration measured
 > at toy scale it breaks even at best (median 0.0 bits under M4's known-P convention, 2.0 bits behind with P
@@ -217,6 +219,12 @@ keeps growing with N.
   - Here the candidates are *computed* instead. A register of random coins is decoded, inside the circuit, into
     a lattice vector: one cell of Aono–Nguyen discrete pruning. The only data are poly(d) constants taken from
     the reduced basis, so there is no list, no QRAM and no QROM over data.
+  - **This is Ludwig's algorithm** (ISAAC 2003; PhD thesis, TU Darmstadt, 2005): Grover over an index that the
+    circuit decodes, level by level, into a lattice vector near Babai's point. The changes here are
+    non-uniform per-level weights on the tags (amplitude amplification with a non-uniform sampler, as in
+    Göpfert, van Vredendaal and Wunderer 2017) and the SVP-challenge target. Ludwig's analysis is asymptotic;
+    what part 2 adds is the concrete circuit, verified exactly, run in full and priced against measured
+    classical runs. See "Why this avoids QRAM" and "Relation to the literature".
   - Compared with the same sampler run classically (M4's like-for-like comparison), the gain grows by
     0.48 bits per bit of classical work, close to Grover's ideal 0.5.
   - It reaches 9.6 bits on the largest instances (1/P = 2^21.5), with at most 3,487 qubits in total. M4's best
@@ -261,14 +269,37 @@ lookup costs about N Toffolis (QROM) or about √N with millions of extra qubits
 square-root saving is eaten by the lookup unless QRAM has unit cost. A search keeps its square-root
 saving without QRAM only if each candidate is *generated* by a circuit of cost poly(d) instead of
 being read from memory. Enumeration has this property: a candidate is a coefficient vector, and the
-lattice vector, its norm and the test all follow from the basis. Plain Grover over randomly sampled
-short-vector candidates goes back to Ludwig (ISAAC 2003), applied to Schnorr's random sampling
-(STACS 2003). The stronger asymptotic result is Aono, Nguyen and Shen (ASIACRYPT 2018, eprint
-2018/546): enumeration with cylinder or discrete pruning gets a square-root speed-up through
-Montanaro's quantum backtracking over the enumeration tree (for discrete pruning, over the tree of
-best cells, their Sec. 7), not through Grover over sampled cells. This toy takes the plain-Grover
-version, with Aono–Nguyen discrete-pruning cells as the samples, and builds it as a concrete circuit
-that is verified exactly and run in full.
+lattice vector, its norm and the test all follow from the basis. Laarhoven, Mosca and van de Pol
+(PQCrypto 2013, Sec. 1.3.2) state the general rule: when the j-th element of a list "can be computed in
+time polynomial in the length of j", then "look-up time is not an issue".
+
+The search itself is Ludwig's.
+- **ISAAC 2003 paper.** He runs Grover over Schnorr's random sampling (STACS 2003). His oracle decodes the
+  Grover index into a lattice vector inside the circuit: his ENUM "mimics Schnorr's algorithm SA; only
+  the random bits are replaced by the input index" (Sec. 4). Aono and Nguyen (EUROCRYPT 2017, Sec. 4.3)
+  later showed that Schnorr's sampling is discrete pruning with tags in {0, 1} on the last u levels (with
+  Babai's partition on the last coordinate, which is fixed to 1).
+- **PhD thesis (TU Darmstadt, 2005, Ch. 4).** He runs the same quantum search over a wider set, V_{c,B}
+  (Sec. 3.7.1).
+  - Level j takes any of the c_j integers nearest its centre, with c_j chosen from the Gram–Schmidt
+    profile and in practice a power of two.
+  - His oracle (SamplePredicate, Alg. 11) decodes the index level by level, zig-zagging around the
+    centre as ours does. It adds up ‖v‖² from the Gram–Schmidt coefficients without forming v.
+  - In the language of discrete pruning, that is Grover over cells with tags 0 to c_j − 1 at each level.
+
+This toy is therefore Ludwig's quantum search with two changes:
+- the tags at each level are drawn with non-uniform, dyadic weights matched to a Gaussian (see "The
+  idea"), where Ludwig's index digits are uniform;
+- a different target: ‖v‖ ≤ 1.05·GH instead of his ‖v‖² ≤ γ·‖b₁‖².
+
+Ludwig's analysis is asymptotic. He writes that "it is therefore pointless to try to compare the
+O-constants" while no quantum computer exists (thesis, Sec. 4.3). What this toy adds is the concrete
+circuit, verified exactly, run in full and priced against measured classical runs.
+
+The stronger asymptotic result is Aono, Nguyen and Shen (ASIACRYPT 2018, eprint 2018/546): enumeration
+with cylinder or discrete pruning gets a square-root speed-up through Montanaro's quantum backtracking
+over the enumeration tree (for discrete pruning, over the tree of best cells, their Sec. 7), not through
+Grover over sampled cells.
 
 Being QRAM-free does not make it a QRAM-free quantum *sieve*. Like any Grover search over a predicate
 that a circuit computes, its gain over the same classical search grows as a square root; that it lands
@@ -286,6 +317,8 @@ Rows b₀…b_{d−1} of the reduced basis, Gram–Schmidt norms r_i = ‖b_i*�
     (t_i + 1)-th integer closest to c_i.
   - Each tag vector t is one cell of Aono–Nguyen discrete pruning (EUROCRYPT 2017) and holds exactly one
     lattice vector v. Its squared norm is ‖v‖² = Σ r_i (x_i − c_i)².
+  - This decoding is their Alg. 3 (cell enumeration for the natural partition), up to which side wins when
+    c_i is exactly an integer. Their natural partition is also the encoding of Fukase and Kashiwabara.
 - **Coins.**
   - Level i gets m_i ≤ 8 coin qubits and three thresholds, so a uniform coin register samples tags from a
     product distribution with dyadic probabilities.
@@ -293,6 +326,12 @@ Rows b₀…b_{d−1} of the reduced basis, Gram–Schmidt norms r_i = ‖b_i*�
     matched to a Gaussian of variance (0.85 R)²/(d r_i).
   - Levels where leaving Babai's choice is too expensive get no coins (t_i = 0). The number of coins grows
     from 30 at d = 8 to 162 at d = 56 (medians).
+  - Grover over a uniform coin register that a circuit turns into a non-uniform sample is amplitude
+    amplification with a non-uniform sampler. Göpfert, van Vredendaal and Wunderer (PQCrypto 2017,
+    Sec. 4.1) build their quantum hybrid attack on LWE this way.
+  - In their setting (one secret drawn from a known distribution), the best sampling distribution is not
+    the secret's own: they reweight it in proportion to p^(2/3) (their Def. 2). The Gaussian matching here
+    is a heuristic, and we have not tried their reweighting.
 - **Search.**
   - Mark the coins whose vector is nonzero and has ‖v‖² ≤ R², with R = 1.05·GH (the SVP-challenge criterion).
   - If P is the probability that the sampler outputs such a vector, classical sampling needs 1/P decodes and
@@ -485,22 +524,34 @@ d ≤ 56, and the toy task (any vector ≤ 1.05·GH, 1 to 12 solutions) is not t
 The first version extrapolated them to β = 406–874 anyway; that extrapolation has been withdrawn. The
 question has been studied for the stronger algorithm, quantum backtracking over the enumeration tree:
 - Bindel, Bonnetain, Tiepelt and Virdia (CRYPTO 2024, eprint 2023/1423) lower-bound the cost of Aono et al.'s
-  quantum enumeration with extreme cylinder pruning when circuit depth is limited (MAXDEPTH = 2^40, 2^64,
-  2^96), against Grover on AES. In their talk's simplified results ([slides](https://iacr.org/submit/files/slides/2024/crypto/crypto2024/343/slides.pdf),
-  slide 13), their lower bounds do not rule out Kyber-512. For Kyber-768 the true cost would have to sit
-  2^17 to 2^19 below their estimate with their minimal walk circuit (2^1 to 2^2 if each walk step were free),
-  and for Kyber-1024 more than 2^64 below it (2^49 to 2^51). We could not access their full text; these
-  figures are from the slides.
-- Bai, van Hoof, Johnson, Lange and Ngo (ASIACRYPT 2023, "Concrete Analysis of Quantum Lattice Enumeration")
-  summarise that work as: quantum enumeration with cylinder pruning is "unlikely to provide practical speedups
-  against cryptographic instances of lattice problems in a MaxDepth setting".
+  quantum enumeration with extreme cylinder pruning when circuit depth is limited (MaxDepth = 2^40, 2^64,
+  2^96), and compare it with Grover on AES.
+  - In their attack, classical enumeration runs down to some level of the tree, and quantum backtracking
+    then searches the subtrees below it.
+  - The unknown is the multiplicative Jensen's gap 2^z of the tree sizes: how far E[√#T] falls below
+    √E[#T] (their Def. 1). The attack beats Grover on AES only if z reaches a threshold.
+  - Thresholds in the setting most favourable to the attacker (their Table 5, "LB/UB" columns), for
+    MaxDepth from 2^40 to 2^96:
+    - **Kyber-512:** z ≥ 0, so not ruled out.
+    - **Kyber-768:** z ≥ 17 to 19 with their walk circuit (Sec. 4.2), or z ≥ 1 to 2 if each walk step
+      counts as one query (Sec. 4.1).
+    - **Kyber-1024:** z > 64 with the walk circuit, or z ≥ 49 to 51 in the query model.
+  - In the other columns, Kyber-512 needs z ≥ 7 to 40 and Kyber-768 needs z ≥ 56.
+  - The same figures appear in their talk ([slides](https://iacr.org/submit/files/slides/2024/crypto/crypto2024/343/slides.pdf),
+    slide 13).
+  - Their conclusion (Sec. 1): quantum cylinder pruning enumeration techniques "are unlikely to affect
+    larger parameters sets for lattice-based schemes when taking into consideration a MaxDepth constraint.
+    While their effect on smaller parameters cannot be fully excluded, successful attacks are contingent on
+    various unknown quantities being favorable to the attacker."
 - **This toy claims no break and no change to M5's figures.**
 
 ## What part 2 does and does not show
 
-- **It shows** a quantum search for a cryptographically meaningful problem (vectors with ‖v‖ ≤ 1.05·GH, the
-  SVP-challenge bound, in q-ary lattices with the ML-KEM modulus) whose gain over the same classical
-  algorithm keeps growing with no QRAM. The circuit is verified exactly and its full Grover run is simulated exactly.
+- **It shows** a concrete circuit for Ludwig's quantum search (with non-uniform tag weights) on a
+  cryptographically meaningful problem (vectors with ‖v‖ ≤ 1.05·GH, the SVP-challenge bound, in q-ary lattices
+  with the ML-KEM modulus), whose gain over the same classical algorithm keeps growing with no QRAM. The
+  circuit is verified exactly and its full Grover run is simulated exactly. The algorithm is not new; the
+  verified circuit and its measured comparison are what part 2 contributes.
 - **It does not show** a gain over the best classical algorithm. Against the best measured classical
   enumeration it breaks even at the median under M4's known-P convention (0.0 bits; −1.5 to +0.8 per
   dimension) and is 2.0 bits behind with P unknown, with no sign of the gap opening in its favour up to
@@ -520,20 +571,104 @@ question has been studied for the stronger algorithm, quantum backtracking over 
 
 ## Relation to the literature (part 2)
 
-- **Aono and Nguyen, EUROCRYPT 2017** (discrete pruning) define the cells and tags used here. Their classical
-  algorithm decodes cells in order of expected norm; M9's "best-first" baseline mimics it.
-- **Ludwig, ISAAC 2003** ("A faster lattice reduction method using quantum search") runs Grover over
-  **Schnorr's random sampling** (STACS 2003): the same structure as here, plain Grover over randomly sampled
-  candidates, with a different sampler.
+**Where the idea comes from.**
+- **Ludwig, ISAAC 2003** ("A faster lattice reduction method using quantum search"): the first version.
+  - It runs Grover over **Schnorr's random sampling** (STACS 2003), with the random bits of Schnorr's
+    sampler as the Grover index. A circuit decodes the index into a lattice vector (ENUM, Sec. 4), so there
+    is no stored list.
+  - The predicate is ‖b‖² ≤ 0.99·‖b₁‖², the search is uniform over the index, and the analysis is
+    asymptotic: no circuit is built or simulated.
+  - Through Aono–Nguyen's Sec. 4.3 (below), its candidates are discrete-pruning cells with tags in {0, 1}.
+- **Ludwig, PhD thesis, TU Darmstadt, 2005** ("Practical Lattice Basis Sampling Reduction", Ch. 4): the
+  algorithm this toy implements.
+  - QSR (Alg. 10) runs Grover over the index of the generalised search space V_{c,B} (Def. 16,
+    Sec. 3.7.1). Quantum counting decides whether a solution exists.
+  - Level j takes any of the c_j integers nearest its centre. The c_j are chosen from the Gram–Schmidt
+    profile, larger for the shorter Gram–Schmidt vectors. In practice they are powers of two, so each
+    level reads its own bits of the index.
+  - The oracle (SamplePredicate, Alg. 11) decodes those bits level by level, zig-zagging around the
+    centre within (−c_j/2, c_j/2], and adds up ‖v‖² = Σ ν_j²·‖b̂_j‖² without forming v. That is our
+    decoding and norm, with uniform tags. (As printed, its offset formula (−1)^z·⌊z/2⌋ would repeat 0;
+    the comments beside it fix the intended range.)
+  - The basis data sit in extra registers that "the black box oracle uses … like global read-only
+    variables": no list, no QRAM.
+  - The analysis is asymptotic ("it is therefore pointless to try to compare the O-constants", Sec. 4.3).
+    No circuit is built or simulated.
+- **Aono and Nguyen, EUROCRYPT 2017** (discrete pruning) define the cells and tags used here.
+  - Our decoding is their Alg. 3.
+  - Their Sec. 4.3 shows that Schnorr's random sampling and the Fukase–Kashiwabara variant are special
+    cases of discrete pruning.
+  - Their classical algorithm decodes cells in order of expected norm; M9's "best-first" baseline mimics
+    it. The paper has no quantum algorithm.
+- **Buchmann and Ludwig, ANTS 2006** ("Practical lattice basis sampling reduction") widen Schnorr's search
+  space classically.
+  - Their generalised search space V_{c,B} (Sec. 5.3, Def. 4) lets level j take any of the c_j integers
+    nearest its centre, with c_j "better adapted to the actual Gram–Schmidt vectors".
+  - In the language of discrete pruning, that is the tags 0 to c_j − 1 at each level: our per-level
+    tag ranges, but enumerated uniformly and in full rather than sampled with weights.
+  - They also replace Schnorr's random sampling with a systematic walk through the same set. Random
+    sampling misses at least a third of the set's points in |S| draws (Sec. 3.2). That is one reason
+    the Level 1 baseline (the same sampler run classically) is a weak one.
+  - The paper has no quantum algorithm. The quantum version over V_{c,B} is in Ludwig's thesis (above).
+- **Göpfert, van Vredendaal and Wunderer, PQCrypto 2017** (eprint 2017/221): a quantum hybrid attack on LWE.
+  - It uses amplitude amplification (Brassard–Høyer–Mosca–Tapp) with a non-uniform sampler built from
+    uniform random bits (Sec. 4.1), and runs Babai's nearest plane inside the predicate.
+  - This is the same mechanism as our coin register, applied to guessing part of an LWE secret.
+  - Their optimal-sampling result (Def. 2, Sec. 5) may apply to our coin distribution; it was not tried.
+  - The cost is estimated, with no circuit.
+- **Laarhoven, Mosca and van de Pol, PQCrypto 2013** (arXiv 1301.6176) state why a computed list needs no
+  QRAM (Sec. 1.3.2, quoted in "Why this avoids QRAM").
+  - In App. C.1 they observe that searching a box of coefficients makes quantum search possible, but that
+    "there seems to be no simple way to apply quantum search to the enumeration algorithms that are
+    currently used in practice".
+
+**The same goal by other routes.**
 - **Aono, Nguyen and Shen, ASIACRYPT 2018** (eprint 2018/546) show that enumeration with cylinder or discrete
-  pruning admits a quantum speed-up to about the square root of its classical cost, through Montanaro's
-  quantum backtracking (for discrete pruning, over the tree of best cells, Sec. 7). That is a stronger
-  algorithm than plain Grover over sampled cells. This toy builds the plain-Grover version as a verified
-  circuit, runs it in exact simulation, and prices it gate by gate against measured classical runs.
+  pruning admits a quantum speed-up to about the square root of its classical cost.
+  - The speed-up comes through Montanaro's quantum backtracking. For discrete pruning (Sec. 7), the best
+    tags are chosen implicitly with the help of Ambainis–Kokainis tree-size estimation, and the search
+    then backtracks over the tree of those tags.
+  - That is a stronger algorithm than plain Grover over sampled cells. They cite Ludwig only as related
+    work, and the analysis is asymptotic.
+- **Cao, Wang and Gao, 2024** ("Quantum Nested Search for Lattice Enumeration", Research Square preprint; we
+  found no peer-reviewed version) apply nested Grover search level by level to cylinder and discrete
+  pruning, over the best cells. Their analysis is asymptotic, in the QRAM model.
+- **Chen, Chung and Lai, QIC 2018** (arXiv 1709.00378) run Grover with minimum finding over 3^n candidates
+  that a circuit computes from an index s ∈ Z₃ⁿ.
+  - The algorithm "does not need quantum RAM model for accessing classical memories" and uses poly(n)
+    qubits.
+  - It is a provable SVP algorithm, not pruned enumeration, and the analysis is asymptotic.
+- **Prokop, Wallden and Joseph, IEEE TQE 2025** (arXiv 2402.13895, "Grover's oracle for the Shortest Vector
+  Problem and its application in hybrid classical-quantum solvers") build a concrete Grover oracle for SVP.
+  - The basis entries are loaded into qubit registers of the oracle (their Sec. 5.1). The paper does not
+    discuss QRAM, and none is needed.
+  - The search space is a box of coefficients, |x_i| ≤ d_i, and the oracle uses the basis directly: no
+    Gram–Schmidt centres, no pruning, no cells.
+  - The oracle is compiled to Clifford+T with Quipper (Table 2: n = 2 to 50; extended to about 100) but not
+    simulated, and there is no measured classical baseline.
+
+**What is ours.** The algorithm is Ludwig's (2003 paper, 2005 thesis), and the cells are Aono–Nguyen's.
+- **Ours:**
+  - **Non-uniform per-level weights on the tags,** where Ludwig's index digits are uniform. Amplitude
+    amplification with a non-uniform sampler is Göpfert et al.'s mechanism. We found no paper that
+    applies it to Ludwig's search.
+  - **The concrete circuit** (fixed-point arithmetic, guard bits), verified exactly, simulated in full and
+    compared with measured classical enumeration. We found no paper that does this for a Grover search for
+    short lattice vectors.
+- **Theirs:**
+  - Grover over a sampler decoded in the circuit, with per-level ranges chosen from the Gram–Schmidt
+    profile and zig-zag decoding (Ludwig, 2003 and 2005);
+  - the cells, and the link between Schnorr's sampling and discrete pruning (Aono–Nguyen);
+  - amplitude amplification with a non-uniform sampler (Göpfert et al.).
+- This check covers the papers listed here, not a systematic survey.
+
+**Context.**
 - **Gama, Nguyen and Regev, EUROCRYPT 2010** (extreme pruning) is the classical bar, run through fplll's
   pruner and enumeration.
 - **Bindel, Bonnetain, Tiepelt and Virdia, CRYPTO 2024** (eprint 2023/1423) lower-bound the cost of Aono et
-  al.'s quantum enumeration with extreme cylinder pruning under MAXDEPTH (see "ML-KEM" above).
+  al.'s quantum enumeration with extreme cylinder pruning under MaxDepth (see "ML-KEM" above). They list
+  "the extension of this work to other pruning techniques, such as discrete pruning" as an open direction
+  (Sec. 1). This toy uses discrete pruning, but with plain Grover, not backtracking.
 - **Bai, van Hoof, Johnson, Lange and Ngo, ASIACRYPT 2023** ("Concrete Analysis of Quantum Lattice
   Enumeration") give a concrete circuit for Montanaro-backtracking enumeration and its resource estimates.
 - **A different kind of quantum attack.** Anthropic's quasi-polynomial quantum algorithm for module lattices

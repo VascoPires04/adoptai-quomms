@@ -1,5 +1,8 @@
 """QRAM-free quantum enumeration: the oracle circuit, its closed-form cost and a fast simulator.
 
+A concrete circuit for Ludwig's quantum search reduction (ISAAC 2003; thesis 2005, Alg. 10-11) with
+non-uniform tag weights (tags.py).
+
 The oracle maps |coins>|0...0> to (-1)^f(coins) |coins>|0...0>, where f = 1 iff the coins
 decode (tags.py) to a nonzero lattice vector of norm <= R. Every constant comes from the
 reduced basis: d(d-1)/2 centre coefficients and d small norm tables. There is no QRAM and no

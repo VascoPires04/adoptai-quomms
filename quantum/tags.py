@@ -1,5 +1,9 @@
 """QRAM-free quantum enumeration, classical side: tags, coin samplers and a bit-exact emulator.
 
+The search is Ludwig's quantum search reduction (ISAAC 2003; PhD thesis, TU Darmstadt, 2005, Ch. 4)
+over Aono-Nguyen discrete-pruning cells, with non-uniform (dyadic) weights on the tags; see
+quantum/README.md, "Relation to the literature (part 2)".
+
 The idea
 --------
 Grover inside a sieve searches a *stored* list, so every oracle call must read the list
