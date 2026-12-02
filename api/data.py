@@ -169,9 +169,28 @@ def assumed_split(p):
     tag = next(f.nbytes for _, f in p.aggregate if "tag" in f.name.lower())
     cts = [f.nbytes for c, f in p.aggregate if "ct" in f.name for _ in range(c)]
     ct_static, ct_eph = max(cts), min(cts)          # Frodo: salted to static keys, eFrodo to the ephemeral
-    m = [(2 * pk, None), (ct_eph + ct_static + pk, None), (ct_static + tag, "responder"), (tag, "initiator")]
-    assert sum(b for b, _ in m) == p.total, p.name
-    return [{"b": b, "opt": False, "conf": c, "label": "estimated"} for b, c in m]
+    m = [([("pk_e", pk), ("pkA", pk)], None), ([("ct_e", ct_eph), ("ctA", ct_static), ("pkB", pk)], None),
+         ([("ctB", ct_static), ("tagMAC", tag)], "responder"), ([("tagMAC", tag)], "initiator")]
+    assert sum(b for parts, _ in m for _, b in parts) == p.total, p.name
+    return [{"b": sum(b for _, b in parts), "opt": False, "conf": c, "label": "estimated",
+             "parts": [{"n": n, "b": b, "k": part_kind(n)} for n, b in parts]} for parts, c in m]
+
+
+def part_kind(name: str) -> str:
+    """What a field is, for the Lab's link animation: public key, ciphertext, tag (key
+    confirmation, incl. AFS cseed, which acts like a MAC), identity, or unkeyed hash."""
+    n = name.lower()
+    if n.startswith("id_"):
+        return "id"
+    if n == "h":
+        return "hash"
+    if "pk" in n:
+        return "pk"
+    if "ct" in n:
+        return "ct"
+    if "tag" in n or "cseed" in n:
+        return "tag"
+    return "other"
 
 
 def protocols() -> dict:
@@ -206,7 +225,8 @@ def protocols() -> dict:
             "level": p.level, "params": p.params, "split": p.split_known or split is not None,
             "split_assumed": split is not None,
             "n": p.n_messages, "total": p.total,
-            "msgs": split or [{"b": m.nbytes, "opt": m.optional, "conf": m.confirms_key_to, "label": m.label}
+            "msgs": split or [{"b": m.nbytes, "opt": m.optional, "conf": m.confirms_key_to, "label": m.label,
+                               "parts": [{"n": f.name, "b": f.nbytes, "k": part_kind(f.name)} for f in m.fields]}
                               for m in p.messages],
             "svp": float(h["core_svp_c"]), "svp_p": float(h["core_svp_c_primal"]),
             "svp_d": float(h["core_svp_c_dual"]), "svp_q": float(h["core_svp_q"]),

@@ -1,14 +1,15 @@
 // Tools that run in the browser: Handshake (bytes per message, including the customer's own
 // protocol), Link (link model v1, src/lib/linkModel.ts) and Mosca.
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { hybrid } from '../../lib/hybrid'
-import { confirmsOnlyInOptional, forward, minBitrate, withOptional, type LinkProfile, type ProtocolRow } from '../../lib/linkModel'
+import { confirmsOnlyInOptional, forward, minBitrate, withOptional, type LinkProfile, type Part, type ProtocolRow } from '../../lib/linkModel'
 import { useApi } from '../api'
 import { Field, fB, fR, fT, Kpis, Num, Range, Seg, Select, Table } from '../ui'
+import { LinkSim } from './LinkSim'
 
 export interface Row extends ProtocolRow {
   protocol: string; setting: string; auth: string; level: number; params: string; fail: number; fail_label: string
-  labels: Record<string, string>; fail_caveat?: string; split_assumed?: boolean; msgs: { b: number; opt: boolean; conf: string | null; label?: string }[]
+  labels: Record<string, string>; fail_caveat?: string; split_assumed?: boolean; msgs: { b: number; opt: boolean; conf: string | null; label?: string; parts?: Part[] }[]
 }
 
 export const FAM = (d: { protocol: string; params: string }) =>
@@ -158,10 +159,14 @@ export function Link() {
     const o = confirmsOnlyInOptional(x.d), dk = o ? withOptional(x.d) : x.d
     return { ...x, o, r: forward(dk, prof), tk: forward(dk, prof).tKey, m: minBitrate(dk, prof, tmax, 'key') }
   })
+  const sim = useMemo(() => res.map((x) => ({ key: x.mine ? 'mine' : x.d.id, name: x.name + (!x.mine && kx === 'hyb' ? ' + X25519' : ''),
+    d: x.o ? withOptional(x.d) : x.d, r: x.r, assumed: !!x.row?.split_assumed, opt: x.o })), [JSON.stringify(res.map((x) => [x.d.id, x.r]))]) // eslint-disable-line react-hooks/exhaustive-deps
   const unsplitMsg = prof.resend_unit === 'message' && prof.p > 0 && res.some((x) => !x.d.split)
   const main = <>
     {error && <div className="warn hot">The protocol data is not available right now. Try again in a moment.</div>}
     <p className="note" style={{ marginTop: 0, color: 'var(--tx)', fontWeight: 500 }}>{`Level ${level} · ${GROUPS.find(([k]) => k === grp)?.[1] ?? ''}${kx === 'hyb' ? ' · hybrid with X25519' : ''}`}</p>
+    <LinkSim prof={prof} items={sim} />
+    <div className="ls-h">The numbers</div>
     <Table head={['Protocol', 'Bytes', 'Packets', 'Time to key', 'Handshake', 'Airtime/day', 'Duty']} rows={res.map(({ name, mine, r, row, tk, o }) => [
       mine ? <b>{name}</b> : <span style={{ whiteSpace: 'nowrap' }}>{name}{row && <Mat d={row} />}</span>, fB(r.unpaddedBytes), r.packets, tk != null ? ge + fT(tk) + (o ? ' *' : '') : '—',
       (r.bound === 'lower bound' || prof.p > 0 ? '≥ ' : '') + fT(r.tHs), r.airtimePerDay.toFixed(0) + ' s', (r.duty * 100).toFixed(2) + ' %'])} />

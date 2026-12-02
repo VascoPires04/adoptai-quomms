@@ -99,6 +99,14 @@ def test_unsplit_rows_have_no_messages():
 
 
 # ------------------------------------------------------------------ results
+def test_message_parts_add_up_and_have_a_kind():
+    # the Lab's link animation shows what each message carries; the parts must sum to the bytes
+    for r in client.get("/api/protocols").json()["rows"]:
+        for m in r["msgs"]:
+            assert sum(x["b"] for x in m["parts"]) == m["b"], r["id"]
+            assert all(x["k"] in ("pk", "ct", "tag", "id", "hash") for x in m["parts"]), r["id"]
+
+
 def test_results_index_lists_modules():
     mods = [m["module"] for m in client.get("/api/results").json()["modules"]]
     assert mods == ["join", "link", "estimator", "g6k", "quantum"]
