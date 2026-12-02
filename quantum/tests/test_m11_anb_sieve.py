@@ -28,6 +28,7 @@ def test_betas_read_from_committed_csvs(betas):
         ("ML-KEM", 1): 406, ("ML-KEM", 3): 626, ("ML-KEM", 5): 878,
         ("Maul", 1): 339, ("Maul", 3): 561, ("Maul", 5): 773,
         ("AFS-MLKEM", 1): 386, ("AFS-MLKEM", 3): 614, ("AFS-MLKEM", 5): 832,
+        ("FrodoKEM", 1): 486, ("FrodoKEM", 3): 707, ("FrodoKEM", 5): 931,
     }
     for b in betas:
         assert b["attack"] == "primal"
@@ -36,7 +37,32 @@ def test_betas_read_from_committed_csvs(betas):
         assert "rule" in b["beta_source"]
     commits = {b["scheme"]: b["tool_commit"][:7] for b in betas}
     assert commits == {"ML-KEM": "75c2694", "AFS-MLKEM": "75c2694",
-                       "Maul": "883bf0f"}
+                       "Maul": "883bf0f", "FrodoKEM": "75c2694"}
+
+
+def test_betas_order_and_frodo_note(betas):
+    # FrodoKEM is appended last, so the row ids of the other schemes stay.
+    assert [b["scheme"] for b in betas] == (
+        ["ML-KEM"] * 3 + ["Maul"] * 3 + ["AFS-MLKEM"] * 3 + ["FrodoKEM"] * 3)
+    for b in betas:
+        if b["scheme"] == "FrodoKEM":
+            assert "eFrodoKEM" in b["scheme_note"]
+        else:
+            assert b["scheme_note"] == ""
+
+
+def test_dual_beta_information_only(betas):
+    got = {(b["scheme"], b["level"]): b["beta_dual"] for b in betas}
+    assert got == {
+        ("ML-KEM", 1): 403, ("ML-KEM", 3): 620, ("ML-KEM", 5): 868,
+        ("Maul", 1): 337, ("Maul", 3): 557, ("Maul", 5): 766,
+        ("AFS-MLKEM", 1): 384, ("AFS-MLKEM", 3): 610, ("AFS-MLKEM", 5): 825,
+        ("FrodoKEM", 1): 483, ("FrodoKEM", 3): 703, ("FrodoKEM", 5): 925,
+    }
+    for b in betas:
+        assert "information only" in b["beta_dual_label"]
+        # within a few dimensions of the primal beta
+        assert 0 <= b["beta"] - b["beta_dual"] <= 10
 
 
 def test_sieve_dimension_as_part_b(betas):
