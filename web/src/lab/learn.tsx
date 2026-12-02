@@ -1,10 +1,13 @@
 // "How it works": the explanation under each Lab tool.
 import type { ReactNode } from 'react'
+import { Explainers } from './anim/Explainers'
 
 const C = { ac: '#9BB27C', ac2: '#C9A15B', sr: '#7FA7B0', mu: '#87928D', ln: '#26303A', ln2: '#3A4752', tx: '#DDE2DE' }
 
 interface Reading { t: string; by: string; href: string }
-interface Topic { lead: string; parts: [string, ReactNode][]; fig?: ReactNode; cap?: string; read: Reading[] }
+// full: the topic is one full-width block instead of the two columns (Quantum: the three explainer rows),
+// with Further reading under it
+interface Topic { lead?: string; parts?: [string, ReactNode][]; fig?: ReactNode; cap?: string; full?: ReactNode; read: Reading[] }
 
 const T = (p: { x: number; y: number; a?: 'start' | 'middle' | 'end'; c?: string; s?: number; children: ReactNode }) =>
   <text x={p.x} y={p.y} textAnchor={p.a ?? 'start'} fill={p.c ?? C.mu} fontSize={p.s ?? 10}>{p.children}</text>
@@ -37,27 +40,6 @@ function FigG6K() {
     <T x={X(hit) + 4} y={164} a="end" c={C.ac}>secret found: measured β</T>
     <T x={222} y={212} a="middle">BKZ tours, block size growing →</T>
     <T x={36} y={104} a="end">β</T>
-  </svg>
-}
-
-function FigQuantum() {
-  // N = 8 with M = 3 partners, as in the default run: P(partner) = sin²((2k+1)θ), sin θ = √(3/8).
-  // One round reaches the peak; a second round overshoots and the probability falls again.
-  const th = Math.asin(Math.sqrt(3 / 8)), PART = [1, 4, 6]
-  return <svg viewBox="0 0 420 230" width="100%">
-    {[0, 1, 2].map((k) => {
-      const p = Math.sin((2 * k + 1) * th) ** 2, each = p / 3, rest = (1 - p) / 5, x0 = 20 + k * 136
-      return <g key={k}>
-        <line x1={x0} x2={x0 + 120} y1={170} y2={170} stroke={C.ln2} />
-        {Array.from({ length: 8 }, (_, j) => {
-          const part = PART.includes(j), h = Math.max(1.5, (part ? each : rest) * 330)
-          return <rect key={j} x={x0 + 4 + j * 14.5} y={170 - h} width="10" height={h} fill={part ? C.ac : C.ln2} />
-        })}
-        <T x={x0 + 60} y={190} a="middle" c={C.tx}>{`k = ${k}`}</T>
-        <T x={x0 + 60} y={206} a="middle">{k === 0 ? 'all equal' : k === 1 ? 'peak' : 'overshoot'}</T>
-      </g>
-    })}
-    <T x={20} y={22}>probability of each of the 8 bucket entries, 3 partners</T>
   </svg>
 }
 
@@ -144,21 +126,15 @@ const TOPICS: Record<string, Topic> = {
     read: [R.g6k, R.g6kcode, R.aps],
   },
   quantum: {
-    lead: "A quantum computer could speed up one step of the best known attack on lattice schemes. This tab looks up what that step would cost on a cat-qubit machine, as modelled by Alice & Bob's estimator, for each scheme and level.",
-    parts: [
-      ['The idea', <>The attack, called sieving, keeps a long list of lattice vectors and keeps looking for pairs whose difference is shorter. Each look is a search. A classical search through <i>N</i> candidates with <i>M</i> good ones checks about <i>N</i>/<i>M</i> of them. Grover's quantum search needs about √(<i>N</i>/<i>M</i>) rounds. Each round flips the sign of the good candidates, then reflects every amplitude around the average, which moves probability towards them.</>],
-      ['Where the numbers come from', <>The circuits for one Grover search are the published designs of Doriguello et al. (2024/1692, Sec 8.1). Their logical qubit and gate counts go into Alice &amp; Bob's estimator (anb-estimator 0.4.0), which returns physical cat qubits, code distance and a serial runtime per round. Years are that runtime times the number of rounds, divided by 3.156 × 10<sup>7</sup> seconds. Nothing runs when you change a control: every row was computed beforehand.</>],
-      ['Reading the result', <>
-        <p>Grover's success probability after <V>k</V> rounds follows a known curve, so the number of rounds is set in advance:</p>
-        <Eqs rows={[
-          ['After k rounds', <>P = sin²((2<V>k</V> + 1) θ)</>, <>Probability of finding a good candidate after <V>k</V> rounds.</>],
-          ['Angle', <>sin θ = √<Fr n={<V>M</V>} d={<V>N</V>} /></>, <>Set by the share of good candidates: <V>M</V> out of <V>N</V>.</>],
-        ]} />
-        <p>Hashing is a classical trick that makes the list to search shorter. Fewer rounds, almost the same cost per round.</p>
-      </>],
-      ['What it does not tell you', <>The years are for one search inside one sieve step, not for a whole attack, which needs very many of them. They are a lower bound on attacker time, not a security level and not a date. Quantum memory (QRAM) is taken as free; when it is priced, the estimator cannot give a number at all.</>],
-    ],
-    fig: <FigQuantum />, cap: 'Grover on 8 candidates with 3 good ones: one round reaches the peak, a second overshoots. Illustration.',
+    full: <Explainers groverMore={<>
+      <h4 className="ax-h">Reading the result</h4>
+      <p>The chance of success after <V>k</V> steps follows a known curve, so the number of steps is set in advance:</p>
+      <Eqs rows={[
+        ['After k steps', <>P = sin²((2<V>k</V> + 1) θ)</>, <>Probability of finding a marked item after <V>k</V> Grover steps.</>],
+        ['Angle', <>sin θ = √<Fr n={<V>M</V>} d={<V>N</V>} /></>, <>Set by the share of marked items: <V>M</V> out of <V>N</V>.</>],
+      ]} />
+      <p>Too many steps lower the chance again. The steps run one after another, so they set the attacker's time.</p>
+    </>} />,
     read: [R.doriguello, R.gouzien, R.grover],
   },
   handshake: {
@@ -217,11 +193,17 @@ export function Info() {
 export function Learn({ id }: { id: string }) {
   const t = TOPICS[id]
   if (!t) return null
+  if (t.full) return <section className="learn learn-full" id="how">
+    {t.full}
+    <div className="lrd"><h3>Further reading</h3>
+      <ul className="lr">{t.read.map((r) => <li key={r.href}>
+        <a href={r.href} target={r.href.startsWith('/') ? undefined : '_blank'} rel="noreferrer">{r.t}</a><span>{r.by}</span></li>)}</ul></div>
+  </section>
   return <section className="learn" id="how">
     <div className="lt">
       <h2><Info />How it works</h2>
       <p className="lead">{t.lead}</p>
-      {t.parts.map(([h, body]) => <div key={h} className="lp"><h3>{h}</h3><div className="lb">{body}</div></div>)}
+      {t.parts?.map(([h, body]) => <div key={h} className="lp"><h3>{h}</h3><div className="lb">{body}</div></div>)}
     </div>
     <div className="lf">
       {t.fig && <figure>{t.fig}<figcaption>{t.cap}</figcaption></figure>}

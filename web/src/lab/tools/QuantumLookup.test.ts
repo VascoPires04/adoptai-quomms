@@ -88,3 +88,13 @@ describe('Lab quantum lookup page', () => {
     expect(fold(h)).toContain('Values in the chart')
   })
 })
+
+describe('fold: where the numbers come from', () => {
+  it('two lines in the fold only', () => {
+    const h = page(S)
+    expect(fold(h)).toContain('Where the numbers come from')
+    expect(fold(h)).toContain('published designs of Doriguello et al. (2024/1692, Sec 8.1)')
+    expect(fold(h)).toContain('divided by 3.156 × 10^7 seconds')
+    expect(outsideFold(h)).not.toContain('Where the numbers come from')
+  })
+})
