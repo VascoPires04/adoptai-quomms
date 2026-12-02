@@ -86,7 +86,7 @@ Files written under `/work` stay on the host.
 - `kyberlike/`: G6K attack on Kyber-like LWE instances, to compare the measured block size with the lattice-estimator
 - `quantum/`: toy quantum experiments (see `quantum/README.md`); their Qiskit dependencies are installed in the Docker image
   - part 1 (M1 to M5): a Grover search for a reducing partner, one step of a lattice sieve, and the cost of the memory it needs
-  - part 2 (M6 to M9): a QRAM-free quantum enumeration (Grover over discrete-pruning cells), verified exactly and run in full on SVP-challenge instances up to d = 48, and compared with measured classical enumeration
+  - part 2 (M6 to M9): a QRAM-free quantum enumeration (Grover over discrete-pruning cells: Ludwig's quantum search reduction, with a non-uniform sampler), verified exactly and run in full on SVP-challenge instances up to d = 48, and compared with measured classical enumeration
   - M10: the same tag search mapped to Alice & Bob's cat-qubit estimator and checked against their 2026–2034 roadmap (optional `anb-estimator`; see `quantum/requirements-anb.txt`)
 - `results/`: outputs of the estimator scripts, of the G6K runs and of the quantum toy (`results/quantum/`)
 - `toy/`: small attack implementations written to understand the attacks (not used as evidence)

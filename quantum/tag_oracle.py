@@ -1,5 +1,8 @@
 """QRAM-free quantum enumeration: the oracle circuit, its closed-form cost and a fast simulator.
 
+A concrete circuit for Ludwig's quantum search reduction (ISAAC 2003; thesis 2005, Alg. 10-11) with
+non-uniform tag weights (tags.py).
+
 The oracle maps |coins>|0...0> to (-1)^f(coins) |coins>|0...0>, where f = 1 iff the coins
 decode (tags.py) to a nonzero lattice vector of norm <= R. Every constant comes from the
 reduced basis: d(d-1)/2 centre coefficients and d small norm tables. There is no QRAM and no
@@ -9,13 +12,16 @@ One oracle call = forward pass, Z on the flag, inverse forward pass. The forward
 the top level d-1 down to 0:
   1. tag     g0, g1, g2 = [coin_i >= n0], [coin_i >= n1], [coin_i >= n2]   constant comparators
   2. decode  o = s_i zeta(t_i) built from (g, S_i) with 2 Toffolis; C_i[top] += o (Cuccaro);
-             o uncomputed. The top wx bits of C_i now hold x_i.
+             o uncomputed. The top wi = wx + guard bits of C_i now hold x_i.
   3. norm    index (t, mirrored bin of C_i's fraction) -> unary-iteration lookup of the
              level's table into nt; acc += nt; lookup again to clear nt (or keep it: see
              `keep_norm`)
-  4. centres lookup indexed by x_i (2^wx entries) of the constants -x_i M[i, j], j < i, into L;
-             C_j += L_j for every j < i (Cuccaro); lookup again to clear L
-then nz = OR of the g0 bits (v != 0) and flag = sign(acc) AND nz.
+  4. centres lookup indexed by the low wx bits of x_i (2^wx entries) of the constants
+             -x_i M[i, j], j < i, into L; C_j += L_j for every j < i (Cuccaro); lookup again
+             to clear L
+then nz = OR of the g0 bits (v != 0), ok_i = [x_i fits in wx bits] for every level (its top
+guard + 1 bits are equal; tags.guard_bits makes this test exact), and
+flag = sign(acc) AND nz AND every ok_i.
 
 Gate set: X, CX, CCX (Toffoli), H, Z, so Toffoli counts are read off the circuit and the
 oracle can be checked exactly by a classical bit simulator (`simulate`).
@@ -254,7 +260,10 @@ class Layout:
         self.nt_width = inst.fx.G + 1
         self.n_nt = len(self.norm_levels) if keep_norm else 1
         self.nt_ext = inst.Wn - self.nt_width          # zero top bits, shared by every slot
-        self.anc = max(self.A - 2, self.n_coins - 3, 0)
+        self.guard = fx.guard
+        # V-chain ancillas: nz (A controls), diffusion (n_coins - 1), range test (guard),
+        # and the final flag over sign, nz and the d range bits (d + 2 controls)
+        self.anc = max(self.A - 2, self.n_coins - 3, (d if self.guard else 0), self.guard - 2, 0)
 
     def registers(self):
         inst, fx = self.inst, self.inst.fx
@@ -262,7 +271,7 @@ class Layout:
                 QuantumRegister(inst.d * fx.Wc, "C"),
                 QuantumRegister(max(3 * self.A, 1), "g"),
                 QuantumRegister(max((inst.d - 1) * fx.Wc, 1), "L"),
-                QuantumRegister(fx.wx, "o"),
+                QuantumRegister(fx.wi, "o"),
                 QuantumRegister(self.n_nt * self.nt_width + self.nt_ext, "nt"),
                 QuantumRegister(inst.Wn, "acc"),
                 QuantumRegister(3, "tmp"),
@@ -271,6 +280,8 @@ class Layout:
                 QuantumRegister(self.ui, "ui"),
                 QuantumRegister(1, "nz"),
                 QuantumRegister(1, "flag")]
+        if self.guard:
+            regs.append(QuantumRegister(inst.d, "ok"))
         if self.anc:
             regs.append(QuantumRegister(self.anc, "anc"))
         return regs
@@ -283,6 +294,7 @@ def new_circuit(lay, with_clbits=False):
         qc.add_register(ClassicalRegister(lay.n_coins, "m"))
     r = {reg.name: list(reg) for reg in regs}
     r.setdefault("anc", [])
+    r.setdefault("ok", [])
     return qc, r
 
 
@@ -291,7 +303,7 @@ def forward(qc, r, lay):
     of the coins and is undone by the inverse of this pass)."""
     inst = lay.inst
     fx, cs, d = inst.fx, inst.coins, inst.d
-    F, Wc, wx, Wn = fx.F, fx.Wc, fx.wx, inst.Wn
+    F, Wc, wx, wi, Wn = fx.F, fx.Wc, fx.wx, fx.wi, inst.Wn
     off = cs.coin_offsets()
     C = [r["C"][i * Wc:(i + 1) * Wc] for i in range(d)]
     acc, c0 = r["acc"], r["c0"][0]
@@ -314,7 +326,7 @@ def forward(qc, r, lay):
             for q, n in zip(g, cs.n[i]):
                 geq_const(qc, coins, n, q, r["chain"])
             build_offset(qc, g, S, r["o"], tmp)
-            cdkm_add(qc, r["o"], C[i][F:F + wx], c0)
+            cdkm_add(qc, r["o"], C[i][F:F + wi], c0)
             unbuild_offset(qc, g, S, r["o"], tmp)
         # norm term
         if len(inst.tables[i]) > 1:
@@ -348,7 +360,7 @@ def forward(qc, r, lay):
         # centre contributions to the levels below
         if i > 0:
             tab = centre_table(inst, i)
-            index = [C[i][F + wx - 1 - k] for k in range(wx)]     # MSB first
+            index = [C[i][F + wx - 1 - k] for k in range(wx)]     # low wx bits of x_i, MSB first
             Lr = r["L"][:i * Wc]
             lookup(qc, index, tab, Lr, r["ui"])
             for j in range(i):
@@ -364,7 +376,22 @@ def forward(qc, r, lay):
     for q in g0s:
         qc.x(q)
     qc.x(nz)
-    qc.ccx(acc[Wn - 1], nz, flag)
+    if not fx.guard:
+        qc.ccx(acc[Wn - 1], nz, flag)
+        return
+    # ok_i = [x_i fits in wx bits]: bits wx-1 .. wi-1 of x_i (top of C_i) are all equal.
+    # C_i no longer changes once level i is decoded, so every test can run here.
+    ok = r["ok"]
+    for i in range(d):
+        top = C[i][F + wx - 1:F + wi]
+        for q in top[1:]:
+            qc.cx(top[0], q)
+            qc.x(q)
+        mcx(qc, top[1:], ok[i], r["anc"])
+        for q in top[1:]:
+            qc.x(q)
+            qc.cx(top[0], q)
+    mcx(qc, [acc[Wn - 1], nz] + ok, flag, r["anc"])
 
 
 def oracle(qc, r, lay):
@@ -431,20 +458,24 @@ def formula(inst, keep_norm=True):
     in m8), plus the per-sample cost of the same arithmetic run classically (AND gates, table
     reads and coin sampling free, as reading memory is free in M4)."""
     fx, cs, d = inst.fx, inst.coins, inst.d
-    Wc, wx, Wn = fx.Wc, fx.wx, inst.Wn
+    Wc, wi, Wn = fx.Wc, fx.wi, inst.Wn
     comp = {"tags": 0, "decode": 0, "norm_lookup": 0, "norm_add": 0, "centre_lookup": 0,
-            "centre_add": 0, "flag": 0}
+            "centre_add": 0, "range": 0, "flag": 0}
     for i in range(d):
         if cs.m[i] > 0:
             comp["tags"] += sum(geq_toffoli(cs.m[i], n) for n in cs.n[i])
-            comp["decode"] += 4 + 2 * wx
+            comp["decode"] += 4 + 2 * wi
         if len(inst.tables[i]) > 1:
             comp["norm_lookup"] += (1 if keep_norm else 2) * lookup_toffoli(inst.tables[i])
             comp["norm_add"] += 2 * Wn
         if i > 0:
             comp["centre_lookup"] += 2 * lookup_toffoli(centre_table(inst, i))
             comp["centre_add"] += 2 * Wc * int(np.count_nonzero(inst.M[i, :i]))
-    comp["flag"] = mcx_toffoli(len(cs.active)) + 1
+    if fx.guard:
+        comp["range"] = d * mcx_toffoli(fx.guard)
+        comp["flag"] = mcx_toffoli(len(cs.active)) + mcx_toffoli(d + 2)
+    else:
+        comp["flag"] = mcx_toffoli(len(cs.active)) + 1
     fwd = sum(comp.values())
     n = cs.n_coins
     diff = mcx_toffoli(n - 1) if n > 1 else 0

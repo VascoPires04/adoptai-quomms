@@ -1,31 +1,40 @@
 quantity,value,label,how
 non-trivial instances (all preprocessings),47,measured,no basis vector of the reduced basis is short enough
-"Level 1 gain slope vs log2(1/P), known P",0.484,estimated,least squares over non-trivial instances (ideal: 0.5)
-"Level 1 gain intercept, known P (bits)",-1.29,estimated,gain = slope * log2(1/P) + intercept
-"Level 1 gain slope vs log2(1/P), unknown P",0.486,estimated,least squares
-"Level 1 gain intercept, unknown P (bits)",-3.31,estimated,
-"Level 1 gain range, known P (bits)",2.5 to 9.6,estimated,non-trivial instances
-"Level 1 gain range, unknown P (bits)",0.5 to 7.6,estimated,non-trivial instances
+"Level 1 gain slope vs log2(1/P), known P",0.481,estimated,least squares over non-trivial instances (ideal: 0.5)
+"Level 1 gain intercept, known P (bits)",-1.14,estimated,gain = slope * log2(1/P) + intercept
+"Level 1 gain slope vs log2(1/P), unknown P",0.482,estimated,least squares
+"Level 1 gain intercept, unknown P (bits)",-3.15,estimated,
+"Level 1 gain range, known P (bits)",2.7 to 9.6,estimated,non-trivial instances
+"Level 1 gain range, unknown P (bits)",0.7 to 7.7,estimated,non-trivial instances
 largest classical work 1/P reached (log2),21.8,measured,exact sampler mass of the solutions
-"Level 2 gain vs measured extreme pruning, unknown P: range (bits)",-8.6 to -2.1,estimated,BKZ-20 non-trivial instances
-"Level 2 gain vs measured extreme pruning, known P: range (bits)",-6.6 to -0.1,estimated,BKZ-20 non-trivial instances
-"Level 2 median gain at d = 28, unknown P / known P (bits)",-4.3 / -2.3,estimated,"median log2 cost: quantum 23.4 Toffoli, classical 19.1 AND"
-"Level 2 median gain at d = 36, unknown P / known P (bits)",-3.4 / -1.4,estimated,"median log2 cost: quantum 23.9 Toffoli, classical 20.5 AND"
-"Level 2 median gain at d = 40, unknown P / known P (bits)",-3.4 / -1.5,estimated,"median log2 cost: quantum 23.4 Toffoli, classical 19.9 AND"
-"Level 2 median gain at d = 44, unknown P / known P (bits)",-4.0 / -2.0,estimated,"median log2 cost: quantum 23.9 Toffoli, classical 20.3 AND"
-"Level 2 median gain at d = 48, unknown P / known P (bits)",-4.4 / -2.4,estimated,"median log2 cost: quantum 24.9 Toffoli, classical 20.7 AND"
-"Level 2 median gain at d = 52, unknown P / known P (bits)",-4.3 / -2.3,estimated,"median log2 cost: quantum 25.7 Toffoli, classical 21.9 AND"
-"Level 2 median gain at d = 56, unknown P / known P (bits)",-4.5 / -2.5,estimated,"median log2 cost: quantum 27.3 Toffoli, classical 22.5 AND"
-"Level 2 trend of the median gain (bits per dimension), unknown P",-0.058,estimated,"line through the per-d medians, d >= 36; <= 0 means the gap does not close in the measured range"
-"Level 2 trend of the median gain (bits per dimension), known P",-0.058,estimated,"same, known P"
-"Level 2 crossover dimension fitted from the trend, unknown P",none,estimated,median gain = -0.058 d -1.35
+"Level 2 gain vs best measured classical enumeration, unknown P: range (bits)",-7.8 to -0.7,estimated,BKZ-20 non-trivial instances
+"Level 2 gain vs best measured classical enumeration, known P: range (bits)",-5.9 to 1.3,estimated,BKZ-20 non-trivial instances
+"Level 2 instances where the quantum search is cheaper, unknown P / known P",0 / 15 of 30,estimated,BKZ-20 non-trivial instances
+"Level 2 median gain over all instances, unknown P / known P (bits)",-2.0 / 0.0,estimated,BKZ-20 non-trivial instances
+"Level 2 median gain at d = 28, unknown P / known P (bits)",-3.5 / -1.5,estimated,"median log2 cost: quantum 23.5 Toffoli, classical 20.1 AND"
+"Level 2 median gain at d = 36, unknown P / known P (bits)",-1.3 / 0.6,estimated,"median log2 cost: quantum 24.1 Toffoli, classical 22.8 AND"
+"Level 2 median gain at d = 40, unknown P / known P (bits)",-1.2 / 0.8,estimated,"median log2 cost: quantum 23.6 Toffoli, classical 22.4 AND"
+"Level 2 median gain at d = 44, unknown P / known P (bits)",-1.5 / 0.5,estimated,"median log2 cost: quantum 24.1 Toffoli, classical 22.9 AND"
+"Level 2 median gain at d = 48, unknown P / known P (bits)",-1.7 / 0.2,estimated,"median log2 cost: quantum 25.1 Toffoli, classical 23.5 AND"
+"Level 2 median gain at d = 52, unknown P / known P (bits)",-1.6 / 0.4,estimated,"median log2 cost: quantum 25.9 Toffoli, classical 24.3 AND"
+"Level 2 median gain at d = 56, unknown P / known P (bits)",-2.4 / -0.4,estimated,"median log2 cost: quantum 27.6 Toffoli, classical 25.1 AND"
+"Level 2 median gain with re-randomisation priced at 2^12 nodes (first version), unknown P / known P",-4.3 / -2.3,estimated,for comparison: the BKZ-20 re-reduction it ran costs 2^13 to 2^16.5 nodes (measured)
+"median log2 nodes of one BKZ-20 re-reduction, per dimension",d28: 13.2 d36: 14.7 d40: 15.2 d44: 15.6 d48: 15.9 d52: 16.2 d56: 16.4,measured,"fplll C++ BKZ node counter, mean over 48 trials, median over instances"
+median fraction of trials whose re-reduced basis already holds a solution,0.2,measured,"the re-reduction, not the pruned tree, found it; counted as a classical success"
+"Level 2 trend of the median gain (bits per dimension), unknown P",-0.047,estimated,"line through the per-d medians, d >= 36; <= 0 means the gap does not close in the measured range"
+"Level 2 trend of the median gain (bits per dimension), known P",-0.047,estimated,"same, known P"
+"Level 2 crossover dimension fitted from the trend, unknown P",none,estimated,median gain = -0.047 d +0.53
+"Level 2 crossover dimension fitted from the trend, known P",none,estimated,median gain = -0.047 d +2.55
 for reference: crossover against the single-target pruner model,59.0,estimated,that model ignores the other solutions and overstates the classical cost
-median measured success per pruned tree,0.438,measured,48 re-randomised trees per instance
-median log2(single-target model nodes / measured nodes),2.15,measured / estimated,how much the one-target model overstates classical cost
-"gain vs best-first discrete pruning, unknown P: range (bits)",-3.1 to 4.1,estimated,"cells counted on a 2^-10 grid, O(d^2) decode per cell"
-"gain vs full enumeration tree, unknown P: range (bits)",-3.5 to 12.6,estimated,measured node counts x C_node
-"classical pruned nodes a crossover needs at d = 56 (log2), unknown P",23.8,estimated,"2 log2(3.1 C_it / C_node) + median(log2(1/P) - log2 nodes); C_it = 139005, C_node = 116"
-"classical pruned nodes measured at d = 56 (log2, median)",15.6,measured,48 re-randomised trees per instance
+"median measured success per pruned tree, with the pruner's coefficients",0.438,measured,48 re-randomised trees per instance; the one-target model predicts 1 to 2 % at d = 56
+"median log2(single-target model nodes / measured nodes), both at 2^12 nodes per re-randomisation",2.15,measured / estimated,"how much the one-target model overstates classical cost, at its own price"
+"gain vs best-first discrete pruning, unknown P: range (bits)",-3.0 to 4.2,estimated,"cells counted on a 2^-10 grid, O(d^2) decode per cell"
+"gain vs full enumeration tree, unknown P: range (bits)",-3.6 to 12.5,estimated,measured node counts x C_node
+"classical nodes a crossover needs at d = 56 (log2), unknown P",21.7,estimated,"2 log2(3.1 C_it / C_node) + median(log2(1/P) - log2 nodes); C_it = 165364, C_node = 124"
+"classical nodes a crossover needs at d = 56 (log2), known P",17.8,estimated,same with pi/4 in place of 3.1 (M4's convention)
+"classical nodes measured at d = 56 (log2, median)",18.2,measured,"best measured classical enumeration, 48 re-randomised trees per instance"
+fixed point: solution pairs +-v the circuit never marks / listed solution pairs,10 / 459,measured,every instance with a solution; smallest missed norm 0.9927 R
+fixed point: largest norm / R among marked listed vectors,1.0077,measured,vectors are listed up to 1.03 R (1.01 R at d >= 52); m9_mass_check finds no marked vector outside the list
 median log2(1/P) - log2(single-target model nodes),-2.55,measured / estimated,BKZ-20 non-trivial
-median log2(1/P) - log2(measured pruned nodes),0.11,measured,BKZ-20 non-trivial
-median Toffolis per iteration / ANDs per classical sample,3.28,measured,M8 formula
+median log2(1/P) - log2(best measured classical nodes),-2.29,measured,BKZ-20 non-trivial
+median Toffolis per iteration / ANDs per classical sample,3.04,measured,M8 formula

@@ -21,17 +21,14 @@ The estimator's cost table supports ``x, y, z, h, s, sadj`` (free), ``cx/cy/cz``
 with the estimator's gate set.  The model nevertheless prices every one-qubit gate at
 zero.  We therefore also compute a conservative variant that prices each one-qubit gate
 as one CX (``oneq_as_cx``); on the measured instances this changes the physical-qubit
-count by under 0.2 % and the runtime by at most 22 % (usually a few percent), and on the
-ML-KEM extrapolation by about 6 % of the runtime (physical qubits unchanged).
+count by under 0.1 % on 29 of 30 (+14.7 % on d40_s4_b20, where the code distance steps
+from 11 to 13) and the runtime by at most 21 % (median 1.9 %).
 ``gate_compatibility`` checks the gate set and the one-qubit count against a built
 circuit.
 
-The ML-KEM level is an extrapolation, not a measured circuit: the per-iteration counts
-at beta = 406, 624 and 874 are polynomial fits through the measured d <= 56 circuits
-(the same fits used by M9), and the number of iterations comes from
-``m9_mlkem_extrapolation.csv``.  The full search needs more Toffoli gates than fit in a
-64-bit integer, which is what the estimator stores, so the per-iteration estimate is a
-lower bound on the width of any machine that could run it.
+There is no ML-KEM level.  These circuits use 5-bit coefficients and centres sized for
+d <= 56; polynomial fits through them say nothing about BKZ block sizes 406 to 874, and
+M9's extrapolation to those sizes was withdrawn (see quantum/README.md, part 2).
 """
 from __future__ import annotations
 
@@ -39,7 +36,6 @@ import csv
 import hashlib
 import importlib.metadata
 import json
-import math
 import os
 import statistics
 from dataclasses import dataclass
@@ -49,7 +45,6 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(REPO, "results", "quantum")
 M8 = os.path.join(OUT, "m8_tag_resources.csv")
 M9 = os.path.join(OUT, "m9_tag_compare.csv")
-M9_MLKEM = os.path.join(OUT, "m9_mlkem_extrapolation.csv")
 ENUM_INSTANCES = os.path.join(OUT, "enum_instances.json")
 
 ROADMAP_URL = "https://alice-bob.com/roadmap/"
@@ -379,110 +374,6 @@ def budget_sensitivity(instances: Sequence[Instance],
     return out
 
 
-# --------------------------------------------------------------------------- ML-KEM
-def _polyval(coeffs: Sequence[float], x: float) -> float:
-    return sum(c * x ** (len(coeffs) - 1 - i) for i, c in enumerate(coeffs))
-
-
-def _fit_medians() -> Dict[str, Any]:
-    """Polynomial fits through the measured medians of the M8 circuits.
-
-    ``qubits`` is linear in d; ``cx`` and Toffoli counts are quadratic (the O(d^2)
-    centre additions dominate).  The same shape as M9's Level-3 extrapolation.
-    """
-    import numpy as np
-
-    rows = _read_csv(M8)
-    ds = sorted({int(r["d"]) for r in rows})
-    med = {
-        name: np.array([statistics.median(float(r[name]) for r in rows if int(r["d"]) == d)
-                        for d in ds])
-        for name in ("qubits", "cx", "iteration_toffoli")
-    }
-    specs = {"qubits": ("qubits", 1), "cx": ("cx", 2),
-             "ccx": ("iteration_toffoli", 2)}
-    fits: Dict[str, Any] = {}
-    for name, (column, degree) in specs.items():
-        coeffs = np.polyfit(ds, med[column], degree)
-        predicted = np.polyval(coeffs, ds)
-        relative = float(np.max(np.abs(predicted - med[column]) / med[column]))
-        fits[name] = {"coefficients": [float(c) for c in coeffs], "degree": degree,
-                      "max_relative_residual_on_measured_d": round(relative, 4)}
-    return {"d": ds, "medians": {k: [float(x) for x in v] for k, v in med.items()},
-            "fits": fits}
-
-
-def mlkem_rows(error_total: float = 1.0 / 3.0
-               ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
-    """Per-iteration anb estimate at ML-KEM block sizes, from M9's extrapolation.
-
-    The one-qubit count at d = 406..874 is not extrapolated from a poor fit: we use the
-    largest measured one-qubit / CX ratio (about 7 % at d = 28) as a conservative
-    surcharge on CX.  The estimator prices one-qubit gates at zero, so this is the
-    ``oneq_as_cx`` sensitivity.
-    """
-    fits = _fit_medians()
-    f = fits["fits"]
-    instances = load_instances()
-    oneq_ratio = max(i.oneq_total / (i.iterations * i.cx_per_iteration)
-                     for i in instances)
-    fits["oneq_ratio_max_measured"] = round(oneq_ratio, 4)
-    out: List[Dict[str, Any]] = []
-    for r in _read_csv(M9_MLKEM):
-        beta = int(r["beta"])
-        q = int(round(_polyval(f["qubits"]["coefficients"], beta)))
-        cx = int(round(_polyval(f["cx"]["coefficients"], beta)))
-        ccx = int(round(_polyval(f["ccx"]["coefficients"], beta)))
-        oneq = math.ceil(oneq_ratio * cx)
-        per = estimate((q, cx, ccx), error_total)
-        cons = estimate((q, cx + oneq, ccx), error_total)
-
-        log2_it = (float(r["log2_quantum_tag_toffoli_no_depth_limit"])
-                   - float(r["log2_iteration_toffoli"]))
-        log2_it96 = (float(r["log2_quantum_tag_toffoli_maxdepth_2^96"])
-                     - float(r["log2_iteration_toffoli"]))
-        # years = per-iteration hours * 2^log2_iterations / 8760; do it in logs
-        log10_years = (math.log10(per["runtime_hours"])
-                       + log2_it * math.log10(2) - math.log10(8760))
-        log10_years96 = (math.log10(per["runtime_hours"])
-                         + log2_it96 * math.log10(2) - math.log10(8760))
-        log2_total_ccx = math.log2(ccx) + log2_it
-        log2_total_cx = math.log2(cx) + log2_it
-
-        out.append({
-            "variant": r["variant"],
-            "beta": beta,
-            "enumeration_fit": r["enumeration_fit"],
-            "log2_iterations_no_depth": round(log2_it, 1),
-            "log2_iterations_maxdepth_2^96": round(log2_it96, 1),
-            "logical_qubits": q,
-            "cx_per_iteration": cx,
-            "ccx_per_iteration": ccx,
-            "oneq_per_iteration": oneq,
-            "physical_qubits": per["physical_qubits"],
-            "runtime_hours_per_iteration": round(per["runtime_hours"], 4),
-            "code_distance": per["code_distance"],
-            "code_alpha2": per["code_alpha2"],
-            "factories": per["factories"],
-            "total_error": per["total_error"],
-            "physical_qubits_oneq_as_cx": cons["physical_qubits"],
-            "runtime_hours_oneq_as_cx": round(cons["runtime_hours"], 4),
-            "log10_years_no_depth": round(log10_years, 1),
-            "log10_years_maxdepth_2^96": round(log10_years96, 1),
-            "log2_total_ccx": round(log2_total_ccx, 1),
-            "log2_total_cx": round(log2_total_cx, 1),
-            "full_counts_fit_u64": log2_total_ccx <= 64 and log2_total_cx <= 64,
-            "fits_neon_logical": q <= MAX_LOGICAL,
-            "fits_neon_physical": per["physical_qubits"] <= MAX_PHYSICAL,
-            "neon_logical_ratio": round(q / MAX_LOGICAL, 1),
-            "neon_physical_ratio": round(per["physical_qubits"] / MAX_PHYSICAL, 1),
-            "earliest_generation": "none",
-            "physical_qubits_is_lower_bound": True,
-            "label": "estimated (extrapolation; anb model)",
-        })
-    return out, fits
-
-
 # --------------------------------------------------------------------------- gate check
 def gate_compatibility(key: str = "d8_s0_b20") -> Dict[str, Any]:
     """Build one tag circuit and check it against the estimator's gate set.
@@ -527,48 +418,42 @@ def gate_compatibility(key: str = "d8_s0_b20") -> Dict[str, Any]:
 
 
 # --------------------------------------------------------------------------- figure
-def plot(dimension_rows: Sequence[Dict[str, Any]], mlkem: Sequence[Dict[str, Any]],
-         path: str, error_total: float = 1.0 / 3.0) -> Optional[str]:
+def plot(dimension_rows: Sequence[Dict[str, Any]], path: str,
+         error_total: float = 1.0 / 3.0) -> Optional[str]:
     try:
         from .plotstyle import SERIES, note, plt
     except Exception:  # pragma: no cover - matplotlib optional
         return None
 
     fig, (ax, bx) = plt.subplots(1, 2, figsize=(11, 4.4))
+    XMIN, XMAX = 24, 60
     toy_d = [r["d"] for r in dimension_rows]
     ax.plot(toy_d, [r["median_physical_qubits"] for r in dimension_rows], "o-",
             color=SERIES[0], ms=5, label="tag search, measured circuits")
     bx.plot(toy_d, [r["median_logical_qubits"] for r in dimension_rows], "o-",
             color=SERIES[0], ms=5, label="tag search, measured circuits")
-    ml = [r for r in mlkem if r["enumeration_fit"] == "ABLR21"]
-    ax.plot([r["beta"] for r in ml], [r["physical_qubits"] for r in ml], "D",
-            color=SERIES[1], ms=6, label="ML-KEM, one iteration (extrapolated)")
-    bx.plot([r["beta"] for r in ml], [r["logical_qubits"] for r in ml], "D",
-            color=SERIES[1], ms=6, label="ML-KEM, one iteration (extrapolated)")
 
     for g in ROADMAP:
         if g.physical_qubits:
             ax.axhline(g.physical_qubits, color=SERIES[3], lw=1, ls="--")
-            ax.text(1050, g.physical_qubits * 1.06, f"{g.name} {g.year} · {g.physical_qubits:,}",
+            ax.text(XMAX - 0.5, g.physical_qubits * 1.06, f"{g.name} {g.year} · {g.physical_qubits:,}",
                     fontsize=7, color=SERIES[3], ha="right")
         if g.logical_qubits:
             bx.axhline(g.logical_qubits, color=SERIES[3], lw=1, ls="--")
-            bx.text(1050, g.logical_qubits * 1.06, f"{g.name} {g.year} · {g.logical_qubits:,}",
+            bx.text(XMAX - 0.5, g.logical_qubits * 1.06, f"{g.name} {g.year} · {g.logical_qubits:,}",
                     fontsize=7, color=SERIES[3], ha="right")
 
     for a, title, ylabel in ((ax, "Physical qubits", "physical qubits"),
                              (bx, "Logical qubits", "logical qubits")):
-        a.set_xscale("log")
         a.set_yscale("log")
-        a.set_xlim(20, 1100)
-        a.set_xlabel("lattice dimension d / ML-KEM block size beta")
+        a.set_xlim(XMIN, XMAX)
+        a.set_xlabel("lattice dimension d")
         a.set_ylabel(ylabel)
         a.set_title(title)
         a.legend(fontsize=7, loc="upper left")
     note(fig, "Measured M8/M9 gate counts; anb-estimator 0.4.0 estimates (cat qubits + repetition code, "
               "error total %.2f); roadmap lines sourced from alice-bob.com/roadmap (2026-12-02).\n"
-              "ML-KEM points are per-iteration lower bounds from M9's extrapolation, not built circuits."
-              % error_total)
+              "Toy instances only (d = 28-56); no extrapolation to ML-KEM block sizes." % error_total)
     fig.tight_layout(rect=(0, 0.09, 1, 1))
     fig.savefig(path, dpi=160)
     plt.close(fig)

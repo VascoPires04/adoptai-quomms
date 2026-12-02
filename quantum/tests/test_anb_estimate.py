@@ -18,7 +18,6 @@ from quantum.anb_estimate import (
     fit_generations,
     instance_from_key,
     load_instances,
-    mlkem_rows,
 )
 
 
@@ -127,18 +126,3 @@ def test_estimator_smoke():
     assert result["physical_qubits"] > 0
     assert result["runtime_hours"] > 0
     assert result["code_distance"] > 0
-
-
-def test_mlkem_extrapolation_is_beyond_the_roadmap():
-    pytest.importorskip("numpy")
-    pytest.importorskip("anb_estimator")
-    rows, fits = mlkem_rows()
-    assert len(rows) == 9
-    assert fits["oneq_ratio_max_measured"] > 0
-    ablr = [r for r in rows if r["enumeration_fit"] == "ABLR21"]
-    assert len(ablr) == 3
-    assert all(r["logical_qubits"] > MAX_LOGICAL for r in ablr)
-    assert all(r["physical_qubits"] > MAX_PHYSICAL for r in ablr)
-    assert all(r["earliest_generation"] == "none" for r in ablr)
-    assert all(r["full_counts_fit_u64"] is False for r in ablr)
-    assert all(r["log10_years_no_depth"] > 20 for r in ablr)
