@@ -90,6 +90,7 @@ Run each one from the repository root, inside the container (`docker run --rm -i
 | `qpython -m quantum.m3_resources` | Builds the circuits for N up to 2^10, d up to 32, b ∈ {4, 5, 8} without simulating them; reads off qubits, Toffolis, CX, depth and Toffoli depth, split into QROM, arithmetic and diffusion. Checks the closed form `oracle.formula`. | measured | `m3_resources.csv`, `m3_resources.png` |
 | `qpython -m quantum.m4_compare` | Cost of one search with M = 1, classical vs quantum, in Toffoli/AND gates, under four memory models (naive QROM, unary-iteration QROM, select-swap QROM, QRAM at unit cost), for N up to 2^40. | estimated (built on M3) | `m4_compare.csv`, `m4_crossovers.csv`, `m4_compare.png` |
 | `sage estimator/quantum_sieve_models.sage` | Primal uSVP on ML-KEM-512/768/1024 under classical and quantum versions of the published sieving cost models. | sourced | `m5_estimator_quantum.csv` |
+| `.venv-anb/bin/python -m quantum.m12_anb_partner_search` | M4's search under five memory models on Alice & Bob's cat-qubit estimator, tested against the 2026–2034 roadmap; also sets M11's rows (ML-KEM, AFS-MLKEM, Maul, FrodoKEM) against the roadmap. Needs `anb-estimator` and its submodule, as M11 (see below). | estimated (anb, from the closed-form counts; roadmap sourced) | `m12_anb_searches.csv`, `m12_anb_roadmap.csv`, `m12_anb_budget.csv`, `m12_anb_m11_roadmap.csv` (each with a `.meta.json`), `m12_anb_roadmap.png` |
 
 Why the simulation can go past 30 qubits: apart from the index register, every gate permutes basis
 states, so the state never has more than N branches with a non-zero amplitude. Aer's
@@ -168,7 +169,91 @@ O(d + log(N))" (Sec 2.2, p.5). So every quantum column of M5 belongs to M4's mos
 model, QRAM at unit cost, ADPS16 included. M4 shows that this one assumption decides whether the gain
 keeps growing with N.
 
-## Relation to the literature (sieve search)
+### M12: part 1 on the Alice & Bob roadmap (estimated)
+
+M4 counts gates. Two experiments put the same question on hardware, with Alice & Bob's
+cat-qubit estimator (`anb-estimator` 0.4.0, as M10 for part 2), and they answer it at two scales:
+
+- **At ML-KEM sizes: M11** ([below, in part 2's results](#m11-doriguello-quantum-sieving-on-cat-qubits-estimated)).
+  It prices the Grover sieves of Doriguello et al. (2024/1692) at the block sizes of ML-KEM,
+  AFS-MLKEM, Maul and FrodoKEM, with QRAM priced (bucket brigade) and at unit cost. M11 does not use the
+  part 1 circuit.
+- **On the part 1 circuit, at toy sizes: M12.** It takes M4's search (one partner, M = 1, d = 8 and
+  64, N = 2^3 to 2^40) under M4's four memory models plus the bucket-brigade QRAM of M11. For each, it asks
+  anb what one Grover search needs, and which roadmap generation fits it, by M10's rule: logical
+  qubits within the generation's, physical qubits within the generation's under anb. It also sets
+  M11's rows against the same roadmap.
+
+How the memory models enter the estimator, which takes only (logical qubits, CX, Toffoli):
+- **naive, unary and select-swap QROM** and the **bucket-brigade QRAM** are circuits. Their
+  Toffolis, CX and extra qubits are added to the oracle's (select-swap: (k − 1)m qubits; bucket
+  brigade: 2N − 1 qubits, Lemma 9).
+- **QRAM at unit cost** is an assumption, not a circuit. Its lookup adds nothing, and the list
+  (N·m bits, m = d·b + W) must then sit in a QRAM outside the machine, which no roadmap generation
+  lists. Every fit of this model carries that condition (column `fit_condition`).
+
+**Roadmap fit, error budget 1/3 for the whole search (largest N that fits; d = 8, b = 5 / d = 64, b = 8):**
+
+| Memory model | Carbon 2030 | Oxygen 2032 | Neon 2034 | Why the next N does not fit |
+|---|---|---|---|---|
+| naive QROM (M3 circuits) | 2^10 / none | 2^23 / 2^23 | 2^23 / 2^23 | anb cannot cost the search |
+| unary-iteration QROM | 2^12 / none | 2^27 / 2^27 | 2^27 / 2^27 | anb cannot cost the search |
+| select-swap QROM | 2^6 / none | 2^14 / 2^10 | 2^16 / 2^12 | logical qubits |
+| bucket-brigade QRAM, priced | 2^4 / none | 2^8 / 2^7 | 2^9 / 2^9 | logical qubits |
+| QRAM at unit cost | 2^15 / none | 2^40 / 2^40 | 2^40 / 2^40 | end of the grid; **only with the list outside the machine** |
+
+- **Only unit-cost QRAM fits at every N, and only because the list is not on the machine.** At
+  d = 64 the search needs 598 logical qubits at N = 2^20 and 638 at 2^40. The list it reads is
+  5.6·10^8 bits (70 MB) at 2^20 and 5.9·10^14 bits (73 TB) at 2^40. That is the assumption behind
+  every quantum column of M5. Even then, one search at N = 2^40 takes 2,145 hours (89 days) under
+  anb's cycle model.
+- **Once the memory is priced, qubits or time run out.**
+  - On Oxygen and Neon, the bucket brigade and select-swap stop at N = 2^7 to 2^16 on logical
+    qubits. At N = 2^20 they need 2.1 million logical qubits (bucket brigade) and 17,183
+    (select-swap, d = 64).
+  - Naive and unary QROM keep the circuit narrow (about 600 logical qubits at d = 64), but their
+    Toffolis grow as N^1.5. Past N = 2^23 (naive) and 2^27 (unary) anb cannot cost the search at all.
+  - Long before that the time is out of reach: at N = 2^20 and d = 64, unary QROM takes 2,394 hours,
+    against 1.6 hours with unit-cost QRAM.
+- **anb prices the CX gates that M4 left out, and they set the runtime.** The lookup writes about
+  N·m/2 data CNOTs, which outnumber the Toffolis 2^5 to 2^11 times at N = 2^20. Select-swap
+  needs 18 (d = 64) to 100 (d = 8) times fewer Toffolis than unary QROM there, but it halves only the
+  CX count, and it runs only 2.0 to 2.4 times faster (d = 64: 1,177 against 2,394 hours). This is
+  the linear cost that M4 says a Clifford-aware metric would add back.
+- **Stricter error budgets narrow the QROM ranges** (`m12_anb_budget.csv`): on Neon, unary QROM fits
+  up to 2^24 at 10^-2 and 2^21 at 10^-3. At d = 64, unit-cost QRAM still fits Neon up to 2^40 at
+  10^-2 and 2^35 at 10^-3.
+- **M11's rows fit no generation** (`m12_anb_m11_roadmap.csv`).
+  - None of the 144 headline rows (ML-KEM, AFS-MLKEM, Maul, FrodoKEM) fits.
+  - With QRAM at unit cost, one Grover iteration needs 320 to 1,796 times Neon's 2,048 logical
+    qubits, and 428 to 2,647 times its 89,600 physical qubits. The physical figure is per
+    iteration, a lower bound. For ML-KEM-512: NVSieve 386 and 517 times, GaussSieve 767 and 1,025
+    times. FrodoKEM, with the largest block sizes, has the largest rows: 465 to 1,796 and 622 to
+    2,647 times.
+  - Replacing the free QRAM by a unary QROM does not rescue any row, even without counting its data
+    CNOTs: anb can cost none of the 72 rows (2^35.4 to 2^206.7 Toffolis per iteration).
+
+**What M12 does not show.**
+- **Scope:** one partner search, that is one step of one sieve call, at toy sizes. It is not a
+  sieve, not BKZ and not an attack. M10 fits a whole toy SVP solve, so its table and M12's do not
+  compare row by row.
+- **CX counts are estimated** (`oracle_counts.cx_formula`, 0.82 to 1.05 times the M3 circuits).
+  Toffolis and qubits are exact on M3.
+- **Grover:** one run of k iterations with M known, as M4 and M10.
+- **Hardware model:** anb models repetition-code cat qubits, while Carbon to Neon list LDPC codes.
+  So the physical comparison is indicative, and the logical one is the binding constraint for
+  every priced model.
+- **anb's own limits** (u64 counts, panics) are reported as "anb cannot cost the search", never as
+  a fit. The guards are M11's.
+
+`anb-estimator` runs from a Python 3.11 environment, as for M10 and M11:
+`.venv-anb/bin/python -m quantum.m12_anb_partner_search`, with the submodule `external/anb-estimator`
+initialised. The run refuses a dirty tree unless `--allow-dirty` is given, and every `.meta.json`
+records the commit, the dirty flag, the wheel and the submodule versions and the input hashes. The
+closed forms moved to `quantum/oracle_counts.py`, which needs no Qiskit; `oracle.py` and
+`m4_compare.py` import them from there, and M4's outputs are unchanged.
+
+## Relation to the literature
 
 - **Laarhoven, Mosca, van de Pol 2015** (DCC, eprint 2014/907) put Grover search inside the partner
   search of sieves, which is the step this toy builds. Their exponents are asymptotic.
@@ -204,7 +289,8 @@ keeps growing with N.
 
 - Any gain in time: these are gate counts, with no error correction, no clock speed, no depth limit
   (MAXDEPTH) and no parallelism. A logical Toffoli costs many orders of magnitude more than a classical
-  AND, so M4 is optimistic for the quantum side.
+  AND, so M4 is optimistic for the quantum side. M12 adds error correction and a clock for the
+  quantum side (cat qubits, anb-estimator), but no classical time to compare with.
 - Searches with no partner. A Gauss sieve ends the reduction of every vector with a search that
   finds none (M = 0). Grover cannot stop early there, and Doriguello et al. pay about
   9.2√N·log₃(1/δ) queries for it (Fact 7 p.21). M4 only costs M = 1 with M known, which favours the
