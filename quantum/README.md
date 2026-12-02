@@ -361,8 +361,9 @@ d56_s6_b20 and d56_s7_b20 it marked coins that decode to vectors of 46 to 58·R,
 marked mass, and M6 could not see it because the emulator wrapped the same way. `tags.guard_bits` takes
 g from a bound on |c_i| given in-range coefficients above level i, so the first coefficient out of range
 always fits in 5 + g bits and is detected. The fix is not free: the test itself is 0.3 % of the gates, but
-every centre and every lookup slot gets g bits wider, which adds 3 % (d = 8) to 19 % (d = 56) to the Toffolis
-per iteration, 0.25 bits at d = 56, and 40 to 504 qubits.
+every centre and every lookup slot gets g bits wider. At the median that adds 3 % (d = 8) to 19 % (d = 56) to
+the Toffolis per iteration (0.25 bits at d = 56) and 40 to 504 qubits; per instance the range is 1.6 to 24 %
+and 24 to 616 qubits.
 `quantum/tests/test_tag_oracle.py` runs the circuit on every coin value of skewed bases that overflow,
 and `m9_mass_check` confirms that no vector outside the list of solutions is marked.
 
