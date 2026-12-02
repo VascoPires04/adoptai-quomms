@@ -1,0 +1,15 @@
+# M10 only: Alice & Bob resource estimator (cat qubits + repetition code).
+#
+# anb-estimator 0.4.0 publishes CPython 3.11 wheels; on 3.12+ pip builds from source
+# and needs a Rust toolchain.  Use a Python 3.11 virtual environment:
+#
+#   python3.11 -m venv .venv-anb
+#   .venv-anb/bin/pip install -r quantum/requirements-anb.txt
+#   .venv-anb/bin/python -m quantum.m10_anb_estimate
+#
+# If python3.11 is not installed:  uv venv --python 3.11 .venv-anb
+#                                  uv pip install --python .venv-anb/bin/python -r quantum/requirements-anb.txt
+#
+# It is deliberately separate from quantum/requirements.txt (the Qiskit environment)
+# because it pulls Qualtran and its dependencies, which M6-M9 do not need.
+anb-estimator==0.4.0
