@@ -105,7 +105,10 @@ def test_roadmap_summary_on_synthetic_rows():
 
 def test_m11_rows_against_the_roadmap():
     rows = M.m11_roadmap(with_qrom=False)
-    assert len(rows) == 108
+    # every headline row of M11's committed results, whatever schemes M11 covers
+    with open(os.path.join(RESULTS, "m11_sieve_rows.csv"), newline="", encoding="utf-8") as f:
+        headline = sum(1 for r in csv.DictReader(f) if r["headline"] == "yes")
+    assert headline and len(rows) == headline
     assert all(r["first_generation"] == "none" for r in rows)
     unit = [r for r in rows if r["qram_mode"] == "unit"]
     assert unit and min(r["logical_over_neon"] for r in unit) > 100

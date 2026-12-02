@@ -81,7 +81,7 @@ Run each one from the repository root, inside the container (`docker run --rm -i
 | `qpython -m quantum.m3_resources` | Builds the circuits for N up to 2^10, d up to 32, b ∈ {4, 5, 8} without simulating them; reads off qubits, Toffolis, CX, depth and Toffoli depth, split into QROM, arithmetic and diffusion. Checks the closed form `oracle.formula`. | measured | `m3_resources.csv`, `m3_resources.png` |
 | `qpython -m quantum.m4_compare` | Cost of one search with M = 1, classical vs quantum, in Toffoli/AND gates, under four memory models (naive QROM, unary-iteration QROM, select-swap QROM, QRAM at unit cost), for N up to 2^40. | estimated (built on M3) | `m4_compare.csv`, `m4_crossovers.csv`, `m4_compare.png` |
 | `sage estimator/quantum_sieve_models.sage` | Primal uSVP on ML-KEM-512/768/1024 under classical and quantum versions of the published sieving cost models. | sourced | `m5_estimator_quantum.csv` |
-| `.venv-anb/bin/python -m quantum.m12_anb_partner_search` | M4's search under five memory models on Alice & Bob's cat-qubit estimator, tested against the 2026–2034 roadmap; also sets M11's ML-KEM rows against the roadmap. Needs `anb-estimator` and its submodule, as M11 (see below). | estimated (anb, from the closed-form counts; roadmap sourced) | `m12_anb_searches.csv`, `m12_anb_roadmap.csv`, `m12_anb_budget.csv`, `m12_anb_m11_roadmap.csv` (each with a `.meta.json`), `m12_anb_roadmap.png` |
+| `.venv-anb/bin/python -m quantum.m12_anb_partner_search` | M4's search under five memory models on Alice & Bob's cat-qubit estimator, tested against the 2026–2034 roadmap; also sets M11's rows (ML-KEM, AFS-MLKEM, Maul, FrodoKEM) against the roadmap. Needs `anb-estimator` and its submodule, as M11 (see below). | estimated (anb, from the closed-form counts; roadmap sourced) | `m12_anb_searches.csv`, `m12_anb_roadmap.csv`, `m12_anb_budget.csv`, `m12_anb_m11_roadmap.csv` (each with a `.meta.json`), `m12_anb_roadmap.png` |
 
 Why the simulation can go past 30 qubits: apart from the index register, every gate permutes basis
 states, so the state never has more than N branches with a non-zero amplitude. Aer's
@@ -167,7 +167,7 @@ cat-qubit estimator (`anb-estimator` 0.4.0, as M10 for part 2), and they answer 
 
 - **At ML-KEM sizes: M11** ([below, in part 2's results](#m11-doriguello-quantum-sieving-on-cat-qubits-estimated)).
   It prices the Grover sieves of Doriguello et al. (2024/1692) at the block sizes of ML-KEM,
-  AFS-MLKEM and Maul, with QRAM priced (bucket brigade) and at unit cost. M11 does not use the
+  AFS-MLKEM, Maul and FrodoKEM, with QRAM priced (bucket brigade) and at unit cost. M11 does not use the
   part 1 circuit.
 - **On the part 1 circuit, at toy sizes: M12.** It takes M4's search (one partner, M = 1, d = 8 and
   64, N = 2^3 to 2^40) under M4's four memory models plus the bucket-brigade QRAM of M11. For each, it asks
@@ -214,14 +214,15 @@ How the memory models enter the estimator, which takes only (logical qubits, CX,
 - **Stricter error budgets narrow the QROM ranges** (`m12_anb_budget.csv`): on Neon, unary QROM fits
   up to 2^24 at 10^-2 and 2^21 at 10^-3. At d = 64, unit-cost QRAM still fits Neon up to 2^40 at
   10^-2 and 2^35 at 10^-3.
-- **M11's ML-KEM rows fit no generation** (`m12_anb_m11_roadmap.csv`).
-  - None of the 108 headline rows (ML-KEM, AFS-MLKEM, Maul) fits.
-  - With QRAM at unit cost, one Grover iteration needs 320 to 1,692 times Neon's 2,048 logical
-    qubits, and 428 to 2,494 times its 89,600 physical qubits. The physical figure is per
+- **M11's rows fit no generation** (`m12_anb_m11_roadmap.csv`).
+  - None of the 144 headline rows (ML-KEM, AFS-MLKEM, Maul, FrodoKEM) fits.
+  - With QRAM at unit cost, one Grover iteration needs 320 to 1,796 times Neon's 2,048 logical
+    qubits, and 428 to 2,647 times its 89,600 physical qubits. The physical figure is per
     iteration, a lower bound. For ML-KEM-512: NVSieve 386 and 517 times, GaussSieve 767 and 1,025
-    times.
+    times. FrodoKEM, with the largest block sizes, has the largest rows: 465 to 1,796 and 622 to
+    2,647 times.
   - Replacing the free QRAM by a unary QROM does not rescue any row, even without counting its data
-    CNOTs: anb can cost none of the 54 rows (2^35.4 to 2^194.9 Toffolis per iteration).
+    CNOTs: anb can cost none of the 72 rows (2^35.4 to 2^206.7 Toffolis per iteration).
 
 **What M12 does not show.**
 - **Scope:** one partner search, that is one step of one sieve call, at toy sizes. It is not a

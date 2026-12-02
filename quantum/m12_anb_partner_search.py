@@ -5,7 +5,7 @@ prices Doriguello et al.'s Grover sieves at ML-KEM sizes on the same estimator. 
 does for part 1 what M10 does for part 2. It takes the partner search of M4 (one Grover
 search for the single partner, M = 1, of a vector v among N list vectors, on M4's grid),
 under each way of reading the list, and asks anb-estimator which roadmap machine can run
-it. It then sets M11's ML-KEM rows against the same roadmap.
+it. It then sets M11's rows (ML-KEM, AFS-MLKEM, Maul, FrodoKEM) against the same roadmap.
 
 Run (Python 3.11 venv with anb-estimator 0.4.0, see quantum/requirements-anb.txt; the
 submodule external/anb-estimator must be initialised, as for M11):
@@ -302,7 +302,7 @@ def budget_summary(rows: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 def m11_roadmap(path: str = os.path.join(REPO, M11_ROWS), with_qrom: bool = True
                 ) -> List[Dict[str, Any]]:
-    """M11's headline rows (ML-KEM, AFS-MLKEM, Maul) against the roadmap.
+    """M11's headline rows (ML-KEM, AFS-MLKEM, Maul, FrodoKEM) against the roadmap.
 
     The logical count is M11's pre-layout count of one Grover iteration of one sieve call,
     which is also the search's width. M11's physical qubits are per iteration at an error
@@ -497,7 +497,7 @@ def main(argv: Optional[List[str]] = None) -> int:
            "M12 sensitivity: largest N that fits each generation at error budgets 1/3, "
            "1e-2 and 1e-3.", prov, "estimated fit against a sourced roadmap")
     _write(os.path.join(out, "m12_anb_m11_roadmap.csv"), mlkem,
-           "M11's headline rows (ML-KEM, AFS-MLKEM, Maul; NVSieve and GaussSieve; QRAM "
+           "M11's headline rows (ML-KEM, AFS-MLKEM, Maul, FrodoKEM; NVSieve and GaussSieve; QRAM "
            "priced and unit cost) against the Alice & Bob roadmap: pre-layout logical "
            "qubits against each generation's logical count, and M11's per-iteration "
            "physical qubits (a lower bound) against its physical count. Unit-cost rows "
