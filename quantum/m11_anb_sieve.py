@@ -647,6 +647,24 @@ def band_summary(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
     return out
 
 
+def priced_qram_summary(rows: List[Dict[str, Any]]) -> str:
+    """Decision 2026-12-02: priced QRAM physical cost stays unknown. Check
+    it for the headline rows and state the LSF sensitivity exception."""
+    pr = [r for r in rows if r["qram_mode"] == K.QRAM_PRICED]
+    head_ok = [r for r in pr if r["headline"] == "yes"
+               and r["physical_status"] == "ok"]
+    if head_ok:
+        raise RuntimeError(f"{len(head_ok)} headline priced-QRAM rows got an "
+                           f"anb estimate; decision says unknown: review")
+    ok = [r for r in pr if r["physical_status"] == "ok"]
+    hs = sorted({r["hashing"] for r in ok})
+    return ("unknown for every headline row (plain, angular LSH, spherical "
+            "LSH): counts exceed 2^64 or anb fails, reason in "
+            "physical_status; logical counts reported. Exception: "
+            f"{len(ok)} non-headline sensitivity rows ({', '.join(hs)}) fit "
+            "in anb and carry a physical estimate (sensitivity only)")
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--provenance", required=True,
@@ -741,8 +759,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         "beta_source": ("primal Core-SVP beta: security-estimates 75c2694 "
                         "(ML-KEM, AFS-MLKEM), dake_estimator Maul.py 883bf0f "
                         "(Maul); decided, " + DECISIONS),
-        "priced_qram_physical": ("unknown: counts exceed 2^64 or anb fails "
-                                 "(status per row); logical counts reported"),
+        "priced_qram_physical": priced_qram_summary(rows),
         "error_budget": {
             "primary": (f"anb error_total = {ERROR_PER_ITERATION} for ONE "
                         f"Grover iteration (the 2024/1692 per-search target "

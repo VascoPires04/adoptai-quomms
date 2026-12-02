@@ -166,3 +166,13 @@ def test_physical_fields_unit_cost_row(betas):
 def test_installed_wheel_matches_pinned_submodule():
     from quantum import anb_estimate as A
     M.check_anb_pin(A.estimator_version(), M.anb_pin())
+
+
+def test_priced_qram_summary_refuses_headline_estimate():
+    ok = {"qram_mode": "priced", "headline": "no", "physical_status": "ok",
+          "hashing": H.LSF}
+    txt = M.priced_qram_summary([ok, dict(ok, headline="yes",
+                                          physical_status="unknown: x")])
+    assert "unknown for every headline row" in txt and "1 non-headline" in txt
+    with pytest.raises(RuntimeError):
+        M.priced_qram_summary([dict(ok, headline="yes")])

@@ -567,8 +567,9 @@ Diffusion and hashing add 0 CX. The CX total is estimated. A band of $\times 0.5
 all CX is assumed.
 
 **QRAM models.** "priced" is the bucket brigade of Lemma 9. "unit" zeroes the whole QRAM brace
-(Sec 8.3). With priced QRAM the counts exceed $2^{64}$ or anb fails, so the physical cost is
-`unknown`. The logical counts are still reported.
+(Sec 8.3). With priced QRAM every headline row exceeds $2^{64}$ or makes anb fail, so its physical
+cost is `unknown`. The logical counts are still reported. A few LSF sensitivity rows at level 1
+fit in anb with priced QRAM. They keep their physical estimate, as sensitivity only.
 
 **Pre-layout qubits.** Tables 3 and 4 print twice the register count (the baseline layout factor 2,
 p.36 and p.38). anb adds its own layout. So M11 feeds anb the paper count divided by 2. Both columns
