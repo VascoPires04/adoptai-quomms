@@ -203,7 +203,7 @@ export function Hint({ sel, text, run, onDone }: { sel: string; text: string; ru
         h.classList.toggle('below', below)
         h.style.opacity = document.querySelector('.tour-card') ? '0' : ''
         h.style.left = left + 'px'; h.style.top = (below ? r.bottom + 4 : r.top - h.offsetHeight - 4) + 'px'
-        const a = h.querySelector<HTMLElement>('.hint-a')
+        const a = h.querySelector<HTMLElement>('.tour-hint-a')
         if (a) a.style.marginLeft = (cx - left - 11) + 'px'
       }
       raf = requestAnimationFrame(follow)
@@ -213,6 +213,6 @@ export function Hint({ sel, text, run, onDone }: { sel: string; text: string; ru
     return () => { cancelAnimationFrame(raf); clearTimeout(t) }
   }, [run])  // eslint-disable-line react-hooks/exhaustive-deps
   if (!on) return null
-  return <div className="hint" ref={ref} aria-hidden="true"><span>{text}</span>
-    <i className="hint-a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4v15M6 13l6 6 6-6" /></svg></i></div>
+  return <div className="tour-hint" ref={ref} aria-hidden="true"><span>{text}</span>
+    <i className="tour-hint-a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4v15M6 13l6 6 6-6" /></svg></i></div>
 }

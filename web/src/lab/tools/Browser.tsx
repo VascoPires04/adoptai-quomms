@@ -1,6 +1,7 @@
 // Tools that run in the browser: Handshake (bytes per message, including the customer's own
 // protocol), Link (link model v1, src/lib/linkModel.ts) and Mosca.
 import { useEffect, useState } from 'react'
+import { hybrid } from '../../lib/hybrid'
 import { confirmsOnlyInOptional, forward, minBitrate, withOptional, type LinkProfile, type ProtocolRow } from '../../lib/linkModel'
 import { useApi } from '../api'
 import { Field, fB, fR, fT, Kpis, Num, Range, Seg, Select, Table } from '../ui'
@@ -22,13 +23,6 @@ const Mat = ({ d }: { d: { protocol: string } }) => <span className="tg t-a" sty
 // Hybrid: one ephemeral X25519 exchange next to the post-quantum one, as TLS 1.3 hybrid key
 // shares do: a 32-byte public key (RFC 7748) in the first message from each side. Static keys
 // stay post-quantum only. Placement is our rule (estimated), the 32 B is sourced.
-const X25519 = 32
-export function hybrid<T extends ProtocolRow & { labels?: Record<string, string> }>(d: T): T {
-  if (!d.split) return { ...d, total: d.total + 2 * X25519, labels: d.labels && { ...d.labels, total: 'estimated' } }
-  const msgs = d.msgs.map((m, i) => (i < 2 && !m.opt ? { ...m, b: m.b + X25519 } : m))
-  const add = d.msgs.slice(0, 2).filter((m) => !m.opt).length * X25519
-  return { ...d, msgs, total: d.total + add, labels: d.labels && { ...d.labels, total: 'estimated' } }
-}
 type Kx = 'pq' | 'hyb'
 const KX: [Kx, string][] = [['pq', 'Post-quantum only'], ['hyb', 'Hybrid with X25519']]
 
