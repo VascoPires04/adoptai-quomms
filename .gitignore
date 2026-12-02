@@ -3,3 +3,32 @@ logs/
 __pycache__/
 notes/
 .DS_Store
+
+# Python caches and local virtualenvs
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.venv*/
+venv/
+
+# Node / frontend build output
+node_modules/
+dist/
+.vite/
+npm-debug.log*
+
+# OS metadata
+*:Zone.Identifier
+
+# Local runs and secrets
+runs/
+docker/.env
+.env
+.env.*
+!.env.example
+
+# Editors
+.idea/
+.vscode/
