@@ -305,7 +305,7 @@ Gates used: X, CX, Toffoli, H and Z. One oracle call is forward, Z on the flag, 
 2. **Centres, levels d−1 down to 0:**
    - Coefficients are 5-bit, x_i ∈ [−16, 15]. Each centre is a fixed-point register C_i of
      Wc = 10 + 5 + g bits: 10 fractional bits, plus 5 + g bits that end up holding x_i. The g guard bits
-     (3 to 5 here) are set per basis by `tags.guard_bits`.
+     (1 to 5 here, growing with d) are set per basis by `tags.guard_bits`.
    - The zig-zag offset s_i·ζ(t_i) is added into the top 5 + g bits.
    - The low 5 bits of x_i then index a lookup of the constants −x_i·round(2^10 μ_{i,j}) (unary iteration
      over 32 entries). These constants are added into every lower centre C_j with Cuccaro adders, which
@@ -416,7 +416,7 @@ All runs used the Docker image. The instances (`enum_instances.json`) are reprod
   takes 0.3 %.
 - Width grows linearly, about 60 qubits per dimension. Nothing in the circuit grows with the search space
   2^(coins).
-- The guard bits (3 at d ≤ 28, 4 to 5 at d ≥ 36) widen every centre: compared with the first version, which had
+- The guard bits (1 to 3 at d ≤ 28, 3 or 4 at d = 32, 4 or 5 at d ≥ 36) widen every centre: compared with the first version, which had
   none, the Toffolis per iteration grow by 3 % at d = 8 and 19 % at d = 56.
 
 **M9: costs against classical search (estimated, from measured inputs).** `m9_tag_summary.csv`,
