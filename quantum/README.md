@@ -13,6 +13,12 @@
 > SVP-challenge bound) on non-trivial lattices up to d = 48. Against the best classical enumeration measured
 > at toy scale it breaks even at best (median 0.0 bits under M4's known-P convention, 2.0 bits behind with P
 > unknown), and it does not threaten ML-KEM.
+>
+> **Part 3 ([`QAOA.md`](QAOA.md)): QAOA, and why we use Grover.** SVP written as an energy minimisation and
+> solved with QAOA on toy lattices (d = 4 to 6, 8 to 12 qubits, measured). One shot returns the shortest
+> vector 6 to 10 % of the time, after about 34,000 training evaluations per lattice. Grover on the same
+> register succeeds with at least 99.6 % in 4 to 12 iterations, without training. QAOA suits noisy near-term
+> machines; Quomms sizes attacks for error-corrected ones, so the attacks here use Grover.
 
 # Sieve search (M1 to M5): Grover over a stored list, which needs QRAM
 
@@ -935,3 +941,14 @@ with a `.meta.json`. These results supersede the M11 results of commit 3e73852.
   for ML-KEM. Nothing in either search bears on it.
 - **Doriguello et al. 2024** (eprint 2024/1692), Fact 7 p.21: 3.1·√(1/P) expected oracle calls when P is
   unknown.
+
+---
+
+# Part 3: QAOA on the shortest vector problem
+
+The full write-up is [`QAOA.md`](QAOA.md): how QAOA works, how SVP becomes its input, what we ran, the
+results, and why this project uses Grover instead.
+
+| Script | What it does | Label | Output in `results/quantum/` |
+|---|---|---|---|
+| `qpython -m quantum.qaoa_svp` | QAOA (depth 1 to 6, mean-energy and CVaR scores, COBYLA) on 8 non-trivial q-ary lattices, d = 4 to 6, two qubits per coefficient, zero vector penalised; exact statevector simulation, cross-checked against Qiskit, with gate counts; Grover's exact success on the same register for comparison. About 35 minutes. `--figures` redraws the figures from the CSVs. | measured | `qaoa_svp.csv`, `qaoa_svp_summary.csv`, `qaoa_svp.png`, `qaoa_svp_landscape.png` |
