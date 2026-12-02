@@ -424,10 +424,14 @@ def classify(inst, vectors, R2):
     vectors: list of (x, norm2). Returns log2 masses of
       true   norm2 <= R2 and marked,  fp   norm2 > R2 and marked,
       fn     norm2 <= R2 and not marked (fixed-point error),
-    and the number of solutions the sampler cannot reach (tag above 3, or probability 0)."""
+    the number of solutions the sampler cannot reach (tag above 3, or probability 0), the
+    solution pairs +-x that it can reach but never marks, and the largest norm / R among marked
+    vectors and smallest among missed solutions (1 if none)."""
     out = {"true": [], "fp": [], "fn": []}
     unreach, seen = 0, set()
+    missed_pairs, max_marked, min_missed = 0, 0.0, 1.0
     for x, n2 in vectors:
+        reach = marked = False
         for sgn in (1, -1):
             xx = sgn * np.asarray(x, dtype=np.int64)
             key = tuple(xx.tolist())
@@ -439,13 +443,20 @@ def classify(inst, vectors, R2):
             if lp == -math.inf:
                 unreach += int(n2 <= R2)
                 continue
+            reach = True
             mk = bool(emulate(inst, t[None, :])["marked"][0])
+            marked |= mk
+            if mk:
+                max_marked = max(max_marked, math.sqrt(n2 / R2))
             if mk and n2 <= R2:
                 out["true"].append(lp)
             elif mk:
                 out["fp"].append(lp)
             elif n2 <= R2:
                 out["fn"].append(lp)
+                min_missed = min(min_missed, math.sqrt(n2 / R2))
+        if n2 <= R2 and reach and not marked:
+            missed_pairs += 1
 
     def lse(v):
         if not v:
@@ -454,7 +465,8 @@ def classify(inst, vectors, R2):
         return m + math.log2(sum(2 ** (a - m) for a in v))
     res = {k: lse(v) for k, v in out.items()}
     res.update({"n_true": len(out["true"]), "n_fp": len(out["fp"]), "n_fn": len(out["fn"]),
-                "unreachable": unreach})
+                "unreachable": unreach, "missed_pairs": missed_pairs,
+                "max_marked_norm_over_R": max_marked, "min_missed_norm_over_R": min_missed})
     return res
 
 

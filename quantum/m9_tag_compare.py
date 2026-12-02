@@ -13,27 +13,28 @@ Per instance (P_true, P_marked: exact sampler masses from the listed solutions, 
   classical, same sampler      1 / P_true samples, one decode each (formula "classical_sample_and")
   classical, best-first cells  rank of the best solution cell when cells are listed by expected
                        norm (Aono-Nguyen discrete pruning), one decode each; counted on a 2^-10 grid
-  classical, extreme pruning (measured, the Level-2 bar)   enum_rerand.py: 48 trees on re-randomised,
-                       re-reduced bases with the fplll pruner's coefficients; expected nodes =
-                       (mean tree nodes + 2^12 per re-randomisation) x trials / successes, x C_node.
-                       It counts every solution, as the quantum P does. (Re-randomisation priced at
-                       2^12 nodes; BKZ-20 re-reduction measured at 2^13-2^15 enumeration nodes: this
-                       favours the classical side.)
+  classical, extreme pruning (measured)   enum_rerand.py: 48 trees on re-randomised, re-reduced
+                       bases with the fplll pruner's coefficients (as optimised for 2^12 nodes per
+                       re-randomisation, or re-optimised for the measured price, whichever is
+                       cheaper); expected nodes = (mean tree nodes + measured re-reduction nodes, at
+                       least 2^12) x trials / successes, x C_node. It counts every solution, as the
+                       quantum P does.
   classical, extreme pruning (single-target model)   fplll pruner's repeated cost for ONE target:
                        overstates the classical cost when there are several solutions (kept for
                        reference only)
   classical, full enumeration     nodes of fplll's full enumeration tree at radius R (measured) x C_node
+  classical, best measured        the cheaper of the two above, per instance (the Level-2 bar)
   C_node = 2 Wc + 4 Wn + 2 wx AND gates: one centre update, one norm add, one compare and one
   zig-zag step per node, with y^2 r_i read from a table (estimated; favours classical).
 Level 1 compares the quantum search with the same sampler run classically (like M4: Grover
 against a classical scan of the same list). Level 2 compares it with the best classical
-enumeration measured here (extreme pruning, re-randomised), on BKZ-20 instances up to d = 60, and
-fits where the gap closes. Level 3 extrapolates to ML-KEM block sizes with the
-lattice-estimator's enumeration fits (sourced formulas, estimated extrapolation).
+enumeration measured here, on BKZ-20 instances up to d = 56, and fits the trend of the gap.
+There is no Level 3 here: the first version extrapolated these toy circuits (5-bit coefficients,
+10 fractional bits) to ML-KEM block sizes, which they cannot represent; see quantum/README.md
+for what the literature says about quantum enumeration at those sizes.
 
 Run:  qpython -m quantum.m9_tag_compare
-Writes results/quantum/m9_tag_compare.csv, m9_tag_summary.csv, m9_mlkem_extrapolation.csv,
-m9_tag_compare.png
+Writes results/quantum/m9_tag_compare.csv, m9_tag_summary.csv, m9_tag_compare.png
 """
 import csv
 import json
@@ -104,7 +105,9 @@ def analyse(e, rr):
     row = {"key": e["key"], "d": e["d"], "beta": e["beta"], "seed": e["seed"], "nontrivial": nontrivial(e),
            "solutions": e["n_solutions_R"], "coins": inst.coins.n_coins,
            "log2_1_over_P_true": -cl["true"], "fp_over_true": (Pm - Pt) / Pt, "fn_solutions": cl["n_fn"],
-           "unreachable_solutions": cl["unreachable"],
+           "unreachable_solutions": cl["unreachable"], "missed_solution_pairs": cl["missed_pairs"],
+           "max_marked_norm_over_R": cl["max_marked_norm_over_R"], "min_missed_norm_over_R": cl["min_missed_norm_over_R"],
+           "listed_up_to_R_times": 1 + e.get("slack", 0.03),
            "iteration_toffoli": C_it, "classical_sample_and": C_c, "node_and": C_node,
            "grover_iterations_known_P": k,
            "log2_quantum_known_P": math.log2(q_known), "log2_quantum_unknown_P": math.log2(q_unknown),
@@ -112,17 +115,27 @@ def analyse(e, rr):
            "log2_bestfirst_cells": math.log2(bestfirst_rank(e)),
            "pruned_trials": rec["trials"] if rec else None,
            "pruned_successes": rec["successes"] if rec else None,
+           "pruned_successes_fixed_coefficients": rec["strategies"]["fixed"]["successes"] if rec else None,
            "log2_pruned_nodes_measured": (math.log2(rec["expected_nodes_measured"] or rec["expected_nodes_measured_lower_bound"])
                                           if rec else None),
            "pruned_measured_is_lower_bound": bool(rec and not rec["successes"]),
+           "pruned_strategy": rec["strategy"] if rec else None,
+           "pruned_trivial_fraction": rec["trivial_fraction"] if rec else None,
+           "log2_reduction_nodes_mean": math.log2(max(rec["mean_reduction_nodes"], 1)) if rec else None,
+           "log2_pruned_nodes_preproc_2^12": (math.log2(rec["expected_nodes_preproc_2^12"])
+                                              if rec and rec["expected_nodes_preproc_2^12"] else None),
            "log2_pruned_nodes_model_any": math.log2(rec["expected_nodes_model_any"]) if rec else None,
            "log2_pruned_nodes_model_single": math.log2(max(pr.get("repeated_nodes", 1), 1)),
            "log2_full_nodes_measured": math.log2(e["full_nodes"]) if full_ok else None}
     row["log2_classical_bestfirst"] = row["log2_bestfirst_cells"] + math.log2(C_c)
-    for name in ("pruned_nodes_measured", "pruned_nodes_model_any", "pruned_nodes_model_single", "full_nodes_measured"):
+    meas = [v for v in (row["log2_pruned_nodes_measured"], row["log2_full_nodes_measured"]) if v is not None]
+    row["log2_best_nodes_measured"] = min(meas) if meas else None
+    for name in ("pruned_nodes_measured", "pruned_nodes_model_any", "pruned_nodes_model_single", "full_nodes_measured",
+                 "best_nodes_measured", "pruned_nodes_preproc_2^12"):
         v = row["log2_" + name]
         row["log2_classical_" + name.replace("_nodes", "")] = v + math.log2(C_node) if v is not None else None
-    for k2 in ("same_sampler", "bestfirst", "pruned_measured", "pruned_model_any", "pruned_model_single", "full_measured"):
+    for k2 in ("same_sampler", "bestfirst", "pruned_measured", "pruned_model_any", "pruned_model_single", "full_measured",
+               "best_measured", "pruned_preproc_2^12"):
         base = row["log2_classical_" + k2]
         for conv in ("known_P", "unknown_P"):
             row["gain_bits_vs_%s_%s" % (k2, conv)] = base - row["log2_quantum_" + conv] if base is not None else None
@@ -134,18 +147,6 @@ def fit(x, y):
     A = np.vstack([np.asarray(x, float), np.ones(len(x))]).T
     (a, b), *_ = np.linalg.lstsq(A, np.asarray(y, float), rcond=None)
     return a, b
-
-
-def ablr21(beta):        # lattice-estimator reduction.py ABLR21, beta > 97 branch: log2 nodes (without the x64)
-    return 0.1250 * beta * math.log2(beta) - 0.654 * beta + 25.84
-
-
-def abfksw20(beta):      # reduction.py ABFKSW20, beta > 92 branch
-    return 0.125 * beta * math.log2(beta) - 0.547 * beta + 10.4
-
-
-def chengu12(beta):      # reduction.py CheNgu12 docstring: 0.18728 b log2 b - 1.019 b + 16.10
-    return 0.18728 * beta * math.log2(beta) - 1.019 * beta + 16.10
 
 
 def rng(rows, key):
@@ -172,7 +173,7 @@ def main():
         for r in rows:
             w.writerow({k: (round(v, 3) if isinstance(v, float) else v) for k, v in r.items()})
     nt = [r for r in rows if r["nontrivial"]]
-    nt20 = [r for r in nt if r["beta"] == 20 and r["log2_classical_pruned_measured"] is not None]
+    nt20 = [r for r in nt if r["beta"] == 20 and r["log2_classical_best_measured"] is not None]
     print("instances with a solution: %d, non-trivial: %d (BKZ-20 with the measured baseline: %d)"
           % (len(rows), len(nt), len(nt20)))
 
@@ -180,9 +181,11 @@ def main():
     x1 = [r["log2_1_over_P_true"] for r in nt]
     a1k, b1k = fit(x1, [r["gain_bits_vs_same_sampler_known_P"] for r in nt])
     a1u, b1u = fit(x1, [r["gain_bits_vs_same_sampler_unknown_P"] for r in nt])
-    # Level 2: gap to measured extreme pruning, BKZ-20, per dimension (medians), linear in d
-    ds, gu = per_d_median(nt20, "gain_bits_vs_pruned_measured_unknown_P")
-    _, gk = per_d_median(nt20, "gain_bits_vs_pruned_measured_known_P")
+    # Level 2: gap to the best measured classical enumeration, BKZ-20, per dimension (medians), linear in d
+    ds, gu = per_d_median(nt20, "gain_bits_vs_best_measured_unknown_P")
+    _, gk = per_d_median(nt20, "gain_bits_vs_best_measured_known_P")
+    _, gold = per_d_median(nt20, "gain_bits_vs_pruned_preproc_2^12_unknown_P")
+    _, goldk = per_d_median(nt20, "gain_bits_vs_pruned_preproc_2^12_known_P")
     sel = [i for i, d in enumerate(ds) if d >= 36]          # where every dimension has several instances
     g1u, g0u = fit([ds[i] for i in sel], [gu[i] for i in sel])
     g1k, g0k = fit([ds[i] for i in sel], [gk[i] for i in sel])
@@ -192,7 +195,7 @@ def main():
     _, gs = per_d_median(nt20, "gain_bits_vs_pruned_model_single_unknown_P")
     g1s, g0s = fit([ds[i] for i in sel], [gs[i] for i in sel])
     _, cq_med = per_d_median(nt20, "log2_quantum_unknown_P")
-    _, cc_med = per_d_median(nt20, "log2_classical_pruned_measured")
+    _, cc_med = per_d_median(nt20, "log2_classical_best_measured")
     summary = []
 
     def add(name, value, label, how):
@@ -206,96 +209,80 @@ def main():
     add("Level 1 gain range, known P (bits)", rng(nt, "gain_bits_vs_same_sampler_known_P"), "estimated", "non-trivial instances")
     add("Level 1 gain range, unknown P (bits)", rng(nt, "gain_bits_vs_same_sampler_unknown_P"), "estimated", "non-trivial instances")
     add("largest classical work 1/P reached (log2)", round(max(x1), 1), "measured", "exact sampler mass of the solutions")
-    add("Level 2 gain vs measured extreme pruning, unknown P: range (bits)", rng(nt20, "gain_bits_vs_pruned_measured_unknown_P"),
+    add("Level 2 gain vs best measured classical enumeration, unknown P: range (bits)",
+        rng(nt20, "gain_bits_vs_best_measured_unknown_P"), "estimated", "BKZ-20 non-trivial instances")
+    add("Level 2 gain vs best measured classical enumeration, known P: range (bits)",
+        rng(nt20, "gain_bits_vs_best_measured_known_P"), "estimated", "BKZ-20 non-trivial instances")
+    add("Level 2 instances where the quantum search is cheaper, unknown P / known P",
+        "%d / %d of %d" % (sum(r["gain_bits_vs_best_measured_unknown_P"] > 0 for r in nt20),
+                           sum(r["gain_bits_vs_best_measured_known_P"] > 0 for r in nt20), len(nt20)),
         "estimated", "BKZ-20 non-trivial instances")
-    add("Level 2 gain vs measured extreme pruning, known P: range (bits)", rng(nt20, "gain_bits_vs_pruned_measured_known_P"),
+    add("Level 2 median gain over all instances, unknown P / known P (bits)",
+        "%.1f / %.1f" % (np.median([r["gain_bits_vs_best_measured_unknown_P"] for r in nt20]),
+                         np.median([r["gain_bits_vs_best_measured_known_P"] for r in nt20])),
         "estimated", "BKZ-20 non-trivial instances")
     for d, a, b, c1, c2 in zip(ds, gu, gk, cq_med, cc_med):
         add("Level 2 median gain at d = %d, unknown P / known P (bits)" % d, "%.1f / %.1f" % (a, b), "estimated",
             "median log2 cost: quantum %.1f Toffoli, classical %.1f AND" % (c1, c2))
+    add("Level 2 median gain with re-randomisation priced at 2^12 nodes (first version), unknown P / known P",
+        "%.1f / %.1f" % (np.median([r["gain_bits_vs_pruned_preproc_2^12_unknown_P"] for r in nt20
+                                    if r["gain_bits_vs_pruned_preproc_2^12_unknown_P"] is not None]),
+                         np.median([r["gain_bits_vs_pruned_preproc_2^12_known_P"] for r in nt20
+                                    if r["gain_bits_vs_pruned_preproc_2^12_known_P"] is not None])),
+        "estimated", "for comparison: the BKZ-20 re-reduction it ran costs 2^13 to 2^16.5 nodes (measured)")
+    add("median log2 nodes of one BKZ-20 re-reduction, per dimension",
+        " ".join("d%d: %.1f" % (d, m) for d, m in zip(*per_d_median(nt20, "log2_reduction_nodes_mean"))),
+        "measured", "fplll C++ BKZ node counter, mean over 48 trials, median over instances")
+    add("median fraction of trials whose re-reduced basis already holds a solution",
+        round(float(np.median([r["pruned_trivial_fraction"] for r in nt20])), 2), "measured",
+        "the re-reduction, not the pruned tree, found it; counted as a classical success")
     add("Level 2 trend of the median gain (bits per dimension), unknown P", round(g1u, 3), "estimated",
         "line through the per-d medians, d >= 36; <= 0 means the gap does not close in the measured range")
     add("Level 2 trend of the median gain (bits per dimension), known P", round(g1k, 3), "estimated", "same, known P")
     add("Level 2 crossover dimension fitted from the trend, unknown P", round(d_cross_u, 0) if math.isfinite(d_cross_u) else "none",
         "estimated", "median gain = %.3f d %+.2f" % (g1u, g0u))
+    add("Level 2 crossover dimension fitted from the trend, known P", round(d_cross_k, 0) if math.isfinite(d_cross_k) else "none",
+        "estimated", "median gain = %.3f d %+.2f" % (g1k, g0k))
     # where a crossover needs to be: quantum ~ 3.1 sqrt(1/P) C_it, classical ~ nodes C_node, 1/P ~ nodes 2^delta_m
     dmax = max(ds)
     C_it_max = float(np.median([r["iteration_toffoli"] for r in nt20 if r["d"] == dmax]))
     C_node_max = float(np.median([r["node_and"] for r in nt20 if r["d"] == dmax]))
     add("for reference: crossover against the single-target pruner model", round(-g0s / g1s, 0) if g1s > 0 else "none",
         "estimated", "that model ignores the other solutions and overstates the classical cost")
-    add("median measured success per pruned tree", round(float(np.median([r["pruned_successes"] / r["pruned_trials"] for r in nt20])), 3),
-        "measured", "48 re-randomised trees per instance")
-    add("median log2(single-target model nodes / measured nodes)",
-        round(float(np.median([r["log2_pruned_nodes_model_single"] - r["log2_pruned_nodes_measured"] for r in nt20])), 2),
-        "measured / estimated", "how much the one-target model overstates classical cost")
+    add("median measured success per pruned tree, with the pruner's coefficients",
+        round(float(np.median([r["pruned_successes_fixed_coefficients"] / r["pruned_trials"] for r in nt20])), 3),
+        "measured", "48 re-randomised trees per instance; the one-target model predicts 1 to 2 % at d = 56")
+    add("median log2(single-target model nodes / measured nodes), both at 2^12 nodes per re-randomisation",
+        round(float(np.median([r["log2_pruned_nodes_model_single"] - r["log2_pruned_nodes_preproc_2^12"] for r in nt20])), 2),
+        "measured / estimated", "how much the one-target model overstates classical cost, at its own price")
     add("gain vs best-first discrete pruning, unknown P: range (bits)", rng(nt, "gain_bits_vs_bestfirst_unknown_P"),
         "estimated", "cells counted on a 2^-10 grid, O(d^2) decode per cell")
     add("gain vs full enumeration tree, unknown P: range (bits)", rng(nt, "gain_bits_vs_full_measured_unknown_P"),
         "estimated", "measured node counts x C_node")
     delta = float(np.median([r["log2_1_over_P_true"] - r["log2_pruned_nodes_model_single"] for r in nt20]))
-    delta_m = float(np.median([r["log2_1_over_P_true"] - r["log2_pruned_nodes_measured"] for r in nt20]))
+    delta_m = float(np.median([r["log2_1_over_P_true"] - r["log2_best_nodes_measured"] for r in nt20]))
     need = 2 * math.log2(GROVER_C_UNKNOWN * C_it_max / C_node_max) + delta_m
-    have = float(np.median([r["log2_pruned_nodes_measured"] for r in nt20 if r["d"] == dmax]))
-    add("classical pruned nodes a crossover needs at d = %d (log2), unknown P" % dmax, round(need, 1), "estimated",
+    need_k = 2 * math.log2(math.pi / 4 * C_it_max / C_node_max) + delta_m
+    have = float(np.median([r["log2_best_nodes_measured"] for r in nt20 if r["d"] == dmax]))
+    add("classical nodes a crossover needs at d = %d (log2), unknown P" % dmax, round(need, 1), "estimated",
         "2 log2(3.1 C_it / C_node) + median(log2(1/P) - log2 nodes); C_it = %.0f, C_node = %.0f" % (C_it_max, C_node_max))
-    add("classical pruned nodes measured at d = %d (log2, median)" % dmax, round(have, 1), "measured",
-        "48 re-randomised trees per instance")
+    add("classical nodes a crossover needs at d = %d (log2), known P" % dmax, round(need_k, 1), "estimated",
+        "same with pi/4 in place of 3.1 (M4's convention)")
+    add("classical nodes measured at d = %d (log2, median)" % dmax, round(have, 1), "measured",
+        "best measured classical enumeration, 48 re-randomised trees per instance")
     ratio = float(np.median([r["iteration_toffoli"] / r["classical_sample_and"] for r in nt]))
+    add("fixed point: solution pairs +-v the circuit never marks / listed solution pairs",
+        "%d / %d" % (sum(r["missed_solution_pairs"] for r in rows), sum(r["solutions"] for r in rows)), "measured",
+        "every instance with a solution; smallest missed norm %.4f R" % min(r["min_missed_norm_over_R"] for r in rows))
+    add("fixed point: largest norm / R among marked listed vectors", round(max(r["max_marked_norm_over_R"] for r in rows), 4),
+        "measured", "vectors are listed up to 1.03 R (1.01 R at d >= 52); m9_mass_check finds no marked vector outside the list")
     add("median log2(1/P) - log2(single-target model nodes)", round(delta, 2), "measured / estimated", "BKZ-20 non-trivial")
-    add("median log2(1/P) - log2(measured pruned nodes)", round(delta_m, 2), "measured", "BKZ-20 non-trivial")
+    add("median log2(1/P) - log2(best measured classical nodes)", round(delta_m, 2), "measured", "BKZ-20 non-trivial")
     add("median Toffolis per iteration / ANDs per classical sample", round(ratio, 2), "measured", "M8 formula")
     with open(os.path.join(OUT, "m9_tag_summary.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["quantity", "value", "label", "how"])
         w.writeheader()
         w.writerows(summary)
-
-    # Level 3: extrapolation to ML-KEM block sizes (M5's beta), per SVP call. The estimator's
-    # enumeration fits are single-target SVP-call costs, so log2(1/P) = fit + delta (single-target)
-    it = [(r["d"], r["iteration_toffoli"]) for r in rows if r["beta"] == 20]
-    cq = np.polyfit([d for d, _ in it], [c for _, c in it], 2)          # Toffolis per iteration ~ quadratic in d
-    wx, Wc, Wn = 5, 15, 20                                              # fixed precision of the toy circuits
-    ml = []
-    for name, beta in (("ML-KEM-512", 406), ("ML-KEM-768", 624), ("ML-KEM-1024", 874)):
-        C_it = float(np.polyval(cq, beta))
-        C_node = 2 * Wc + 4 * Wn + 2 * wx
-        # Toffoli depth of one iteration: the chain x_i -> centre lookup -> add into C_(i-1) -> x_(i-1)
-        # is sequential (tags + offset ~ 5, add into the top bits 2 wx, lookup 2^wx, Cuccaro add 2 Wc per
-        # level), twice (compute, uncompute); everything else assumed parallel (optimistic for quantum)
-        depth_it = 2 * beta * (5 + 2 * wx + 2 ** wx + 2 * Wc)
-        for fitname, fn in (("ABLR21", ablr21), ("ABFKSW20", abfksw20), ("CheNgu12", chengu12)):
-            n = fn(beta)
-            logN = n + delta                                            # log2(1/P)
-            q = math.log2(GROVER_C_UNKNOWN) + 0.5 * logN + math.log2(C_it)
-            depth_cost = {}
-            for D in (40, 64, 96):
-                # at most 2^D / depth_it sequential iterations; beyond that, split the search space
-                # into S = N / k_max^2 parts searched in parallel: cost ~ N C_it / k_max
-                log_kmax = D - math.log2(depth_it)
-                depth_cost[D] = q if log_kmax >= 0.5 * logN else (math.log2(GROVER_C_UNKNOWN) + logN - log_kmax
-                                                                 + math.log2(C_it))
-            ml.append({"variant": name, "beta": beta, "enumeration_fit": fitname,
-                       "log2_classical_enum_nodes": round(n, 1),
-                       "log2_classical_enum_and": round(n + math.log2(C_node), 1),
-                       "log2_classical_sieve_per_call_BDGL16": round(0.292 * beta + 16.4, 1),
-                       "log2_quantum_tag_toffoli_no_depth_limit": round(q, 1),
-                       "log2_quantum_tag_toffoli_maxdepth_2^40": round(depth_cost[40], 1),
-                       "log2_quantum_tag_toffoli_maxdepth_2^64": round(depth_cost[64], 1),
-                       "log2_quantum_tag_toffoli_maxdepth_2^96": round(depth_cost[96], 1),
-                       "log2_iteration_toffoli": round(math.log2(C_it), 1),
-                       "log2_iteration_toffoli_depth": round(math.log2(depth_it), 1),
-                       "assumes": "log2(1/P) = log2(single-target nodes) + %.2f (toy median); Toffolis per "
-                                  "iteration extrapolated quadratically from d <= %d at fixed precision; sieve cost "
-                                  "2^(0.292 beta + 16.4) per call is the estimator's BDGL16 model (its own "
-                                  "operation unit, not AND gates)" % (delta, max(d for d, _ in it)),
-                       "label": "estimated (extrapolation; fits sourced from lattice-estimator reduction.py)"})
-    with open(os.path.join(OUT, "m9_mlkem_extrapolation.csv"), "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(ml[0]))
-        w.writeheader()
-        w.writerows(ml)
-    for m in ml:
-        if m["enumeration_fit"] == "ABLR21":
-            print(m["variant"], {k: v for k, v in m.items() if k.startswith("log2")})
 
     # ---------------------------------------------------------------- figure
     with open(os.path.join(OUT, "m4_compare.csv")) as f:
@@ -334,35 +321,39 @@ def main():
         bx.plot([r["d"] + dx for r in pts], [r[key] for r in pts], mk, color=c, ms=4, mec="white", mew=0.5,
                 alpha=0.9, label=lab)
     bx.plot(ds, cq_med, "-", color=SERIES[0], lw=1.4)
-    bx.plot(ds, cc_med, "-", color=SERIES[2], lw=1.4)
+    bx.plot(ds, cc_med, "-", color=SERIES[2], lw=1.4, label="median of the best measured classical")
     bx.set_xlabel("lattice dimension d (BKZ-20, non-trivial instances)")
     bx.set_ylabel("log2 expected Toffoli (quantum) / AND (classical) gates")
-    bx.set_title("Level 2: against the best classical enumeration")
+    bx.set_title("Level 2: costs per instance")
     bx.legend(fontsize=6.8, loc="upper left")
     # right: the gap and where it closes
     pts = [r for r in nt20]
-    cx.plot([r["d"] for r in pts], [r["gain_bits_vs_pruned_measured_unknown_P"] for r in pts], "o", color=SERIES[0],
+    cx.plot([r["d"] for r in pts], [r["gain_bits_vs_best_measured_unknown_P"] for r in pts], "o", color=SERIES[0],
             ms=4, alpha=0.45, mec="white", mew=0.4, label="per instance, unknown P")
     cx.plot(ds, gu, "o-", color=SERIES[0], lw=1.6, ms=6, label="median, unknown P")
     cx.plot(ds, gk, "D-", color=SERIES[5], lw=1.2, ms=4, label="median, known P (M4's convention)")
+    cx.plot(ds, gold, ":", color="#8a8985", lw=1.0,
+            label="median, unknown P, re-randomisation at 2^12 nodes\n(first version: understated classical cost)")
     _, gsm = per_d_median(nt20, "gain_bits_vs_pruned_model_single_unknown_P")
     cx.plot(ds, gsm, "x--", color="#8a8985", lw=1.0, ms=5,
             label="median, unknown P, against fplll's one-target model\n(ignores the other solutions: flatters quantum)")
     cx.axhline(0, color="#0b0b0b", lw=0.8)
-    cx.text(0.03, 0.97, "a crossover needs classical searches of ~2^%.0f nodes\n(measured at d = %d: 2^%.1f), estimated" % (need, dmax, have),
+    cx.text(0.03, 0.97, "unknown P: a crossover needs classical searches of ~2^%.0f nodes\n"
+                        "(measured at d = %d: 2^%.1f), estimated" % (need, dmax, have),
             transform=cx.transAxes, va="top", fontsize=7.5)
-    cx.set_ylim(-10, 4)
+    cx.set_ylim(-17, 6)
     cx.set_xlabel("lattice dimension d (BKZ-20, non-trivial instances)")
-    cx.set_ylabel("quantum gain over measured extreme pruning (bits)")
-    cx.set_title("Level 2: no crossover up to d = %d" % dmax)
+    cx.set_ylabel("quantum gain over the best measured classical (bits)")
+    cx.set_title("Level 2: gain over the best measured classical")
     cx.legend(fontsize=6.6, loc="lower left")
     note(fig, "Estimated from measured inputs: exact sampler probabilities (all solutions listed by full enumeration), "
               "Toffoli counts of the verified circuits (M6, M8), fplll node counts and 48 re-randomised pruned trees per instance.\n"
               "Left: M4's convention (known P, repeated until success). Middle and right: unknown P (3.1/sqrt(P), Doriguello et al. "
-              "Fact 7) unless marked. Gate counts only: no error correction, no depth limit, classical node = %d AND gates." % rows[0]["node_and"])
+              "Fact 7) unless marked. Gate counts only: no error correction, no depth limit, classical node = %d to %d AND gates."
+              % (min(r["node_and"] for r in nt20), max(r["node_and"] for r in nt20)))
     fig.tight_layout(rect=(0, 0.08, 1, 1))
     fig.savefig(os.path.join(OUT, "m9_tag_compare.png"), dpi=160)
-    print("wrote m9_tag_compare.csv, m9_tag_summary.csv, m9_mlkem_extrapolation.csv and m9_tag_compare.png")
+    print("wrote m9_tag_compare.csv, m9_tag_summary.csv and m9_tag_compare.png")
 
 
 if __name__ == "__main__":
