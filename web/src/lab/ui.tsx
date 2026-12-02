@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Job, Label } from './api'
 
 export const TAG: Record<Label, [string, string]> = {
-  measured: ['t-m', 'Measured'], sourced: ['t-s', 'Sourced'], estimated: ['t-e', 'Estimated'], assumed: ['t-a', 'Your input'],
+  measured: ['t-m', 'Measured'], sourced: ['t-s', 'Sourced'], estimated: ['t-e', 'Estimated'], assumed: ['t-a', 'Your input'], unknown: ['t-b', 'Unknown'],
 }
 
 export function Tag({ label, text }: { label: Label; text?: string }) {
