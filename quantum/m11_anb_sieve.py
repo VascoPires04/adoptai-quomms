@@ -31,8 +31,10 @@ Pipeline
 --------
 1. beta: primal Core-SVP beta from results/core_svp_mlkem.csv (ML-KEM,
    security-estimates), results/maul_security.csv (Maul, dake_estimator
-   Maul.py), results/afs_security.csv (AFS-MLKEM, security-estimates). Never
-   hardcoded. D = round(beta - d4f_ducas18(beta)) (quantum/model/d4f.py, as
+   Maul.py), results/afs_security.csv (AFS-MLKEM, security-estimates),
+   results/frodo_security.csv (FrodoKEM, security-estimates; covers
+   eFrodoKEM, same lattice parameters). Never hardcoded. The dual Core-SVP
+   beta from the same file and tool is carried as information only. D = round(beta - d4f_ducas18(beta)) (quantum/model/d4f.py, as
    Part B), and D = beta as a sensitivity.
 2. Logical counts: quantum/model/doriguello_hashing.py (k, t, |C|; CX rules)
    on top of quantum/model/doriguello.py (Toffoli, logical qubits).
@@ -82,6 +84,12 @@ PAPER = "2024/1692"
 MLKEM_CSV = os.path.join("results", "core_svp_mlkem.csv")
 MAUL_CSV = os.path.join("results", "maul_security.csv")
 AFS_CSV = os.path.join("results", "afs_security.csv")
+FRODO_CSV = os.path.join("results", "frodo_security.csv")
+BETA_CSVS = (MLKEM_CSV, MAUL_CSV, AFS_CSV, FRODO_CSV)
+EFRODO_NOTE = ("covers eFrodoKEM (same lattice parameters n, q, sigma; "
+               "FrodoKEM spec 2025-10-07)")
+DUAL_LABEL = ("estimated (information only: dual Core-SVP beta, same tool "
+              "and file as the primal beta; no sieve rows use it)")
 
 U64 = 2**64
 SAFE_LOGICAL_QUBITS = (U64 - 1) // 1000
@@ -156,43 +164,64 @@ def _one(values: List[Tuple], what: str) -> Tuple:
     return s.pop()
 
 
-def read_betas(repo_rel=(MLKEM_CSV, MAUL_CSV, AFS_CSV)) -> List[Dict[str, Any]]:
+def read_betas(repo_rel=BETA_CSVS) -> List[Dict[str, Any]]:
     """Primal Core-SVP beta per scheme and level. Rule for all: attack =
     primal, classical Core-SVP cost-model row (the beta is the same in the
-    quantum and paranoid rows)."""
-    mlkem, maul, afs = repo_rel
+    quantum and paranoid rows). The dual beta comes from the same rule with
+    attack = dual (information only). FrodoKEM is appended last, so the row
+    ids of the other schemes do not move."""
+    mlkem, maul, afs, frodo = repo_rel
     out: List[Dict[str, Any]] = []
     rule = "primal Core-SVP beta (classical Core-SVP row; same beta in all Core-SVP rows)"
 
-    rows = [r for r in _rows(mlkem) if r["attack"] == "primal"
-            and r["cost_model"].startswith("Core-SVP 0.292*beta")]
-    for level in sorted({r["level"] for r in rows}, key=int):
-        rs = [r for r in rows if r["level"] == level]
-        name, beta, commit = _one([(r["param_set"], r["block_size"],
-                                    r["tool_commit"]) for r in rs],
-                                  f"ML-KEM level {level}")
-        out.append({"scheme": "ML-KEM", "param_set": name.split(" ")[0],
-                    "level": int(level), "beta": int(beta),
-                    "tool": "security-estimates MLWE_security.LWE_primal_cost",
-                    "tool_commit": commit, "file": mlkem})
+    all_ml = _rows(mlkem)
+    for attack in ("primal", "dual"):
+        rows = [r for r in all_ml if r["attack"] == attack
+                and r["cost_model"].startswith("Core-SVP 0.292*beta")]
+        for level in sorted({r["level"] for r in rows}, key=int):
+            rs = [r for r in rows if r["level"] == level]
+            name, beta, commit = _one([(r["param_set"], r["block_size"],
+                                        r["tool_commit"]) for r in rs],
+                                      f"ML-KEM level {level} {attack}")
+            if attack == "primal":
+                out.append({"scheme": "ML-KEM",
+                            "param_set": name.split(" ")[0],
+                            "level": int(level), "beta": int(beta),
+                            "tool": ("security-estimates "
+                                     "MLWE_security.LWE_primal_cost"),
+                            "tool_commit": commit, "file": mlkem})
+            else:
+                b = next(x for x in out if x["scheme"] == "ML-KEM"
+                         and x["level"] == int(level))
+                assert b["tool_commit"] == commit
+                b["beta_dual"] = int(beta)
 
-    for rel, family, tool_prefix in ((maul, "Maul", "dake_estimator Maul.py"),
-                                     (afs, "AFS-MLKEM",
-                                      "security-estimates")):
-        rows = [r for r in _rows(rel) if r["tool"].startswith(tool_prefix)
-                and r["attack"] == "primal"
+    def _size(s: str) -> int:
+        return int(s.split("-")[-1]) if "-" in s else int(s[4:])
+
+    for rel, family, tool_prefix, note in (
+            (maul, "Maul", "dake_estimator Maul.py", ""),
+            (afs, "AFS-MLKEM", "security-estimates", ""),
+            (frodo, "FrodoKEM", "security-estimates", EFRODO_NOTE)):
+        allr = [r for r in _rows(rel) if r["tool"].startswith(tool_prefix)
                 and r["cost_model"] == "Core-SVP classical"]
-        for scheme in sorted({r["scheme"] for r in rows},
-                             key=lambda s: int(s.split("-")[-1])
-                             if family == "AFS-MLKEM" else int(s[4:])):
+        rows = [r for r in allr if r["attack"] == "primal"]
+        for scheme in sorted({r["scheme"] for r in rows}, key=_size):
             rs = [r for r in rows if r["scheme"] == scheme]
             level, beta, commit, tool = _one(
                 [(r["level"], r["beta"], r["tool_commit"], r["tool"])
                  for r in rs], scheme)
+            dual = _one([(r["level"], r["beta"], r["tool_commit"], r["tool"])
+                         for r in allr if r["scheme"] == scheme
+                         and r["attack"] == "dual"], f"{scheme} dual")
+            assert dual[0] == level and dual[2:] == (commit, tool)
             out.append({"scheme": family, "param_set": scheme,
                         "level": int(level), "beta": int(beta),
+                        "beta_dual": int(dual[1]), "scheme_note": note,
                         "tool": tool, "tool_commit": commit, "file": rel})
     for r in out:
+        r.setdefault("scheme_note", "")
+        r["beta_dual_label"] = DUAL_LABEL
         r["attack"] = "primal"
         r["rule"] = rule
         r["beta_source"] = (f"{r['tool']} {r['tool_commit'][:7]}, {r['file']}, "
@@ -207,7 +236,8 @@ def read_betas(repo_rel=(MLKEM_CSV, MAUL_CSV, AFS_CSV)) -> List[Dict[str, Any]]:
 
 BETA_COLUMNS = ["scheme", "param_set", "level", "beta", "beta_label",
                 "beta_source", "tool", "tool_commit", "file", "attack", "rule",
-                "d4f_ducas18", "D_d4f", "D_beta", "D_label"]
+                "d4f_ducas18", "D_d4f", "D_beta", "D_label",
+                "beta_dual", "beta_dual_label", "scheme_note"]
 D_LABEL = {"d4f": ("estimated (D = round(beta - d4f), d4f Ducas18 as "
                    "lattice-estimator RC.Kyber.d4f, quantum/model/d4f.py; "
                    "rounding assumed)"),
@@ -343,6 +373,7 @@ SIEVE_COLUMNS = [
     "physical_code_distance_err_split", "physical_err_split_status",
     "physical_err_split_label",
     "cost_model", "inputs", "source", "scope",
+    "scheme_note",
 ]
 
 CX_PARTS_LABELS = ("qram=estimated (rule sourced, Lemma 9 proof p.22); "
@@ -414,6 +445,7 @@ def logical_row(b: Dict[str, Any], d_rule: str, sieve: str, hashing: str,
     return {
         "headline": "yes" if headline else "no",
         "scheme": b["scheme"], "param_set": b["param_set"],
+        "scheme_note": b.get("scheme_note", ""),
         "level": b["level"], "beta": b["beta"],
         "beta_label": b["beta_label"], "beta_source": b["beta_source"],
         "d_rule": "D = round(beta - d4f)" if d_rule == "d4f" else "D = beta",
@@ -738,7 +770,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         _write(os.path.join(args.out_dir, name), cols, rs, args.replace)
 
     inputs = {rel: _sha256(os.path.join(REPO, rel))
-              for rel in (MLKEM_CSV, MAUL_CSV, AFS_CSV)}
+              for rel in BETA_CSVS}
     code = {rel: _sha256(os.path.join(REPO, rel)) for rel in (
         "quantum/m11_anb_sieve.py", "quantum/anb_estimate.py",
         "quantum/model/doriguello_hashing.py", "quantum/model/doriguello.py",
@@ -746,9 +778,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     descriptions = {
         "m11_beta_inputs.csv": (
             "M11 inputs: primal Core-SVP beta per scheme and level, read from "
-            "committed CSVs (ML-KEM and AFS-MLKEM: security-estimates; Maul: "
-            "dake_estimator Maul.py), and the sieve dimension D = round(beta "
-            "- d4f_ducas18(beta)) with D = beta as a sensitivity."),
+            "committed CSVs (ML-KEM, AFS-MLKEM and FrodoKEM: "
+            "security-estimates; Maul: dake_estimator Maul.py), and the sieve "
+            "dimension D = round(beta - d4f_ducas18(beta)) with D = beta as a "
+            "sensitivity. FrodoKEM rows cover eFrodoKEM. beta_dual: dual "
+            "Core-SVP beta, information only."),
         "m11_d400_check.csv": (
             "M11 check: 2024/1692 Tables 3 (p.38) and 4 (p.40) hashing rows "
             "at D = 400. printed columns sourced; model columns estimated "
@@ -807,8 +841,11 @@ def main(argv: Optional[List[str]] = None) -> int:
             "net_bits": "not reported in M11 (Part B only); " + DECISIONS,
         },
         "beta_source": ("primal Core-SVP beta: security-estimates 75c2694 "
-                        "(ML-KEM, AFS-MLKEM), dake_estimator Maul.py 883bf0f "
-                        "(Maul); decided, " + DECISIONS),
+                        "(ML-KEM, AFS-MLKEM, FrodoKEM; FrodoKEM covers "
+                        "eFrodoKEM), dake_estimator Maul.py 883bf0f (Maul); "
+                        "decided, " + DECISIONS + ". Dual Core-SVP beta in "
+                        "m11_beta_inputs.csv, information only: the dual "
+                        "attack's extra steps are not costed."),
         "priced_qram_physical": priced_qram_summary(rows),
         "error_budget": {
             "primary": (f"anb error_total = {ERROR_PER_ITERATION} for ONE "
