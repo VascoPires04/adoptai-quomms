@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useJob } from '../api'
 import { Chart, Field, fB, Kpis, Legend, Num, Range, RunPanel, Seg, Table } from '../ui'
+import { useLookup } from './QuantumLookup'
 
 interface P { d: number; q: number; b: number; N: 4 | 8 | 16 | 32; seed: number; simulate: boolean; extra_iterations: number }
 interface Result {
@@ -15,7 +16,24 @@ const PRESETS: Record<string, Partial<P>> = {
   'Setting B (d 12, N 16)': { d: 12, q: 61, b: 5, N: 16 },
 }
 
+type Mode = 'lookup' | 'toy'
+
+/** Two modes (Amendment 2, briefs 2026-12-02): the lookup of precomputed rows, and the toy Grover circuit.
+ *  Both hooks run on every render so the hook order never changes; only the active mode is shown.
+ *  `server` is false in lookup mode: it needs no backend, so the Lab hides the Offline badge. */
 export function Quantum() {
+  const [mode, setMode] = useState<Mode>('lookup')
+  const toy = Toy()
+  const look = useLookup()
+  const cur = mode === 'lookup' ? look : toy
+  const side = <>
+    <Field label="Mode"><Seg<Mode> value={mode} onChange={setMode} options={[['lookup', 'Lookup'], ['toy', 'Toy circuit']]} /></Field>
+    {cur.side}
+  </>
+  return { side, main: cur.main, server: mode === 'toy' }
+}
+
+function Toy() {
   const [p, setP] = useState<P>({ d: 8, q: 31, b: 5, N: 8, seed: 0, simulate: true, extra_iterations: 2 })
   const set = (q: Partial<P>) => setP({ ...p, ...q })
   const { job, log, error, submit, cancel, busy } = useJob<Result>('quantum')

@@ -1,7 +1,7 @@
 // Client for the dashboard API (api/main.py). Same origin: in development Vite proxies /api.
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-export type Label = 'measured' | 'sourced' | 'estimated' | 'assumed'
+export type Label = 'measured' | 'sourced' | 'estimated' | 'assumed' | 'unknown'
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled' | 'timeout'
 
 export interface Job<R = any> {
