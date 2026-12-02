@@ -13,3 +13,6 @@
 [submodule "external/leaky-LWE-Estimator"]
 	path = external/leaky-LWE-Estimator
 	url = https://github.com/lducas/leaky-LWE-Estimator
+[submodule "external/anb-estimator"]
+	path = external/anb-estimator
+	url = https://github.com/Alice-Bob-SW/anb-estimator
