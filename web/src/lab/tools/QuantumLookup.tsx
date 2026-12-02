@@ -227,6 +227,9 @@ export function Assumptions({ d, s, fit }: { d: M11Data; s: M11Sel; fit: string 
       <li>anb-estimator 0.4.0, cat qubits and repetition code. Default hardware: assumed, unchecked (no source states its values).</li>
       <li>About 65 % of the CX gates (free-memory rows) are the multipliers' inner adders: assumed, counted from Gidney's adder, which 2024/1692 cites.</li>
     </ul>
+    <h4>Where the numbers come from</h4>
+    <p>The circuits for one Grover search are the published designs of Doriguello et al. (2024/1692, Sec 8.1); their logical qubit and gate counts go into Alice &amp; Bob's estimator (anb-estimator 0.4.0), which returns physical cat qubits, code distance and a serial time per Grover step.</p>
+    <p>Years are that time per step times the number of Grover steps, divided by 3.156 × 10<sup>7</sup> seconds; every row was computed beforehand, so nothing runs when you change a control.</p>
     <h4>Gate count</h4>
     <p>One CX count is used: the base count, with Gidney's adder rule. Sensitivity (assumed): all CX × 0.5 to × 2 gives {q(h)} to {q(x2)} physical qubits and {t(h)} to {t(x2)} per Grover step; without the multipliers' inner adders, {q(nm)} qubits and {t(nm)} per step. Years are given for the base count only.</p>
     <h4>Other outputs for this row</h4>

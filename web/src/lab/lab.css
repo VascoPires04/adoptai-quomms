@@ -312,3 +312,33 @@ input.bad{border-color:var(--bad)!important;outline:1px solid var(--bad)}
 .q-src dl{display:grid;grid-template-columns:120px 1fr;gap:4px 12px;margin-top:6px}.q-src dt{color:var(--tx)}.q-src dd{word-break:break-word}
 .q-cav{margin:4px 0;padding-left:18px;line-height:1.6;max-width:860px}.q-cav li::marker{color:var(--ac2)}
 @media (max-width:760px){.q-keys,.q-keys.sm{grid-template-columns:1fr}.q-bar{grid-template-columns:96px 1fr 56px}.q-src dl{grid-template-columns:1fr}}
+/* ---------------------------------------------------------------- explainer animations (an-*): shell for the Quantum "How it works" (same look as ls-*) */
+.an{margin:0;max-width:780px}
+.an-scene{position:relative;border:1px solid var(--ln);border-radius:4px;overflow:hidden;background:#0B1014}
+.an-scene>svg{display:block;width:100%}
+.an-ov{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:8px}
+.an-play{width:38px;height:38px;border-radius:50%;border:0;background:var(--ac);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.an-play svg{width:13px;height:13px;fill:#10140D}
+.an-rs{width:32px;height:32px;border-radius:50%;border:1px solid var(--ln2);background:var(--bg);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.an-rs svg{width:13px;height:13px;fill:var(--mu);stroke:var(--mu)}.an-rs:hover{border-color:var(--ac)}
+.an-clk{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--tx);padding:3px 8px;border-radius:4px;background:color-mix(in srgb,var(--bg) 80%,transparent)}
+.an-spd{border:0;background:color-mix(in srgb,var(--bg) 80%,transparent);color:var(--mu);font:400 11px 'IBM Plex Sans',system-ui,sans-serif;padding:4px 6px;border-radius:4px;cursor:pointer}
+.an-spd:hover{color:var(--tx)}
+.an-ov .tg{background:color-mix(in srgb,var(--bg) 80%,transparent);padding:2px 6px;border-radius:3px}
+.an-cap{background:var(--bg2);border:1px solid var(--ln);border-radius:4px;padding:10px 12px;margin-top:8px;font-size:13.5px;line-height:1.55;min-height:48px;color:var(--tx)}
+.an-fld{display:block;margin-top:4px;font-size:11.5px;color:var(--ac)}
+@media(max-width:560px){.an-ov{left:8px;bottom:8px;gap:6px}.an-play{width:34px;height:34px}.an-cap{font-size:13px}}
+/* Quantum explainers: full-width rows, text left and animation right; stacked on narrow screens */
+.learn.learn-full{display:block}
+.axs{display:grid;gap:0}
+.ax{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;align-items:start;padding:30px 0;border-top:1px solid color-mix(in srgb,var(--ln) 70%,transparent)}
+.ax:first-child{border-top:0;padding-top:0}
+.ax-l h3{font-size:17px!important;margin-bottom:10px!important}
+.ax-l .lb p+p,.ax-l .lb .eqs+p{margin-top:10px}
+.ax-l .eq{grid-template-columns:92px auto minmax(0,1fr)}
+.ax-h{font-size:13px;font-weight:600;color:var(--tx);margin:16px 0 6px}
+.ax-k{font-size:12.5px;color:var(--mu);margin:14px 0 0;line-height:1.55}.ax-k b{color:var(--tx);font-weight:600}
+.ax-r .an{max-width:none}
+.lrd{max-width:760px;margin-top:22px;padding-top:24px;border-top:1px solid var(--ln)}
+@media(max-width:1000px){.ax{grid-template-columns:1fr;gap:18px}}
+@media(max-width:560px){.ax-l .eq{grid-template-columns:1fr;gap:6px}}
