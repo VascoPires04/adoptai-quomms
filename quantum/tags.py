@@ -2,7 +2,7 @@
 
 The search is Ludwig's quantum search reduction (ISAAC 2003; PhD thesis, TU Darmstadt, 2005, Ch. 4)
 over Aono-Nguyen discrete-pruning cells, with non-uniform (dyadic) weights on the tags; see
-quantum/README.md, "Relation to the literature (part 2)".
+quantum/README.md, "Relation to the literature (enumeration search)".
 
 The idea
 --------
