@@ -261,6 +261,10 @@ keeps growing with N.
 - **No threat to ML-KEM (sourced).** These circuits, sized for d ≤ 56, cannot be scaled to BKZ block sizes 406 to
   874, and the first version's extrapolation to them has been withdrawn. Bindel et al. (CRYPTO 2024) studied the
   stronger backtracking version of quantum enumeration under depth limits; see "ML-KEM" below.
+- **Not on the Alice & Bob roadmap (estimated, M10).** On the published 2026–2034 generations only Neon (2034)
+  fits any measured non-trivial instance: the two at d = 28, 2 of 30. From d = 36 up every instance needs more
+  than Neon's 2,048 logical and 89,600 physical qubits under the anb model. M10 does not extrapolate to ML-KEM
+  sizes, for the same reason as above.
 
 ## Why this avoids QRAM
 
@@ -388,6 +392,7 @@ Run each one from the repository root inside the container. `python` is the G6K/
 | `qpython -m quantum.m9_tag_compare` | Costs per instance, in M4's unit (Toffoli vs AND gates of the same arithmetic): Level 1 against the same sampler run classically, Level 2 against the best measured classical enumeration (re-randomised extreme pruning or the full tree), and against best-first discrete pruning. | estimated (built on measured inputs) | `m9_tag_compare.csv`, `m9_tag_summary.csv`, `m9_tag_compare.png` |
 | `qpython -m quantum.m9_mass_check` | Monte Carlo through the emulator (2^24 samples per BKZ-20 non-trivial instance, d ≥ 36): sampler masses against M9's exact values, and any marked vector outside the list of solutions. | measured | `m9_mass_check.csv` |
 | `qpython -m pytest quantum/tests` | Unit tests, including the oracle against the emulator on every coin value of bases that overflow 5-bit coefficients (pytest is not in the Qiskit environment: `/opt/quantum-env/bin/pip install pytest` first). | measured | |
+| `python -m quantum.m10_anb_estimate` | Maps the measured M8/M9 logical counts to Alice & Bob's cat-qubit estimator and tests every non-trivial instance against the 2026–2034 roadmap generations. Needs `anb-estimator` (see `quantum/requirements-anb.txt`); add `--check-gates` in `qpython` to check the gate set. | estimated (anb model, from measured inputs; roadmap sourced) | `m10_anb_instances.csv`, `m10_anb_roadmap.csv`, `m10_anb_by_dimension.csv`, `m10_anb_budget.csv`, `m10_anb_summary.json`, `m10_anb_roadmap.png` |
 
 **Exact simulation of 2,000-qubit circuits:**
 - Apart from the H gates on the coins, every gate permutes basis states. So the state is at most 2^n
@@ -546,6 +551,77 @@ question has been studied for the stronger algorithm, quantum backtracking over 
     various unknown quantities being favorable to the attacker."
 - **This toy claims no break and no change to M5's figures.**
 
+### M10: on the Alice & Bob roadmap (estimated, from measured inputs)
+
+M10 takes the measured M8/M9 logical counts and asks Alice & Bob's
+[`anb-estimator`](https://github.com/Alice-Bob-SW/anb-estimator) what a cat-qubit machine with repetition
+codes and magic-state factories would need. The estimator takes pre-layout
+`(qubits, CX, Toffoli)` counts, so the mapping is direct. The roadmap values are
+copied from [alice-bob.com/roadmap](https://alice-bob.com/roadmap/) (accessed 2026-12-02).
+`anb-estimator` is not in the main Docker image: its published wheel is CPython 3.11 and
+the image uses Python 3.12, so M10 runs from a separate 3.11 virtual environment
+(`python3.11 -m venv .venv-anb; .venv-anb/bin/pip install -r quantum/requirements-anb.txt`).
+The committed CSV/JSON/PNG are the outputs of that environment.
+
+**The estimator's gate set is compatible with the circuit.** The tag circuit uses only
+`X, Z, H, CX, CCX` (plus measurements), all listed in the estimator's supported set.
+The estimator prices one-qubit gates at zero; we also price every one-qubit gate as a CX
+(`oneq_as_cx`). On 29 of the 30 measured instances that changes the physical-qubit count by
+under 0.1 %; on d40_s4_b20 it pushes the code distance from 11 to 13 (+14.7 %). The runtime
+grows by at most 21 % (median 1.9 %). `python -m quantum.m10_anb_estimate --check-gates` builds a d = 8 circuit and
+checks the gate set and the closed-form one-qubit count (13.2 % of the two-qubit count
+there; 1.8–5.4 % at d = 28–56).
+
+**Roadmap fit, default error budget 1/3 (30 non-trivial BKZ-20 instances, d = 28–56):**
+
+| Generation | Year | Logical qubits | Physical qubits | Instances fitting |
+|---|---|---|---|---|
+| Helium | 2026 | — (prototype) | 18 | 0 / 30 |
+| Lithium | 2027 | 4 | 48 | 0 / 30 |
+| Beryllium | 2028 | 6 | 400 | 0 / 30 |
+| Carbon | 2030 | 200 | 3,600 | 0 / 30 |
+| Oxygen | 2032 | 1,024 | 40,000 | 0 / 30 |
+| Neon | 2034 | 2,048 | 89,600 | **2 / 30** (d = 28) |
+
+- **The first machine that fits any measured instance is Neon (2034).** It fits only the
+  two d = 28 instances (1,680 and 1,734 logical, 68,453 and 70,640 physical qubits). The
+  d = 36 instance misses on both counts (2,228 logical, 104,023 physical), and so does
+  every larger one.
+- **The oracle fix in PR #11 moved one instance off Neon.** Its guard bits widen every
+  circuit by 196 to 616 logical qubits here; before them d = 36 also fit Neon (3 / 30).
+- **The logical comparison is pre-layout.** The estimator adds routing patches (about
+  1.5× the circuit qubits) before it computes physical qubits, so the physical estimate
+  already includes them. If the roadmap's logical count is meant to include routing, the
+  logical fit is stricter, not looser.
+- **At a stricter 1 % total error budget the same two d = 28 instances fit Neon;** at
+  0.1 % one of them does (d28_s3_b20). The fit is therefore not an artefact of the
+  estimator's generous default error budget.
+- **The median d = 56 instance needs 158,458 physical qubits** (1.8× Neon) and 3,389
+  logical qubits (1.65× Neon); the d = 56 searches take 1.6 to 12.9 hours under the
+  estimator's cycle model.
+  The 104 M8 circuits are in `m8_tag_resources.csv`; M10 estimates only the 30
+  non-trivial ones, since the others need no search.
+
+**No ML-KEM level.** An earlier version of M10 fitted polynomials through the d ≤ 56 circuits
+and estimated one Grover iteration at β = 406 to 874. Those circuits use 5-bit coefficients
+and centres sized for d ≤ 56, so the fits say nothing about circuits at ML-KEM block sizes; the
+extrapolation was withdrawn with M9's Level 3. For ML-KEM, see "ML-KEM" above (Bindel et al.,
+CRYPTO 2024).
+
+**What M10 does not model.** The estimator is tuned for Shor-like circuits; it ignores
+one-qubit gates, does not use the roadmap's LER/clock values as constraints, and has no
+notion of the tag search's success probability beyond the error budget. The roadmap fit
+is a resource comparison, not a claim that a machine will exist on that date. The four
+papers in the reading list are context for the sieve and its resource analysis; the input
+to M10 is the measured gate count, not a new cryptanalytic model.
+
+Of the reading list, **Doriguello et al. (2024/1692)** is the closest in spirit: it prices
+Grover-based sieving in gates rather than asymptotics. M10 adds the cat-qubit hardware
+layer to that kind of count. **Chailloux–Loyer (2021/570)** is the quantum-walk sieve,
+which changes the search and is not modelled here; **G6K (2019)** is the classical
+preprocessing behind the BKZ-20 instances; **Engelberts et al. (2026)** is a k-tuple
+sieve, a different algorithm from the tag search.
+
 ## What part 2 does and does not show
 
 - **It shows** a concrete circuit for Ludwig's quantum search (with non-uniform tag weights) on a
@@ -558,8 +634,10 @@ question has been studied for the stronger algorithm, quantum backtracking over 
   dimension) and is 2.0 bits behind with P unknown, with no sign of the gap opening in its favour up to
   d = 56. The classical side here is fplll's enumeration with its default pruner; better-tuned pruning would only
   strengthen it.
-- **Gate counts only**, as in M4: no error correction, no clock speed, Clifford gates not priced. A logical
-  Toffoli costs far more than a classical AND, so every quantum figure here is optimistic.
+- **Gate counts only for M6–M9**, as in M4: no error correction, no clock speed, Clifford gates not priced. A
+  logical Toffoli costs far more than a classical AND, so every quantum figure here is optimistic. M10 adds the
+  cat-qubit error-correction model and shows that pricing every one-qubit gate as a CX does not change the
+  roadmap conclusion; it still uses the estimator's other assumptions (Shor-tuned cost model, no LER target).
 - **Known vs unknown P.** M4's convention (known P) gives the quantum side about 2 bits more than the
   unknown-P rule of Doriguello et al. Both are reported.
 - **What is not measured.**
