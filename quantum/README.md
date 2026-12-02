@@ -556,13 +556,18 @@ bits. Net bits stay in Part B (`quantum/model/doriguello_run.py`).
   `dake_estimator` `Maul.py` 883bf0f for Maul. This was decided on 2026-12-02. D = round(β − d4f(β))
   (Ducas 2018), and D = β as a sensitivity.
 - The list size has two models. One is the paper fit (Sec 8.2). The other is the heuristic
-  $(4/3)^{D/2}$. The paper fit was simulated for $40 \le D \le 71$ (App A). Every row above that is
-  flagged `extrapolated = yes`.
+  $(4/3)^{D/2}$. The paper states no fit range. Appendix A ran GaussSieve for $40 \le D \le 71$. The
+  NV $|S|$ fit is from Nguyen and Vidick. We take $D \le 71$ as the fit range (assumed). Every row
+  above it is flagged `extrapolated = yes`. The heuristic edge keeps $|L| = D|S|$ in the NV balance;
+  the heuristic sets only $|S|$.
 
 **CX rule.** The paper gives no full CX count. M11 counts the CNOTs the paper gives (Gauss extra
 CNOTs, multiplier copies, Lemma 9 QRAM blocks). It adds $5\kappa-3$ CX forward and $5\kappa-3$ inverse
-per adder, counted from Gidney 2018 Fig 4(b). Comparators follow the adder rule. The internal adders
-of each multiplier use the same rule, $(\kappa-1)(5\kappa-6)$ CX per multiplier. That term is assumed.
+per adder, counted from Gidney 2018 Fig 4(b) (assumed: Gidney prints no CX count). Comparators follow
+the adder rule (assumed). The internal adders of each multiplier use the same rule,
+$(\kappa-1)(5\kappa-6)$ CX per multiplier (assumed). That term is about 65 % of the CX per iteration
+in the headline rows, and CX drives the serial runtime. Setting it to 0 gives CX $\times 0.35$, outside
+the band below. So M11 adds a sensitivity with that term at 0 (`*_no_mult_adders` columns, assumed).
 Diffusion and hashing add 0 CX. The CX total is estimated. A band of $\times 0.5$ and $\times 2$ on
 all CX is assumed.
 
@@ -584,9 +589,14 @@ model.
 serial runtime per iteration times the number of iterations. The code distance is chosen for one
 iteration, so the scaled runtime is a lower bound. It is a lower bound on the serial anb runtime of
 one search, not a lower bound on attack time. A sensitivity splits $10^{-3}$ over all iterations.
+It fails on 574 of 576 rows, including every headline row: anb-estimator 0.4.0 finds no code
+parameter for the needed logical error rate (about $10^{-24}$ to $10^{-31}$). So there is no
+whole-search estimate to set against the lower bound.
 
-**LSF sensitivity.** The printed LSF values reproduce only with $\alpha = 0.5134$, back-solved from the
-printed $t$ at D = 400. At other D, $\alpha$ is held constant (assumed). LSF rows are sensitivity
+**LSF sensitivity.** $\alpha = 0.5134$ is back-solved from the printed $t$ at D = 400, so $t$ matches by
+construction. But $|C| = N\,t\,\mathcal C_D(\alpha)^2$ is then 0.316 times the printed $|C|$ (an
+inconsistency in the paper). The D = 400 LSF rows use the printed $|C|$. The LSF sensitivity rows
+use the formula, so their $|C|$ is about 3.2 times below the paper's method. At other D, $\alpha$ is held constant (assumed). LSF rows are sensitivity
 rows, never headline rows.
 
 **anb-estimator.** The pinned reference copy is the submodule `external/anb-estimator` at tag

@@ -331,6 +331,11 @@ SIEVE_COLUMNS = [
     "physical_qubits_cx_x2",
     "physical_serial_runtime_anb_s_per_iteration_cx_x2",
     "physical_band_status", "physical_band_label",
+    # finding-5 sensitivity: multiplier internal adder CX set to 0
+    "logical_cx_per_iteration_no_mult_adders",
+    "physical_qubits_no_mult_adders",
+    "physical_serial_runtime_anb_s_per_iteration_no_mult_adders",
+    "physical_no_mult_adders_status", "physical_no_mult_adders_label",
     # error split sensitivity
     "anb_error_total_per_iteration_err_split", "physical_qubits_err_split",
     "physical_serial_runtime_anb_s_per_iteration_err_split",
@@ -366,8 +371,9 @@ def _hash_label(hashing: str) -> str:
 
 def _list_label(list_model: str) -> str:
     if list_model == H.LIST_FIT:
-        return "sourced (paper fit, evaluated at D)"
-    return "sourced (heuristic (4/3)^(D/2), o(D) dropped assumed)"
+        return "estimated (sourced formula, evaluated at D, extrapolated)"
+    return ("estimated (sourced formula (4/3)^(D/2), evaluated at D, "
+            "o(D) dropped)")
 
 
 def logical_row(b: Dict[str, Any], d_rule: str, sieve: str, hashing: str,
@@ -428,7 +434,11 @@ def logical_row(b: Dict[str, Any], d_rule: str, sieve: str, hashing: str,
         "p2_star": _sci(c["p2"]),
         "candidate_list_size": _sci(c["C"]),
         "hash_label": _hash_label(hashing),
-        "hash_method": c["method"],
+        "hash_method": c["method"] + (
+            "; heuristic edge: the NV balance keeps |L| = D|S| from Sec 8.2, "
+            "the heuristic sets only |S| = (4/3)^(D/2)"
+            if (sieve == G.NV and list_model == H.LIST_HEUR
+                and hashing in (H.ANGULAR, H.SPHERICAL)) else ""),
         "logical_qubits_prelayout": _sci(it["logical_qubits"] / LAYOUT_FACTOR),
         "logical_qubits_incl_layout_factor_2": _sci(it["logical_qubits"]),
         "logical_qubits_label": (
@@ -490,6 +500,13 @@ def physical_fields(row: Dict[str, Any], with_anb: bool = True
         return out
     base = anb_run(q, cx, tof, ERROR_PER_ITERATION)
     out["physical_status"] = base["status"]
+    if base["status"] != "ok":
+        out["physical_label"] = f"unknown ({base['status']})"
+        out["physical_scaled_label"] = f"unknown ({base['status']})"
+    elif row["qram_mode"] == K.QRAM_PRICED and row["hashing"] == H.LSF:
+        # the 16 priced-QRAM rows anb can size are LSF sensitivity rows
+        out["physical_label"] = ("estimated, sensitivity only (LSF alpha "
+                                 "assumed; priced QRAM; not headline)")
     if base["status"] == "ok":
         rt = base["runtime_seconds"]
         out.update({
@@ -515,10 +532,29 @@ def physical_fields(row: Dict[str, Any], with_anb: bool = True
             out[f"physical_serial_runtime_anb_s_per_iteration_cx_{tag}"] = _sci(
                 r["runtime_seconds"])
     out["physical_band_status"] = "; ".join(band)
+    if any(not b.endswith(": ok") for b in band):
+        bad = [b for b in band if not b.endswith(": ok")]
+        out["physical_band_label"] = (
+            f"unknown ({'; '.join(bad)})" if len(bad) == len(band) else
+            f"assumed where ok; unknown ({'; '.join(bad)})")
+    cx0 = cx - float(it["cx_parts"]["mult_adders"])
+    out["logical_cx_per_iteration_no_mult_adders"] = _sci(cx0)
+    r0 = anb_run(q, cx0, tof, ERROR_PER_ITERATION)
+    out["physical_no_mult_adders_status"] = r0["status"]
+    if r0["status"] == "ok":
+        out["physical_qubits_no_mult_adders"] = r0["physical_qubits"]
+        out["physical_serial_runtime_anb_s_per_iteration_no_mult_adders"] = (
+            _sci(r0["runtime_seconds"]))
+        out["physical_no_mult_adders_label"] = (
+            "assumed (sensitivity: multiplier internal adder CX set to 0)")
+    else:
+        out["physical_no_mult_adders_label"] = f"unknown ({r0['status']})"
     err = ERROR_SEARCH / Q
     out["anb_error_total_per_iteration_err_split"] = _sci(err)
     sp = anb_run(q, cx, tof, err)
     out["physical_err_split_status"] = sp["status"]
+    if sp["status"] != "ok":
+        out["physical_err_split_label"] = f"unknown ({sp['status']})"
     if sp["status"] == "ok":
         out.update({
             "physical_qubits_err_split": sp["physical_qubits"],

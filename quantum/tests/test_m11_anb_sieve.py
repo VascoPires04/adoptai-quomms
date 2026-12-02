@@ -61,6 +61,10 @@ def test_logical_row_labels_and_headline(betas):
     r3 = M.logical_row(b, "beta", G.NV, H.PLAIN, "priced", H.LIST_HEUR)
     assert r3["headline"] == "no"
     assert r3["extrapolated"] == "not a fit"
+    assert r["list_label"] == ("estimated (sourced formula, evaluated at D, "
+                               "extrapolated)")
+    r4 = M.logical_row(b, "d4f", G.NV, H.ANGULAR, "unit", H.LIST_HEUR)
+    assert "heuristic edge: the NV balance keeps |L| = D|S|" in r4["hash_method"]
 
 
 def test_column_names_say_logical_or_physical():
@@ -160,6 +164,21 @@ def test_physical_fields_unit_cost_row(betas):
         p["physical_serial_runtime_anb_s_per_search_scaled_lower_bound"]) > 0
     assert "net_bits_per_search_vs_same_classical_search_one_core" not in p
     assert p["physical_band_status"] == "x0.5: ok; x2: ok"
+    assert p["physical_label"] == "estimated"
+    assert p["physical_no_mult_adders_status"] == "ok"
+    assert float(p["logical_cx_per_iteration_no_mult_adders"]) < float(
+        r["logical_cx_per_iteration"])
+    assert p["physical_no_mult_adders_label"].startswith("assumed")
+
+
+@needs_anb
+def test_unknown_rows_never_labelled_estimated(betas):
+    r = M.logical_row(betas[0], "d4f", G.GAUSS, H.SPHERICAL, "priced",
+                      H.LIST_FIT)
+    p = M.physical_fields(r)
+    assert p["physical_status"] != "ok"
+    assert p["physical_label"].startswith("unknown (")
+    assert p["physical_scaled_label"].startswith("unknown (")
 
 
 @needs_anb
