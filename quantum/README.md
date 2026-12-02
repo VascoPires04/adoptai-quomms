@@ -567,7 +567,7 @@ Diffusion and hashing add 0 CX. The CX total is estimated. A band of $\times 0.5
 all CX is assumed.
 
 **QRAM models.** "priced" is the bucket brigade of Lemma 9. "unit" zeroes the whole QRAM brace
-(Sec 8.3). With priced QRAM every headline row exceeds $2^{64}$ or makes anb fail, so its physical
+(Sec 8.3). Qubit counts then exclude the QRAM memory itself. With priced QRAM every headline row exceeds $2^{64}$ or makes anb fail, so its physical
 cost is `unknown`. The logical counts are still reported. A few LSF sensitivity rows at level 1
 fit in anb with priced QRAM. They keep their physical estimate, as sensitivity only.
 
@@ -582,7 +582,8 @@ model.
 
 **Lower bound.** The error budget is $10^{-3}$ per iteration (assumed). The scaled runtime is the
 serial runtime per iteration times the number of iterations. The code distance is chosen for one
-iteration, so the scaled runtime is a lower bound. A sensitivity splits $10^{-3}$ over all iterations.
+iteration, so the scaled runtime is a lower bound. It is a lower bound on the serial anb runtime of
+one search, not a lower bound on attack time. A sensitivity splits $10^{-3}$ over all iterations.
 
 **LSF sensitivity.** The printed LSF values reproduce only with $\alpha = 0.5134$, back-solved from the
 printed $t$ at D = 400. At other D, $\alpha$ is held constant (assumed). LSF rows are sensitivity
@@ -596,6 +597,8 @@ submodule version and fails on a mismatch. Path, tag and commit go into every M1
 **How to run.**
 
 ```
+git submodule update --init external/anb-estimator
+python3.11 -m venv .venv-anb && .venv-anb/bin/pip install -r quantum/requirements-anb.txt
 scripts/provenance.sh estimated "M11 ..." > <scratch>/prov.json
 .venv-anb/bin/python -m quantum.m11_anb_sieve --provenance <scratch>/prov.json --replace
 ```

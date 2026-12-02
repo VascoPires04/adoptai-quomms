@@ -571,8 +571,10 @@ def d400_rows() -> List[Dict[str, Any]]:
         c = H.candidate_list(sieve, hashing, 400, N=N)
         a = H.per_iteration(sieve, 400, p["C"])
         r = H.per_iteration(sieve, 400, c["C"])
-        note = (f"NV base list |S| = 2.15e29 as used in Table 3 (sourced "
-                f"test input); {c['method']}")
+        note = (("NV base list |S| = 2.15e29 as used in Table 3 (sourced "
+                 "test input)") if sieve == G.NV else
+                ("Gauss base list |L| = 2^(0.193 D + 2.325) = 8.70e23 at "
+                 "D = 400, as used in Table 4 (sourced)")) + f"; {c['method']}"
         if hashing == H.LSF:
             note += ("; LSF from rules: alpha back-solved from the printed t, "
                      "so t matches by construction; |C| = N t C_D^2 is then "
@@ -727,13 +729,25 @@ def main(argv: Optional[List[str]] = None) -> int:
             "only). Supersedes the files of commit 3e73852."),
     }
     extra = {
-        "run_command": ("scripts/provenance.sh estimated '<desc>' > "
+        "run_command": ("git submodule update --init external/anb-estimator; "
+                        "python3.11 -m venv .venv-anb && .venv-anb/bin/pip "
+                        "install -r quantum/requirements-anb.txt; "
+                        "scripts/provenance.sh estimated '<desc>' > "
                         "<scratch>/prov.json; .venv-anb/bin/python -m "
                         "quantum.m11_anb_sieve --provenance <scratch>/prov.json "
                         "--replace"),
         "supersedes": ("results of commit 3e73852 (same file names, "
                        "overwritten in place)"),
         "decisions": DECISIONS,
+        "beta_tool_commits": {
+            "security-estimates": "75c26949a902ca297b181375bfb7cfaf22cce784",
+            "dake_estimator": "883bf0f0ae7a227d9ed3cd7dd3574411077d1ce1",
+            "note": ("read from the input CSVs (tool_commit column); "
+                     "submodules not initialised in the run worktree, hence "
+                     "'missing' in the provenance fields")},
+        "runtime_env": (".venv-anb on host (Python 3.11, anb-estimator wheel "
+                        "0.4.0); Docker image not used"),
+        "threads": 1,
         "run_start": start, "run_end": end, "run_seconds": seconds,
         "python_version": platform.python_version(),
         "anb_estimator_version": wheel,
