@@ -242,6 +242,9 @@ keeps growing with N.
 - **No threat to ML-KEM (estimated extrapolation).** Per SVP call at ML-KEM block sizes, the tag search stays
   above the classical sieving cost model under any depth limit of 2^96 or less. This agrees with Bindel et al.
   (CRYPTO 2024).
+- **Not on the Alice & Bob roadmap (estimated, M10).** On the published 2026–2034 generations only Neon (2034)
+  fits any measured non-trivial instance: d = 28 and d = 36, 3 of 30. Even one ML-KEM-512 iteration needs about
+  20,000 logical and 950,000 physical qubits, 10× Neon; the full search takes 10^25.8 years under the anb model.
 
 ## Why this avoids QRAM
 
@@ -312,6 +315,7 @@ Run each one from the repository root inside the container. `python` is the G6K/
 | `qpython -m quantum.m7_tag_grover` | The full Grover circuit (prepare, then k × (oracle, diffusion)) on six non-trivial instances (d = 36–48, samplers cut to 16–18 coins so that the simulation is exact); every gate on every qubit, one branch per coin value; P(success) after every iteration against sin²((2k+1)θ); Aer matrix-product-state cross-check on a small instance. | measured | `m7_tag_grover.csv`, `m7_tag_grover_runs.csv`, `m7_tag_aer_check.csv`, `m7_tag_grover.png` |
 | `qpython -m quantum.m8_tag_resources` | Builds the oracle for every BKZ-20 instance (d = 8–56) without simulating it: qubits, Toffolis by component, CX; checks the closed form. | measured | `m8_tag_resources.csv`, `m8_tag_resources.png` |
 | `qpython -m quantum.m9_tag_compare` | Costs per instance, in M4's unit (Toffoli vs AND gates of the same arithmetic): Level 1 against the same sampler run classically, Level 2 against measured extreme pruning, best-first discrete pruning and the full tree, Level 3 extrapolated to ML-KEM block sizes. | estimated (built on measured inputs) | `m9_tag_compare.csv`, `m9_tag_summary.csv`, `m9_mlkem_extrapolation.csv`, `m9_tag_compare.png` |
+| `python -m quantum.m10_anb_estimate` | Maps the measured M8/M9 logical counts to Alice & Bob's cat-qubit estimator, tests every non-trivial instance against the 2026–2034 roadmap generations, and extrapolates the per-iteration circuit to ML-KEM block sizes. Needs `anb-estimator` (see `quantum/requirements-anb.txt`); add `--check-gates` in `qpython` to check the gate set. | estimated (anb model, from measured inputs; roadmap sourced) | `m10_anb_instances.csv`, `m10_anb_roadmap.csv`, `m10_anb_by_dimension.csv`, `m10_anb_budget.csv`, `m10_anb_mlkem.csv`, `m10_anb_summary.json`, `m10_anb_roadmap.png` |
 
 **Exact simulation of 2,000-qubit circuits:**
 - Apart from the H gates on the coins, every gate permutes basis states. So the state is at most 2^n
@@ -451,6 +455,168 @@ classically, with 1/P decodes at the same arithmetic counted as AND gates.
   Kyber-768 and Kyber-1024 are likely unaffected even at MAXDEPTH = 2^96, with Kyber-512 the more nuanced case.
 - **This toy claims no break and no change to M5's figures.**
 
+### M10: on the Alice & Bob roadmap (estimated, from measured inputs)
+
+M10 takes the measured M8/M9 logical counts and asks Alice & Bob's
+[`anb-estimator`](https://github.com/Alice-Bob-SW/anb-estimator) what a cat-qubit machine with repetition
+codes and magic-state factories would need. The estimator takes pre-layout
+`(qubits, CX, Toffoli)` counts, so the mapping is direct. The roadmap values are
+copied from [alice-bob.com/roadmap](https://alice-bob.com/roadmap/) (accessed 2026-12-02).
+`anb-estimator` is not in the main Docker image: its published wheel is CPython 3.11 and
+the image uses Python 3.12, so M10 runs from a separate 3.11 virtual environment
+(`python3.11 -m venv .venv-anb; .venv-anb/bin/pip install -r quantum/requirements-anb.txt`).
+The committed CSV/JSON/PNG are the outputs of that environment.
+
+**The estimator's gate set is compatible with the circuit.** The tag circuit uses only
+`X, Z, H, CX, CCX` (plus measurements), all listed in the estimator's supported set.
+The estimator prices one-qubit gates at zero; we also price every one-qubit gate as a CX
+(`oneq_as_cx`). On the measured instances that changes the physical-qubit count by under
+0.2 % and the runtime by at most 22 % (usually a few percent); at ML-KEM block sizes it
+costs about 6 % of the runtime. `python -m quantum.m10_anb_estimate --check-gates` builds a d = 8 circuit and
+checks the gate set and the closed-form one-qubit count (14.1 % of the two-qubit count
+there; 2.5–7 % at d = 28–56).
+
+**Roadmap fit, default error budget 1/3 (30 non-trivial BKZ-20 instances, d = 28–56):**
+
+| Generation | Year | Logical qubits | Physical qubits | Instances fitting |
+|---|---|---|---|---|
+| Helium | 2026 | — (prototype) | 18 | 0 / 30 |
+| Lithium | 2027 | 4 | 48 | 0 / 30 |
+| Beryllium | 2028 | 6 | 400 | 0 / 30 |
+| Carbon | 2030 | 200 | 3,600 | 0 / 30 |
+| Oxygen | 2032 | 1,024 | 40,000 | 0 / 30 |
+| Neon | 2034 | 2,048 | 89,600 | **3 / 30** (d = 28, 36) |
+
+- **The first machine that fits any measured instance is Neon (2034).** It fits only
+  d = 28 (two seeds) and d = 36 (one seed); every d ≥ 40 instance exceeds Neon's 2,048
+  logical qubits. d = 40 misses by 48 logical qubits (2,096 needed), even though its
+  physical estimate (85,868) is below Neon's 89,600.
+- **The logical comparison is pre-layout.** The estimator adds routing patches (about
+  1.5× the circuit qubits) before it computes physical qubits, so the physical estimate
+  already includes them. If the roadmap's logical count is meant to include routing, the
+  logical fit is stricter, not looser.
+- **At a stricter 1 % total error budget only d = 28 fits Neon (2 / 30);** at 0.1 % the
+  same two fit. The fit is therefore not an artefact of the estimator's generous default
+  error budget.
+- **The median d = 56 instance needs 134,882 physical qubits and 1.3–9.9 hours** under
+  the estimator's cycle model, 1.5× Neon's physical count and 1.4× its logical count.
+  The 104 M8 circuits are in `m8_tag_resources.csv`; M10 estimates only the 30
+  non-trivial ones, since the others need no search.
+
+**Extrapolated to ML-KEM block sizes, per Grover iteration** (the same quadratic fits
+through d ≤ 56 that M9 uses, so this is an extrapolation, not a built circuit):
+
+| Variant | β | Logical qubits | Physical qubits | Runtime per iteration | Full search, no depth limit |
+|---|---|---|---|---|---|
+| ML-KEM-512 | 406 | 20,460 | 951,621 | 0.35 h | 10^25.8 years |
+| ML-KEM-768 | 624 | 31,400 | 1,648,739 | 0.93 h | 10^47.6 years |
+| ML-KEM-1024 | 874 | 43,945 | 2,307,369 | 1.81 h | 10^74.9 years |
+
+- Even one iteration needs 10.0–21.5× Neon's logical-qubit count and 10.6–25.8× its
+  physical count. No roadmap generation can hold the circuit.
+- The full search needs 2^100 to 2^261 Grover iterations without a depth limit, and up
+  to 2^442 at MAXDEPTH 2^96. Its total Toffoli count is above 2^64, the largest integer
+  the estimator stores, so the per-iteration estimate is a **lower bound** on the width
+  of any machine that could run it; the full runtime is computed from the per-iteration
+  runtime and M9's iteration count.
+- The conclusion is the same as M9's Level 3: the tag search is not a threat to ML-KEM,
+  and it is not a workload for any machine on the published roadmap. This agrees with
+  Bindel et al. (CRYPTO 2024).
+
+**What M10 does not model.** The estimator is tuned for Shor-like circuits; it ignores
+one-qubit gates, does not use the roadmap's LER/clock values as constraints, and has no
+notion of the tag search's success probability beyond the error budget. The roadmap fit
+is a resource comparison, not a claim that a machine will exist on that date. The four
+papers in the reading list are context for the sieve and its resource analysis; the input
+to M10 is the measured gate count, not a new cryptanalytic model.
+
+Of the reading list, **Doriguello et al. (2024/1692)** is the closest in spirit: it prices
+Grover-based sieving in gates rather than asymptotics. M10 adds the cat-qubit hardware
+layer to that kind of count. **Chailloux–Loyer (2021/570)** is the quantum-walk sieve,
+which changes the search and is not modelled here; **G6K (2019)** is the classical
+preprocessing behind the BKZ-20 instances; **Engelberts et al. (2026)** is a k-tuple
+sieve, a different algorithm from the tag search.
+
+### M11: Doriguello quantum sieving on cat qubits (estimated)
+
+**What M11 does.** M11 takes the Grover sieves of Doriguello et al. (2024/1692): NVSieve and GaussSieve
+loop 1, plain and with angular LSH and spherical LSH. It computes their logical counts (qubits, CX,
+Toffoli) at the sieve dimension of each scheme and level. It then asks `anb-estimator` for the
+cat-qubit physical qubits and runtime of one Grover iteration. Code: `quantum/m11_anb_sieve.py`,
+`quantum/model/doriguello_hashing.py`. It imports `quantum/anb_estimate.py` and does not edit it.
+Decisions: `docs/anb/sieve-on-cat-qubits-plan.md`, section "Decisions (2026-12-02)".
+
+**Scope.** One sieve call in dimension D. One Grover search (maximum list, M = 1, as Tables 3 and 4)
+and one Grover iteration. It is not the whole sieve and not the BKZ tour. Classical hashing is not
+costed, as in the paper. M11 reports physical qubits and runtime per iteration. It reports no net
+bits. Net bits stay in Part B (`quantum/model/doriguello_run.py`).
+
+**Inputs.**
+- β is the primal Core-SVP block size: security-estimates 75c2694 for ML-KEM and AFS-MLKEM,
+  `dake_estimator` `Maul.py` 883bf0f for Maul. This was decided on 2026-12-02. D = round(β − d4f(β))
+  (Ducas 2018), and D = β as a sensitivity.
+- The list size has two models. One is the paper fit (Sec 8.2). The other is the heuristic
+  $(4/3)^{D/2}$. The paper states no fit range. Appendix A ran GaussSieve for $40 \le D \le 71$. The
+  NV $|S|$ fit is from Nguyen and Vidick. We take $D \le 71$ as the fit range (assumed). Every row
+  above it is flagged `extrapolated = yes`. The heuristic edge keeps $|L| = D|S|$ in the NV balance;
+  the heuristic sets only $|S|$.
+
+**CX rule.** The paper gives no full CX count. M11 counts the CNOTs the paper gives (Gauss extra
+CNOTs, multiplier copies, Lemma 9 QRAM blocks). It adds $5\kappa-3$ CX forward and $5\kappa-3$ inverse
+per adder, counted from Gidney 2018 Fig 4(b) (assumed: Gidney prints no CX count). Comparators follow
+the adder rule (assumed). The internal adders of each multiplier use the same rule,
+$(\kappa-1)(5\kappa-6)$ CX per multiplier (assumed). That term is about 65 % of the CX per iteration
+in the headline rows, and CX drives the serial runtime. Setting it to 0 gives CX $\times 0.35$, outside
+the band below. So M11 adds a sensitivity with that term at 0 (`*_no_mult_adders` columns, assumed).
+Diffusion and hashing add 0 CX. The CX total is estimated. A band of $\times 0.5$ and $\times 2$ on
+all CX is assumed.
+
+**QRAM models.** "priced" is the bucket brigade of Lemma 9. "unit" zeroes the whole QRAM brace
+(Sec 8.3). Qubit counts then exclude the QRAM memory itself. With priced QRAM every headline row exceeds $2^{64}$ or makes anb fail, so its physical
+cost is `unknown`. The logical counts are still reported. A few LSF sensitivity rows at level 1
+fit in anb with priced QRAM. They keep their physical estimate, as sensitivity only.
+
+**Pre-layout qubits.** Tables 3 and 4 print twice the register count (the baseline layout factor 2,
+p.36 and p.38). anb adds its own layout. So M11 feeds anb the paper count divided by 2. Both columns
+are in the CSV: `logical_qubits_prelayout` (anb input) and `logical_qubits_incl_layout_factor_2`
+(paper convention, checked against the printed D = 400 values in `m11_d400_check.csv`).
+
+**Serial runtime.** anb runs the gates one after another. The paper assumes parallel reaction
+depth. The runtime columns are therefore named `serial_runtime_anb`. They are not the paper's time
+model.
+
+**Lower bound.** The error budget is $10^{-3}$ per iteration (assumed). The scaled runtime is the
+serial runtime per iteration times the number of iterations. The code distance is chosen for one
+iteration, so the scaled runtime is a lower bound. It is a lower bound on the serial anb runtime of
+one search, not a lower bound on attack time. A sensitivity splits $10^{-3}$ over all iterations.
+It fails on 574 of 576 rows, including every headline row: anb-estimator 0.4.0 finds no code
+parameter for the needed logical error rate (about $10^{-24}$ to $10^{-31}$). So there is no
+whole-search estimate to set against the lower bound.
+
+**LSF sensitivity.** $\alpha = 0.5134$ is back-solved from the printed $t$ at D = 400, so $t$ matches by
+construction. But $|C| = N\,t\,\mathcal C_D(\alpha)^2$ is then 0.316 times the printed $|C|$ (an
+inconsistency in the paper). The D = 400 LSF rows use the printed $|C|$. The LSF sensitivity rows
+use the formula, so their $|C|$ is about 3.2 times below the paper's method. At other D, $\alpha$ is held constant (assumed). LSF rows are sensitivity
+rows, never headline rows.
+
+**anb-estimator.** The pinned reference copy is the submodule `external/anb-estimator` at tag
+v0.4.0, commit 6aa0608275b90a70ab197dc13526351d06d6521b. The code runs from the pip wheel
+`anb-estimator==0.4.0` in `.venv-anb`. At run time M11 checks that the wheel version equals the
+submodule version and fails on a mismatch. Path, tag and commit go into every M11 `.meta.json`.
+
+**How to run.**
+
+```
+git submodule update --init external/anb-estimator
+python3.11 -m venv .venv-anb && .venv-anb/bin/pip install -r quantum/requirements-anb.txt
+scripts/provenance.sh estimated "M11 ..." > <scratch>/prov.json
+.venv-anb/bin/python -m quantum.m11_anb_sieve --provenance <scratch>/prov.json --replace
+```
+
+Run it from a clean commit. It refuses a provenance file with `repo_dirty = true`.
+Outputs: `results/quantum/m11_beta_inputs.csv`, `m11_d400_check.csv`, `m11_sieve_rows.csv`, each
+with a `.meta.json`. These results supersede the M11 results of commit 3e73852.
+
 ## What part 2 does and does not show
 
 - **It shows** a quantum search for a cryptographically meaningful problem (vectors with ‖v‖ ≤ 1.05·GH, the
@@ -459,8 +625,10 @@ classically, with 1/P decodes at the same arithmetic counted as AND gates.
 - **It does not show** a gain over the best classical algorithm. Re-randomised extreme pruning stays ahead at
   the median at every d from 28 to 56: by 1.4 to 2.5 bits under M4's known-P convention, 3.4 to 4.5 bits with P
   unknown. A crossover needs classical searches of about 2^24 nodes, well beyond what these instances need.
-- **Gate counts only**, as in M4: no error correction, no clock speed, Clifford gates not priced. A logical
-  Toffoli costs far more than a classical AND, so every quantum figure here is optimistic.
+- **Gate counts only for M6–M9**: no error correction, no clock speed, Clifford gates not priced. A logical
+  Toffoli costs far more than a classical AND, so every quantum figure here is optimistic. M10 adds the
+  cat-qubit error-correction model and shows that pricing every one-qubit gate as a CX does not change the
+  roadmap conclusion; it still uses the estimator's other assumptions (Shor-tuned cost model, no LER target).
 - **Known vs unknown P.** M4's convention (known P) gives the quantum side about 2 bits more than the
   unknown-P rule of Doriguello et al. Both are reported.
 - **What is not measured.**
