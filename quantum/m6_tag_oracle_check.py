@@ -100,10 +100,10 @@ def check(inst, coins, keep_norm=True):
     x = np.zeros((N, inst.d), dtype=np.int64)
     for i in range(inst.d):
         val = np.zeros(N, dtype=np.int64)
-        for k in range(fx.wx):
+        for k in range(fx.wi):
             q = regs["C"][i * fx.Wc + fx.F + k]
             val |= unslice(S2[q], N).astype(np.int64) << k
-        x[:, i] = np.where(val >= 2 ** (fx.wx - 1), val - 2 ** fx.wx, val)
+        x[:, i] = np.where(val >= 2 ** (fx.wi - 1), val - 2 ** fx.wi, val)
     decode_err = int((x != em["x"]).any(axis=1).sum())
     flag_err = int((unslice(S2[regs["flag"][0]], N) != em["marked"]).sum())
     # the circuit's norm test against the exact integer norm
@@ -118,6 +118,7 @@ def check(inst, coins, keep_norm=True):
             "formula_toffoli": f["oracle_toffoli"], "formula_ok": tof == f["oracle_toffoli"],
             "phase_errors": phase_err, "dirty_bits": dirty, "coin_errors": coin_err,
             "decode_errors": decode_err, "flag_errors": flag_err,
+            "guard_bits": inst.fx.guard, "out_of_range": int((~em["in_range"]).sum()),
             "marked": int(mk.sum()), "true_pos": int((mk & short).sum()),
             "false_pos": int((mk & ~short).sum()), "false_neg": int((~mk & short).sum())}
 

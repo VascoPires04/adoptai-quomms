@@ -10,6 +10,7 @@ circuit exactly; its components show where the Toffolis go:
   norm_add       norm accumulation (Cuccaro, Wn bits)
   centre_lookup  lookups of -x_i M[i, j] indexed by x_i (2^wx entries)
   centre_add     the d(d-1)/2 centre updates (Cuccaro, Wc bits): the O(d^2) part
+  range          per level, the test that x_i fits in wx bits (tags.guard_bits makes it exact)
   flag           v != 0 test and the final AND
 Per Grover iteration: 2 x forward (compute, then uncompute) + the diffusion.
 The classical cost of one sample of the same sampler (the same adders as AND gates, table
@@ -35,7 +36,7 @@ from .tag_oracle import formula, oracle_circuit
 from .tags import make_instance
 
 INST = os.path.join(OUT, "enum_instances.json")
-COMPONENTS = ["centre_add", "norm_lookup", "centre_lookup", "norm_add", "tags", "decode", "flag"]
+COMPONENTS = ["centre_add", "norm_lookup", "centre_lookup", "norm_add", "tags", "decode", "range", "flag"]
 
 
 def main():
@@ -49,6 +50,7 @@ def main():
         ops = qc.count_ops()
         f = formula(inst)
         row = {"key": e["key"], "d": e["d"], "seed": e["seed"], "coins": inst.coins.n_coins,
+               "guard_bits": inst.fx.guard, "Wc": inst.fx.Wc,
                "active_levels": len(inst.coins.active), "qubits": qc.num_qubits,
                "oracle_toffoli": int(ops.get("ccx", 0)), "formula_oracle_toffoli": f["oracle_toffoli"],
                "formula_ok": int(ops.get("ccx", 0)) == f["oracle_toffoli"],

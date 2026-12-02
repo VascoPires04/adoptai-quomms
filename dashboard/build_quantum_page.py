@@ -96,7 +96,7 @@ def main():
             "share_centre": st.median(int(r["oracle_centre_add"]) / int(r["oracle_toffoli"]) for r in rs),
             "share_norm": st.median(int(r["oracle_norm_lookup"]) / int(r["oracle_toffoli"]) for r in rs),
             "shares": {k: st.median(int(r["oracle_" + k]) / int(r["oracle_toffoli"]) for r in rs)
-                       for k in ("centre_add", "norm_lookup", "centre_lookup", "norm_add", "tags", "decode", "flag")}}
+                       for k in ("centre_add", "norm_lookup", "centre_lookup", "norm_add", "tags", "decode", "range", "flag")}}
            for d, rs in sorted(m8d.items())]
     ml = [r for r in rows("m9_mlkem_extrapolation.csv") if r["enumeration_fit"] == "ABLR21"]
     data = {"m4": m4c, "pts": pts, "fit": [float(summ["Level 1 gain slope vs log2(1/P), known P"]),

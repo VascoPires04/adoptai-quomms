@@ -33,22 +33,31 @@ probability that the sampler outputs a vector of norm <= R.
 
 Fixed point (what the circuit computes, bit for bit)
 -----------------------------------------------------
-  C_i   centre register, Wc = wx + F bits, two's complement mod 2^Wc, holding 2^F (c_i + 1/2):
+  Coefficients are wx-bit two's complement, x_i in [-2^(wx-1), 2^(wx-1) - 1]. Centres carry
+  `guard` more integer bits, wi = wx + guard, so that a coefficient leaving that range is
+  detected instead of wrapping (see `guard_bits`).
+  C_i   centre register, Wc = wi + F bits, two's complement mod 2^Wc, holding 2^F (c_i + 1/2):
         C_i = 2^(F-1) - sum_{j>i} M[j, i] x_j  with M[j, i] = round(mu[j, i] 2^F).
-  floor(c_i + 1/2) = C_i >> F (mod 2^wx);  S_i = bit F-1 of C_i (S_i = 1 iff s_i = +1).
-  x_i = (C_i >> F) + s_i zeta(t_i) mod 2^wx: the circuit adds this offset to the top wx bits
-        of C_i, which then hold x_i.
+  floor(c_i + 1/2) = C_i >> F (mod 2^wi);  S_i = bit F-1 of C_i (S_i = 1 iff s_i = +1).
+  x_i = (C_i >> F) + s_i zeta(t_i) mod 2^wi: the circuit adds this offset to the top wi bits
+        of C_i, which then hold x_i. The centre update reads only the low wx bits of x_i.
+  range x_i is in range iff its top guard + 1 bits are equal. If every x_j above level i is in
+        range, guard_bits makes |x_i| < 2^(wi-1), so the first coefficient out of range is
+        always seen; after it the decode is meaningless, and the vector is not marked.
   norm  |y_i| = t_i / 2 + u_i. u_i's bin is read off bits F-2 .. F-Fn_i of C_i, bitwise
         complemented when (S_i = 0) xor (t_i odd) (CNOTs only). Table entry
         E_i[t, bin] = min(2^G + 1, round(2^G rho_i (t/2 + (bin + 1/2) 2^-Fn_i)^2)),
         rho_i = r_i / R^2, is added into an accumulator. Each tag t gets the coarsest bins
         (f bits) whose error rho_i (t/2 + 1/2) 2^-f is at most 2^-eps_bits; Fn_i is the largest
         f at that level, and coarser tags repeat entries (the lookup skips constant runs).
-  Marked iff sum_i E_i <= 2^G (the circuit reads the sign of sum - 2^G - 1) and some
-  t_i >= 1 (v != 0).
+  Marked iff sum_i E_i <= 2^G (the circuit reads the sign of sum - 2^G - 1), some t_i >= 1
+  (v != 0) and every x_i is in range. Without the range test (guard = 0, the first version of
+  this circuit) a coefficient beyond 2^(wx-1) wrapped, and the norm test then scored a vector
+  that the register did not hold: such coins were marked although they decode to vectors of
+  tens of times R.
 tag_oracle.py builds exactly this circuit; m6 checks it against `emulate` gate by gate.
 """
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import math
 
 import numpy as np
@@ -213,10 +222,29 @@ class FixedPoint:
     G: int = 12          # norm unit: 2^-G R^2
     eps_bits: int = 8    # per-level norm-table error target 2^-eps_bits (units of R^2)
     Fn_max: int = 8      # cap on the fractional bits a norm table reads
+    guard: int = None    # extra integer bits of the centres; None: the smallest safe value (guard_bits)
+
+    @property
+    def wi(self):
+        return self.wx + self.guard
 
     @property
     def Wc(self):
-        return self.wx + self.F
+        return self.wi + self.F
+
+
+def guard_bits(M, F, wx):
+    """Smallest number of extra integer bits that makes the range test exact.
+
+    If x_j is in [-2^(wx-1), 2^(wx-1) - 1] for every j > i, then |2^F c_i| <= 2^(wx-1) sum_j |M[j, i]|
+    and x_i = floor(c_i + 1/2) + offset with |offset| <= 2, so
+        |x_i| <= B_i = (2^(wx-1) sum_{j>i} |M[j, i]| + 2^(F-1)) / 2^F + 3.
+    With wi = wx + guard >= log2(B_i + 1) + 1 for every i, the first coefficient out of range
+    still fits in wi bits (it cannot wrap back into range), and no centre register wraps."""
+    M = np.abs(np.asarray(M, dtype=np.int64))
+    d = M.shape[0]
+    B = max([(2 ** (wx - 1) * int(M[i + 1:, i].sum()) + 2 ** (F - 1)) / 2 ** F + 3 for i in range(d)])
+    return max(0, math.ceil(math.log2(B + 1)) + 1 - wx)
 
 
 @dataclass
@@ -238,6 +266,8 @@ class Instance:
     def __post_init__(self):
         d, fx = len(self.r), self.fx
         self.M = np.rint(self.mu * 2 ** fx.F).astype(np.int64)
+        if fx.guard is None:
+            self.fx = fx = replace(fx, guard=guard_bits(self.M, fx.F, fx.wx))
         self.T = 2 ** fx.G
         rho = np.asarray(self.r) / self.R2
         self.Fn, self.tables, self.const_norm = [], [], 0
@@ -326,7 +356,8 @@ def all_coins(inst):
 
 def emulate(inst, tags):
     """Fixed-point decode of tag vectors (N, d), exactly as the circuit computes it.
-    Returns x (signed, N x d), the norm sum (N,) and the marked flags."""
+    Returns x (signed, wi bits, N x d), the norm sum (N,), in_range (every x_i fits in wx bits)
+    and the marked flags."""
     fx, d = inst.fx, inst.d
     tags = np.asarray(tags, dtype=np.int64)
     n = tags.shape[0]
@@ -338,13 +369,16 @@ def emulate(inst, tags):
         Ci = C[:, i] & mask
         S = (Ci >> (fx.F - 1)) & 1
         o = ZETA[np.minimum(tags[:, i], 3)] * np.where(S == 1, 1, -1)
-        xi = _signed((Ci >> fx.F) + o, fx.wx)
+        xi = _signed((Ci >> fx.F) + o, fx.wi)
         x[:, i] = xi
         acc += inst.tables[i][inst.table_index(i, tags[:, i], Ci)]
         if i:
-            C[:, :i] = (C[:, :i] - np.outer(xi, inst.M[i, :i])) & mask
-    marked = (acc <= inst.T) & (tags > 0).any(axis=1)
-    return {"x": x, "acc": acc, "marked": marked}
+            # the centre lookup is indexed by the low wx bits of x_i (exact while x_i is in range)
+            C[:, :i] = (C[:, :i] - np.outer(_signed(xi, fx.wx), inst.M[i, :i])) & mask
+    lim = 1 << (fx.wx - 1)
+    in_range = ((x >= -lim) & (x < lim)).all(axis=1)
+    marked = (acc <= inst.T) & (tags > 0).any(axis=1) & in_range
+    return {"x": x, "acc": acc, "in_range": in_range, "marked": marked}
 
 
 def encode(inst, x):
@@ -362,7 +396,7 @@ def encode(inst, x):
         Ci = int(C[i]) & mask
         fl = Ci >> fx.F
         s = 1 if (Ci >> (fx.F - 1)) & 1 else -1
-        k = int(_signed(int(x[i]) - fl, fx.wx)) * s
+        k = int(_signed(int(x[i]) - fl, fx.wi)) * s
         ti = 2 * k - 1 if k > 0 else -2 * k
         if ti > 3:
             return None, False
