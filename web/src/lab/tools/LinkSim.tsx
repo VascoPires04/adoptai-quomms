@@ -179,6 +179,8 @@ function useWide(ref: React.RefObject<HTMLDivElement | null>) {
   return w
 }
 
+const flags = (it: SimItem) => <>{it.assumed && <small className="ls-flag">Order assumed</small>}{it.opt && <small className="ls-flag">Counts optional message 3</small>}</>
+
 export function LinkSim({ items, prof }: { items: SimItem[]; prof: LinkProfile }) {
   const box = useRef<HTMLDivElement>(null)
   const narrow = useWide(box) < 520
@@ -187,11 +189,11 @@ export function LinkSim({ items, prof }: { items: SimItem[]; prof: LinkProfile }
   const [speed, setSpeed] = useState('auto')
   const plans = useMemo(() => new Map(items.map((it) => [it.key, plan(it)])), [items])
   const anim = items.filter((it) => plans.get(it.key))
-  const still = items.filter((it) => !plans.get(it.key))
   const keys = anim.map((it) => it.key).join('|')
   const [sel, setSel] = useState<string[]>([])
   const [focus, setFocus] = useState('')
-  useEffect(() => { setSel(anim.slice(0, MAX_SEL).map((it) => it.key)); setFocus(anim[0]?.key ?? '') }, [keys]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [why, setWhy] = useState('')
+  useEffect(() => { setSel(anim.slice(0, MAX_SEL).map((it) => it.key)); setFocus(anim[0]?.key ?? ''); setWhy('') }, [keys]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const shown = mode === 'one' ? anim.filter((it) => it.key === focus) : anim.filter((it) => sel.includes(it.key))
   const end = Math.max(0, ...shown.map((it) => plans.get(it.key)!.end))
@@ -239,6 +241,7 @@ export function LinkSim({ items, prof }: { items: SimItem[]; prof: LinkProfile }
       const g = geom(scene, narrow ? 'bigP' : 'big')
       const m = t > 0 && t < p.end ? p.msgs.find((x) => t < x.e) : undefined
       stage = <div className="ls-one">
+        <div className="ls-one-hd">{it.name}{flags(it)}</div>
         <div className="ls-big"><SceneSvg k={scene} g={g} labels p={p} t={t} maxB={maxB} big /></div>
         <div className="ls-cap" aria-live="polite">
           {t <= 0 ? <span className="mu">Press Start to watch {it.name} agree a key, one message at a time.</span>
@@ -258,7 +261,7 @@ export function LinkSim({ items, prof }: { items: SimItem[]; prof: LinkProfile }
         <div className="ls-hd"><span>{it.name}{rank >= 0 && <em>{['1st', '2nd', '3rd', '4th'][rank]}</em>}</span><b className={fin ? 'ok' : ''}>{label(Math.min(t, p.key))}</b></div>
         <SceneSvg k={scene} g={g} labels={false} p={p} t={t} maxB={maxB} big={false} />
         <Track p={p} t={t} scale={end} />
-        <div className="ls-sub">{m ? `Message ${m.i} of ${p.msgs.length} · ${fB(m.b)} B` : `${p.msgs.length} messages · ${fB(p.msgs.reduce((a, x) => a + x.b, 0))} B payload`}</div>
+        <div className="ls-sub">{m ? `Message ${m.i} of ${p.msgs.length} · ${fB(m.b)} B` : `${p.msgs.length} messages · ${fB(p.msgs.reduce((a, x) => a + x.b, 0))} B payload`}{flags(it)}</div>
       </button>
     })}</div>
   }
@@ -268,7 +271,9 @@ export function LinkSim({ items, prof }: { items: SimItem[]; prof: LinkProfile }
       <Seg value={mode} onChange={setMode} options={[['cmp', 'Compare'], ['one', 'Watch one']]} />
       <label className="ls-sel"><span>Scene</span><Select value={scene} onChange={setScene} options={SCENES} /></label>
     </div>
-    {anim.length > 0 && <div className="ls-row ls-chips">{anim.map((it) => {
+    {items.length > 0 && <div className="ls-row ls-chips">{items.map((it) => {
+      if (!plans.get(it.key)) return <button type="button" key={it.key} className={'ls-chip off' + (why === it.name ? ' open' : '')}
+        aria-expanded={why === it.name} onClick={() => setWhy(why === it.name ? '' : it.name)}>{it.name}</button>
       const on = mode === 'one' ? it.key === focus : sel.includes(it.key)
       return <button type="button" key={it.key} className={'ls-chip' + (on ? ' on' : '')} aria-pressed={on}
         onClick={() => mode === 'one' ? setFocus(it.key) : toggle(it.key)}>{it.name}</button>
@@ -278,15 +283,11 @@ export function LinkSim({ items, prof }: { items: SimItem[]; prof: LinkProfile }
       <button type="button" className="btn" onClick={play}>{status}</button>
       <button type="button" className="btn o" onClick={reset}>Reset</button>
       <label className="ls-sel"><span>Speed</span><Select value={speed} onChange={setSpeed} options={SPEEDS} /></label>
-      <span className="ls-clk">{label(Math.min(t, end))}{Math.round(rate) > 1 && <small>×{Math.round(rate)}</small>}</span>
+      <span className="ls-clk"><Tag label="estimated" />{label(Math.min(t, end))}{Math.round(rate) > 1 && <small>×{Math.round(rate)}</small>}</span>
     </div>}
     {anim.length > 0 && <div className="ls-lg">{LEGEND.filter(([k]) => kinds.has(k)).map(([k, n, d]) =>
       <span key={k}><i style={{ background: COL[k] }} /><b>{n}</b> {d}</span>)}{kinds.has('msg') && <span><i style={{ background: COL.msg }} /><b>Message</b> your own protocol: its contents are not known</span>}</div>}
-    <p className="note ls-note"><Tag label="estimated" /> Times from the link settings on the left, the same model as the table below. The scene is only a picture.
-      {mode === 'cmp' && anim.length > 1 && ` Same clock and time scale in every card. ${narrow ? 'Tap' : 'Click'} a card to watch it alone.`}
-      {shown.some((it) => it.assumed) && ' The order of the messages in some protocols is our assumption.'}
-      {shown.some((it) => it.opt) && ' DUAKE counts its optional message 3, the only one that confirms the key.'}
-      {prof.p > 0 && ' With packet loss the times are expected values; resends are not drawn.'}</p>
-    {still.length > 0 && <p className="note ls-note">Not animated, as their papers give no size per message: {still.map((it) => it.name).join(', ')}.</p>}
+    {prof.p > 0 && anim.length > 0 && <p className="note ls-note">With packet loss, times include resends on average; lost packets are not drawn.</p>}
+    {why && <p className="note ls-note">{why}: its paper gives the pieces but not which message carries each, so it can’t be animated. Its numbers are in the table below.</p>}
   </section>
 }
