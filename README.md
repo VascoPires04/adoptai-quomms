@@ -88,6 +88,7 @@ Files written under `/work` stay on the host.
   - part 1 (M1 to M5): a Grover search for a reducing partner, one step of a lattice sieve, and the cost of the memory it needs
   - part 2 (M6 to M9): a QRAM-free quantum enumeration (Grover over discrete-pruning cells), verified exactly and run in full on SVP-challenge instances up to d = 48, and compared with measured classical enumeration
   - M10: the same tag search mapped to Alice & Bob's cat-qubit estimator and checked against their 2026–2034 roadmap (optional `anb-estimator`; see `quantum/requirements-anb.txt`)
+  - M11 and M12: Grover sieving on the same estimator. M11 prices Doriguello et al.'s quantum sieves at ML-KEM sizes; M12 tests part 1's partner search against the roadmap under five memory models, including QRAM at unit cost, which fits only if the list sits outside the machine
 - `results/`: outputs of the estimator scripts, of the G6K runs and of the quantum toy (`results/quantum/`)
 - `toy/`: small attack implementations written to understand the attacks (not used as evidence)
 
