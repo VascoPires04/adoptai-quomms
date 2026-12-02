@@ -35,6 +35,20 @@ Price the quantum sieving step of a lattice attack on cat-qubit hardware, for ev
 3. Does anb-estimator accept a QRAM of $10^{20}$ or more logical qubits, or does it overflow like the Toffoli count?
 4. Should M10 and M11 share one wrapper (`quantum/anb_estimate.py`)? Proposal: M11 imports it, and we do not edit it without asking you.
 
+## Decisions (2026-12-02)
+
+From João, after the source checks and the first M11 run (3e73852).
+
+- **β source (open question 2, closed).** Primal Core-SVP block size for every scheme: security-estimates 75c2694 for ML-KEM and AFS-MLKEM, dake_estimator `Maul.py` 883bf0f for Maul. Recorded per row in `beta_source`.
+- **CX rule (open question 1, closed).** Doriguello gives no CX count for adders, comparators or QRAM as a stated cost. Gidney 2018 (arXiv:1709.06648) prints none either. Primary CX = the CNOTs Doriguello gives (Gauss extra CNOTs, multiplier copies, Lemma 9 QRAM blocks) plus the adder CX $5\kappa-3$ forward and $5\kappa-3$ inverse, counted from Gidney Fig 4(b), p.4. The logical AND is not expanded, since anb-estimator takes Toffoli as its own gate. Controlled adder and comparator get the adder CX. Copy Toffolis, Grover diffusion and classical hashing add 0 CX. The internal adders of each multiplier are counted with the same rule, $(\kappa-1)(5\kappa-6)$, labelled assumed. CX total: estimated. Band: all CX $\times0.5$ and $\times2$, assumed.
+- **LSF.** Primary rows: plain, angular LSH, spherical LSH. LSF reproduces the printed $D = 400$ values (sourced). At other $D$, sensitivity rows only, $\alpha = 0.5134$ held constant, "assumed (back-solved at D = 400, constant in D assumed)", headline no.
+- **Qubits into anb.** Pre-layout logical qubits: the paper's count without its baseline layout factor 2. anb adds its own layout.
+- **No net bits in M11.** M11 reports physical qubits and runtime per iteration only. The runtime column says "serial runtime (anb)": anb runs gates one after another, the paper assumes parallel reaction depth. Net bits stay in Part B only.
+- **Error budget.** $10^{-3}$ per iteration (assumed). The scaled runtime is a lower bound.
+- **Priced QRAM.** Physical cost stays unknown: the counts exceed $2^{64}$ or anb fails. Logical counts are still reported.
+- **anb-estimator.** Pinned submodule `external/anb-estimator` at v0.4.0 (6aa0608), as a reference copy. Code runs from the pip wheel anb-estimator==0.4.0. The wheel version matches the tag.
+- **Open question 4 (shared wrapper).** M11 imports `quantum/anb_estimate.py` and does not edit it.
+
 ## Work split (proposal)
 
 - Source check of the hashing rows in 2024/1692: João.
