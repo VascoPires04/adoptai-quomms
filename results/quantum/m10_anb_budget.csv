@@ -1,0 +1,25 @@
+error_total,generation,year,instances_fitting,instances_total,smallest_d_fitting,largest_d_fitting,instance_keys,label
+0.3333333333333333,Helium,2026,0,30,,,,estimated
+0.3333333333333333,Lithium,2027,0,30,,,,estimated
+0.3333333333333333,Beryllium,2028,0,30,,,,estimated
+0.3333333333333333,Carbon,2030,0,30,,,,estimated
+0.3333333333333333,Oxygen,2032,0,30,,,,estimated
+0.3333333333333333,Neon,2034,3,30,28,36,d28_s1_b20 d28_s3_b20 d36_s1_b20,estimated
+0.1,Helium,2026,0,30,,,,estimated
+0.1,Lithium,2027,0,30,,,,estimated
+0.1,Beryllium,2028,0,30,,,,estimated
+0.1,Carbon,2030,0,30,,,,estimated
+0.1,Oxygen,2032,0,30,,,,estimated
+0.1,Neon,2034,3,30,28,36,d28_s1_b20 d28_s3_b20 d36_s1_b20,estimated
+0.01,Helium,2026,0,30,,,,estimated
+0.01,Lithium,2027,0,30,,,,estimated
+0.01,Beryllium,2028,0,30,,,,estimated
+0.01,Carbon,2030,0,30,,,,estimated
+0.01,Oxygen,2032,0,30,,,,estimated
+0.01,Neon,2034,2,30,28,28,d28_s1_b20 d28_s3_b20,estimated
+0.001,Helium,2026,0,30,,,,estimated
+0.001,Lithium,2027,0,30,,,,estimated
+0.001,Beryllium,2028,0,30,,,,estimated
+0.001,Carbon,2030,0,30,,,,estimated
+0.001,Oxygen,2032,0,30,,,,estimated
+0.001,Neon,2034,2,30,28,28,d28_s1_b20 d28_s3_b20,estimated
