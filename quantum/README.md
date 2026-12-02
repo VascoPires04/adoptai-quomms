@@ -637,9 +637,12 @@ costed, as in the paper. M11 reports physical qubits and runtime per iteration. 
 bits. Net bits stay in Part B (`quantum/model/doriguello_run.py`).
 
 **Inputs.**
-- β is the primal Core-SVP block size: security-estimates 75c2694 for ML-KEM and AFS-MLKEM,
-  `dake_estimator` `Maul.py` 883bf0f for Maul. This was decided on 2026-12-02. D = round(β − d4f(β))
-  (Ducas 2018), and D = β as a sensitivity.
+- β is the primal Core-SVP block size: security-estimates 75c2694 for ML-KEM, AFS-MLKEM and
+  FrodoKEM, `dake_estimator` `Maul.py` 883bf0f for Maul. This was decided on 2026-12-02. D = round(β − d4f(β))
+  (Ducas 2018), and D = β as a sensitivity. The FrodoKEM rows also cover eFrodoKEM, which has the
+  same lattice parameters.
+- Cost of one SVP-oracle call at the primal Core-SVP block size. The dual Core-SVP block size is within a few dimensions. The dual attack's extra steps are not costed.
+  (`m11_beta_inputs.csv`, column `beta_dual`, information only.)
 - The list size has two models. One is the paper fit (Sec 8.2). The other is the heuristic
   $(4/3)^{D/2}$. The paper states no fit range. Appendix A ran GaussSieve for $40 \le D \le 71$. The
   NV $|S|$ fit is from Nguyen and Vidick. We take $D \le 71$ as the fit range (assumed). Every row
@@ -674,7 +677,7 @@ model.
 serial runtime per iteration times the number of iterations. The code distance is chosen for one
 iteration, so the scaled runtime is a lower bound. It is a lower bound on the serial anb runtime of
 one search, not a lower bound on attack time. A sensitivity splits $10^{-3}$ over all iterations.
-It fails on 574 of 576 rows, including every headline row: anb-estimator 0.4.0 finds no code
+It fails on 766 of 768 rows, including every headline row: anb-estimator 0.4.0 finds no code
 parameter for the needed logical error rate (about $10^{-24}$ to $10^{-31}$). So there is no
 whole-search estimate to set against the lower bound.
 

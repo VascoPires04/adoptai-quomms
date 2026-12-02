@@ -45,7 +45,7 @@ From João, after the source checks and the first M11 run (3e73852).
 - **Qubits into anb.** Pre-layout logical qubits: the paper's count without its baseline layout factor 2. anb adds its own layout.
 - **No net bits in M11.** M11 reports physical qubits and runtime per iteration only. The runtime column says "serial runtime (anb)": anb runs gates one after another, the paper assumes parallel reaction depth. Net bits stay in Part B only.
 - **Error budget.** $10^{-3}$ per iteration (assumed). The scaled runtime is a lower bound.
-- **Priced QRAM.** Physical cost stays unknown: the counts exceed $2^{64}$ or anb fails. Logical counts are still reported. Exception: 16 LSF sensitivity rows at level 1 (non-headline) fit in anb with priced QRAM. They keep their physical estimate, labelled "estimated, sensitivity only (LSF alpha assumed; priced QRAM; not headline)".
+- **Priced QRAM.** Physical cost stays unknown: the counts exceed $2^{64}$ or anb fails. Logical counts are still reported. Exception: 17 LSF sensitivity rows at level 1 (16 for ML-KEM, Maul and AFS-MLKEM; 1 for FrodoKEM-640, added 2026-12-02) (non-headline) fit in anb with priced QRAM. They keep their physical estimate, labelled "estimated, sensitivity only (LSF alpha assumed; priced QRAM; not headline)".
 - **anb-estimator.** Pinned submodule `external/anb-estimator` at v0.4.0 (6aa0608), as a reference copy. Code runs from the pip wheel anb-estimator==0.4.0. The wheel version matches the tag.
 - **Open question 4 (shared wrapper).** M11 imports `quantum/anb_estimate.py` and does not edit it.
 
