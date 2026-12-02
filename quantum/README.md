@@ -537,6 +537,72 @@ which changes the search and is not modelled here; **G6K (2019)** is the classic
 preprocessing behind the BKZ-20 instances; **Engelberts et al. (2026)** is a k-tuple
 sieve, a different algorithm from the tag search.
 
+### M11: Doriguello quantum sieving on cat qubits (estimated)
+
+**What M11 does.** M11 takes the Grover sieves of Doriguello et al. (2024/1692): NVSieve and GaussSieve
+loop 1, plain and with angular LSH and spherical LSH. It computes their logical counts (qubits, CX,
+Toffoli) at the sieve dimension of each scheme and level. It then asks `anb-estimator` for the
+cat-qubit physical qubits and runtime of one Grover iteration. Code: `quantum/m11_anb_sieve.py`,
+`quantum/model/doriguello_hashing.py`. It imports `quantum/anb_estimate.py` and does not edit it.
+Decisions: `docs/anb/sieve-on-cat-qubits-plan.md`, section "Decisions (2026-12-02)".
+
+**Scope.** One sieve call in dimension D. One Grover search (maximum list, M = 1, as Tables 3 and 4)
+and one Grover iteration. It is not the whole sieve and not the BKZ tour. Classical hashing is not
+costed, as in the paper. M11 reports physical qubits and runtime per iteration. It reports no net
+bits. Net bits stay in Part B (`quantum/model/doriguello_run.py`).
+
+**Inputs.**
+- β is the primal Core-SVP block size: security-estimates 75c2694 for ML-KEM and AFS-MLKEM,
+  `dake_estimator` `Maul.py` 883bf0f for Maul. This was decided on 2026-12-02. D = round(β − d4f(β))
+  (Ducas 2018), and D = β as a sensitivity.
+- The list size has two models. One is the paper fit (Sec 8.2). The other is the heuristic
+  $(4/3)^{D/2}$. The paper fit was simulated for $40 \le D \le 71$ (App A). Every row above that is
+  flagged `extrapolated = yes`.
+
+**CX rule.** The paper gives no full CX count. M11 counts the CNOTs the paper gives (Gauss extra
+CNOTs, multiplier copies, Lemma 9 QRAM blocks). It adds $5\kappa-3$ CX forward and $5\kappa-3$ inverse
+per adder, counted from Gidney 2018 Fig 4(b). Comparators follow the adder rule. The internal adders
+of each multiplier use the same rule, $(\kappa-1)(5\kappa-6)$ CX per multiplier. That term is assumed.
+Diffusion and hashing add 0 CX. The CX total is estimated. A band of $\times 0.5$ and $\times 2$ on
+all CX is assumed.
+
+**QRAM models.** "priced" is the bucket brigade of Lemma 9. "unit" zeroes the whole QRAM brace
+(Sec 8.3). With priced QRAM the counts exceed $2^{64}$ or anb fails, so the physical cost is
+`unknown`. The logical counts are still reported.
+
+**Pre-layout qubits.** Tables 3 and 4 print twice the register count (the baseline layout factor 2,
+p.36 and p.38). anb adds its own layout. So M11 feeds anb the paper count divided by 2. Both columns
+are in the CSV: `logical_qubits_prelayout` (anb input) and `logical_qubits_incl_layout_factor_2`
+(paper convention, checked against the printed D = 400 values in `m11_d400_check.csv`).
+
+**Serial runtime.** anb runs the gates one after another. The paper assumes parallel reaction
+depth. The runtime columns are therefore named `serial_runtime_anb`. They are not the paper's time
+model.
+
+**Lower bound.** The error budget is $10^{-3}$ per iteration (assumed). The scaled runtime is the
+serial runtime per iteration times the number of iterations. The code distance is chosen for one
+iteration, so the scaled runtime is a lower bound. A sensitivity splits $10^{-3}$ over all iterations.
+
+**LSF sensitivity.** The printed LSF values reproduce only with $\alpha = 0.5134$, back-solved from the
+printed $t$ at D = 400. At other D, $\alpha$ is held constant (assumed). LSF rows are sensitivity
+rows, never headline rows.
+
+**anb-estimator.** The pinned reference copy is the submodule `external/anb-estimator` at tag
+v0.4.0, commit 6aa0608275b90a70ab197dc13526351d06d6521b. The code runs from the pip wheel
+`anb-estimator==0.4.0` in `.venv-anb`. At run time M11 checks that the wheel version equals the
+submodule version and fails on a mismatch. Path, tag and commit go into every M11 `.meta.json`.
+
+**How to run.**
+
+```
+scripts/provenance.sh estimated "M11 ..." > <scratch>/prov.json
+.venv-anb/bin/python -m quantum.m11_anb_sieve --provenance <scratch>/prov.json --replace
+```
+
+Run it from a clean commit. It refuses a provenance file with `repo_dirty = true`.
+Outputs: `results/quantum/m11_beta_inputs.csv`, `m11_d400_check.csv`, `m11_sieve_rows.csv`, each
+with a `.meta.json`. These results supersede the M11 results of commit 3e73852.
+
 ## What part 2 does and does not show
 
 - **It shows** a quantum search for a cryptographically meaningful problem (vectors with ‖v‖ ≤ 1.05·GH, the

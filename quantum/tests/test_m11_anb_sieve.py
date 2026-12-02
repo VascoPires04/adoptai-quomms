@@ -70,9 +70,63 @@ def test_column_names_say_logical_or_physical():
             assert ("logical" in c or "physical" in c or c.startswith("anb_")), c
 
 
-def test_classical_cycles():
-    assert M.classical_cycles_per_candidate(G.NV, 400) == 6 * 400
-    assert M.classical_cycles_per_candidate(G.GAUSS, 400) == 12 * 400 - 2
+def test_no_net_bits_in_m11():
+    """Decision 2026-12-02: no net bits in M11 (Part B only)."""
+    for c in M.SIEVE_COLUMNS:
+        assert "net_bits" not in c and "classical" not in c, c
+    assert not hasattr(M, "classical_cycles_per_candidate")
+    assert not hasattr(M, "NET_BITS_NOTE")
+
+
+def test_runtime_columns_say_serial_runtime_anb():
+    rt = [c for c in M.SIEVE_COLUMNS if "runtime" in c and "note" not in c]
+    assert rt
+    for c in rt:
+        assert "serial_runtime_anb" in c, c
+    assert "physical_serial_runtime_anb_s_per_iteration" in M.SIEVE_COLUMNS
+    assert ("physical_serial_runtime_anb_s_per_search_scaled_lower_bound"
+            in M.SIEVE_COLUMNS)
+    assert "parallel reaction depth" in M.SERIAL_NOTE
+
+
+def test_prelayout_qubits_are_paper_count_over_2(betas):
+    r = M.logical_row(betas[0], "d4f", G.GAUSS, H.SPHERICAL, "unit",
+                      H.LIST_FIT)
+    paper = float(r["logical_qubits_incl_layout_factor_2"])
+    pre = float(r["logical_qubits_prelayout"])
+    assert pre == pytest.approx(paper / 2, rel=1e-6)
+    assert float(r["anb_input_logical_qubits_prelayout"]) == pre
+    assert "logical_qubits" not in M.SIEVE_COLUMNS
+    assert "anb_input_logical_qubits" not in M.SIEVE_COLUMNS
+    assert "(kappa-1)(5 kappa-6)" in r["inputs"]
+    assert "Decisions (2026-12-02)" in r["beta_source"]
+
+
+def test_d400_check_uses_paper_qubits_with_layout_factor():
+    rows = M.d400_rows()
+    q = [r for r in rows
+         if r["quantity"] == "logical_qubits_incl_layout_factor_2"]
+    assert len(q) == 6
+    for r in q:
+        if r["hashing"] != H.LSF:
+            assert abs(float(r["rel_err_from_printed_C"])) < 0.01
+
+
+def test_anb_pin_matches_submodule():
+    assert M._cargo_version(
+        f"{M.REPO}/external/anb-estimator/Cargo.toml") == "0.4.0"
+    pin = {"path": M.ANB_SUBMODULE, "tag": M.ANB_TAG,
+           "commit": M.ANB_COMMIT, "cargo_version": "0.4.0"}
+    M.check_anb_pin("0.4.0", pin)
+    with pytest.raises(RuntimeError):
+        M.check_anb_pin("0.3.0", pin)
+    with pytest.raises(RuntimeError):
+        M.check_anb_pin("0.4.0", dict(pin, commit="0" * 40))
+    try:
+        live = M.anb_pin()
+    except Exception as exc:  # git may be unavailable in the container
+        pytest.skip(f"git rev-parse failed: {exc}")
+    assert live["commit"] == M.ANB_COMMIT
 
 
 def test_anb_guard_refuses_u64_and_wrap_without_calling_anb():
@@ -102,5 +156,13 @@ def test_physical_fields_unit_cost_row(betas):
     p = M.physical_fields(r)
     assert p["physical_status"] == "ok"
     assert p["physical_qubits"] > 0
-    assert float(p["physical_runtime_s_per_search_scaled_lower_bound"]) > 0
+    assert float(
+        p["physical_serial_runtime_anb_s_per_search_scaled_lower_bound"]) > 0
+    assert "net_bits_per_search_vs_same_classical_search_one_core" not in p
     assert p["physical_band_status"] == "x0.5: ok; x2: ok"
+
+
+@needs_anb
+def test_installed_wheel_matches_pinned_submodule():
+    from quantum import anb_estimate as A
+    M.check_anb_pin(A.estimator_version(), M.anb_pin())

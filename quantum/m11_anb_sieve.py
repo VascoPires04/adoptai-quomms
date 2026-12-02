@@ -3,14 +3,19 @@
 Run (Python 3.11 venv with anb-estimator 0.4.0, see quantum/requirements-anb.txt):
 
     scripts/provenance.sh estimated "M11 ..." > <scratch>/prov.json
-    .venv-anb/bin/python -m quantum.m11_anb_sieve --provenance <scratch>/prov.json
+    .venv-anb/bin/python -m quantum.m11_anb_sieve --provenance <scratch>/prov.json --replace
+
+The run checks that the anb-estimator wheel version equals the version of the
+pinned submodule external/anb-estimator (Cargo.toml at the pinned commit) and
+fails on a mismatch.
 
 Outputs (results/quantum/):
     m11_beta_inputs.csv       beta per scheme and level, read from committed CSVs
     m11_d400_check.csv        Tables 3 and 4 hashing rows: printed vs model
     m11_sieve_rows.csv        logical counts per Grover iteration and per
                               search, anb physical estimate per iteration,
-                              scaled runtime lower bound, CX band, net bits
+                              serial runtime (anb), scaled serial runtime
+                              lower bound, CX band
 and a .meta.json next to each.
 
 Scope
@@ -18,6 +23,9 @@ Scope
 One Grover search (Tables 3, 4: maximum list, M = 1) and one Grover
 iteration of ONE sieve call in dimension D. Not the whole sieve, not the BKZ
 tour. GaussSieve rows are loop 1 only (the only hashed loop tabulated).
+No net bits: M11 reports physical qubits and runtime per iteration only. Net
+bits stay in Part B (quantum/model/doriguello_run.py). Decisions:
+docs/anb/sieve-on-cat-qubits-plan.md, "Decisions (2026-12-02)".
 
 Pipeline
 --------
@@ -29,10 +37,14 @@ Pipeline
 2. Logical counts: quantum/model/doriguello_hashing.py (k, t, |C|; CX rules)
    on top of quantum/model/doriguello.py (Toffoli, logical qubits).
 3. Physical: anb-estimator through quantum/anb_estimate.estimate (imported,
-   not edited). Baseline counts (logical qubits as in Tables 3, 4; Toffoli;
-   CX), not active volume. One Grover iteration per anb call (anb stores
-   counts in u64). Scaled runtime = runtime per iteration x iterations, a
-   lower bound (code distance chosen for one iteration).
+   not edited). Baseline counts, not active volume. anb gets PRE-LAYOUT
+   logical qubits: the Tables 3, 4 count divided by the baseline layout
+   factor 2 of the Sec 8.1 templates (2024/1692 p.36, p.38). anb adds its own
+   layout. One Grover iteration per anb call (anb stores counts in u64).
+   anb runs the gates one after another, so its runtime is a serial runtime;
+   the paper assumes parallel reaction depth. Scaled serial runtime =
+   serial runtime per iteration x iterations, a lower bound (code distance
+   chosen for one iteration, error budget 1e-3 per iteration, assumed).
 
 anb-estimator limits (probed 2026-12-02, anb-estimator 0.4.0)
 -------------------------------------------------------------
@@ -84,18 +96,29 @@ ERROR_PER_ITERATION = 1e-3
 ERROR_SEARCH = 1e-3
 CX_BAND = (0.5, 2.0)
 
+# Pinned reference copy of anb-estimator (plan, Decisions 2026-12-02). The
+# code runs from the pip wheel; check_anb_pin() compares the two versions.
+ANB_SUBMODULE = os.path.join("external", "anb-estimator")
+ANB_TAG = "v0.4.0"
+ANB_COMMIT = "6aa0608275b90a70ab197dc13526351d06d6521b"
+DECISIONS = ("docs/anb/sieve-on-cat-qubits-plan.md, section 'Decisions "
+             "(2026-12-02)'")
+
 ANB_MODEL = ("anb-estimator 0.4.0 (Alice & Bob): cat qubits + repetition "
              "code, magic-state factories, arXiv:2302.06639 and "
              "arXiv:2311.05801; hardware parameters are anb defaults "
              "(assumed; anb exposes no hardware knobs, only the error budget "
              "and a qubit cap, so the tried range is the error budget)")
-LAYOUT_NOTE = ("anb input qubits = logical qubits as in 2024/1692 Tables 3, 4 "
-               "(baseline count incl. the outer factor 2 of the Sec 8.1 "
-               "templates); anb expects pre-layout qubits and appears to add "
-               "its own layout (about 41 physical per logical at d = 11, "
-               "probed), so the factor 2 may be counted twice: sensitivity "
-               "columns *_prelayout_input feed logical qubits / 2 (open "
-               "question)")
+# Baseline layout factor of the Sec 8.1 templates (2024/1692 p.36, p.38):
+# Tables 3, 4 print 2 x the register count. label: sourced.
+LAYOUT_FACTOR = 2
+LAYOUT_NOTE = ("anb input qubits = pre-layout logical qubits = 2024/1692 "
+               "Tables 3, 4 logical qubits / 2 (the baseline layout factor 2 "
+               "of the Sec 8.1 templates, p.36, p.38, removed); anb adds its "
+               "own layout. Decided: " + DECISIONS)
+SERIAL_NOTE = ("serial runtime (anb): anb-estimator runs the gates one after "
+               "another; 2024/1692 assumes parallel reaction depth, so this "
+               "runtime is not the paper's time model")
 SCOPE = ("one Grover search (maximum list, M = 1, as 2024/1692 Tables 3, 4) "
          "and one Grover iteration of ONE sieve call in dimension D; not the "
          "whole sieve, not the BKZ tour; GaussSieve loop 1 only; classical "
@@ -109,13 +132,7 @@ QRAM_TEXT = {
                   "out all contributions from QRAM'; brace scope our choice, "
                   "as Part B); qubits exclude QRAM memory"),
 }
-NET_BITS_NOTE = ("net bits = log2(T_classical / T_quantum) for ONE search: "
-                 "the same sieve scanning the same list |C| on one 6 GHz "
-                 "core (2024/1692 p.28 and p.33 op counts, item 14 p.42, Sec "
-                 "1.2 item 6 p.6), against the anb scaled runtime. The "
-                 "quantum time is a lower bound, so this is an upper bound "
-                 "on the quantum gain. Not Core-SVP bits, not the best "
-                 "classical attack, not the whole sieve")
+
 
 
 # ==========================================================================
@@ -179,7 +196,8 @@ def read_betas(repo_rel=(MLKEM_CSV, MAUL_CSV, AFS_CSV)) -> List[Dict[str, Any]]:
         r["attack"] = "primal"
         r["rule"] = rule
         r["beta_source"] = (f"{r['tool']} {r['tool_commit'][:7]}, {r['file']}, "
-                            f"attack=primal, rule: {rule}")
+                            f"attack=primal, rule: {rule}; decided "
+                            f"({DECISIONS})")
         r["beta_label"] = "estimated"
         r["d4f_ducas18"] = F.d4f_ducas18(r["beta"])
         r["D_d4f"] = int(round(F.sieve_dim(r["beta"], "ducas18")))
@@ -199,6 +217,47 @@ D_LABEL = {"d4f": ("estimated (D = round(beta - d4f), d4f Ducas18 as "
 # ==========================================================================
 # anb
 # ==========================================================================
+
+def _cargo_version(path: str) -> str:
+    """version = "..." of the [package] table of a Cargo.toml (stdlib only,
+    no tomllib needed)."""
+    section = None
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            t = line.strip()
+            if t.startswith("["):
+                section = t
+            elif section == "[package]" and t.startswith("version"):
+                return t.split("=", 1)[1].strip().strip('"')
+    raise ValueError(f"no [package] version in {path}")
+
+
+def anb_pin(repo: str = REPO) -> Dict[str, str]:
+    """Submodule path, commit (git rev-parse HEAD) and Cargo.toml version of
+    the pinned anb-estimator."""
+    import subprocess
+    sub = os.path.join(repo, ANB_SUBMODULE)
+    commit = subprocess.run(["git", "-C", sub, "rev-parse", "HEAD"],
+                            check=True, capture_output=True,
+                            text=True).stdout.strip()
+    return {"path": ANB_SUBMODULE, "tag": ANB_TAG, "commit": commit,
+            "cargo_version": _cargo_version(os.path.join(sub, "Cargo.toml"))}
+
+
+def check_anb_pin(wheel_version: str, pin: Dict[str, str]) -> None:
+    """Fail loudly unless the submodule is at the pinned commit and the
+    wheel version equals the submodule version (= tag without 'v')."""
+    if pin["commit"] != ANB_COMMIT:
+        raise RuntimeError(f"anb-estimator submodule at {pin['commit']}, "
+                           f"expected {ANB_COMMIT} ({ANB_TAG})")
+    if pin["cargo_version"] != ANB_TAG.lstrip("v"):
+        raise RuntimeError(f"submodule Cargo.toml version "
+                           f"{pin['cargo_version']} != tag {ANB_TAG}")
+    if wheel_version != pin["cargo_version"]:
+        raise RuntimeError(f"anb-estimator wheel {wheel_version} != pinned "
+                           f"submodule {pin['cargo_version']} ({ANB_TAG}, "
+                           f"{pin['commit'][:7]})")
+
 
 def anb_run(q: float, cx: float, ccx: float, error_total: float
             ) -> Dict[str, Any]:
@@ -243,7 +302,8 @@ SIEVE_COLUMNS = [
     "lsf_alpha", "p2_star", "candidate_list_size", "hash_label",
     "hash_method",
     # logical, per iteration
-    "logical_qubits", "logical_toffoli_per_iteration",
+    "logical_qubits_prelayout", "logical_qubits_incl_layout_factor_2",
+    "logical_qubits_label", "logical_toffoli_per_iteration",
     "logical_cx_per_iteration", "logical_cx_qram", "logical_cx_adders",
     "logical_cx_mult_copy", "logical_cx_mult_adders", "logical_cx_extra",
     "logical_cx_diffusion", "logical_label", "logical_cx_label",
@@ -252,35 +312,31 @@ SIEVE_COLUMNS = [
     "grover_iterations_per_search", "logical_toffoli_per_search",
     "logical_cx_per_search", "logical_per_search_label",
     # anb input
-    "anb_input_logical_qubits", "anb_input_cx_per_iteration",
+    "anb_input_logical_qubits_prelayout", "anb_input_cx_per_iteration",
     "anb_input_toffoli_per_iteration", "anb_error_total_per_iteration",
     "anb_input_label",
     # physical, per iteration
-    "physical_status", "physical_qubits", "physical_runtime_s_per_iteration",
+    "physical_status", "physical_qubits",
+    "physical_serial_runtime_anb_s_per_iteration",
     "physical_code_distance", "physical_cat_alpha2", "physical_factories",
     "physical_factory_fraction", "physical_total_error", "physical_label",
+    "physical_serial_runtime_note",
     # scaled
-    "physical_runtime_s_per_search_scaled_lower_bound",
-    "log2_physical_runtime_s_per_search_scaled_lower_bound",
+    "physical_serial_runtime_anb_s_per_search_scaled_lower_bound",
+    "log2_physical_serial_runtime_anb_s_per_search_scaled_lower_bound",
     "physical_scaled_label",
     # CX band
-    "physical_qubits_cx_x0.5", "physical_runtime_s_per_iteration_cx_x0.5",
-    "physical_qubits_cx_x2", "physical_runtime_s_per_iteration_cx_x2",
+    "physical_qubits_cx_x0.5",
+    "physical_serial_runtime_anb_s_per_iteration_cx_x0.5",
+    "physical_qubits_cx_x2",
+    "physical_serial_runtime_anb_s_per_iteration_cx_x2",
     "physical_band_status", "physical_band_label",
-    # pre-layout sensitivity
-    "physical_qubits_prelayout_input",
-    "physical_runtime_s_per_iteration_prelayout_input",
-    "physical_prelayout_status", "physical_prelayout_label",
     # error split sensitivity
     "anb_error_total_per_iteration_err_split", "physical_qubits_err_split",
-    "physical_runtime_s_per_iteration_err_split",
-    "physical_runtime_s_per_search_err_split",
+    "physical_serial_runtime_anb_s_per_iteration_err_split",
+    "physical_serial_runtime_anb_s_per_search_err_split",
     "physical_code_distance_err_split", "physical_err_split_status",
     "physical_err_split_label",
-    # classical and net bits
-    "classical_time_s_per_search_one_core", "classical_label",
-    "net_bits_per_search_vs_same_classical_search_one_core",
-    "net_bits_label", "net_bits_note",
     "cost_model", "inputs", "source", "scope",
 ]
 
@@ -298,15 +354,6 @@ def _sci(x: Optional[float]) -> str:
 
 def _f(x: Optional[float], nd: int = 4) -> str:
     return "" if x is None else f"{x:.{nd}f}"
-
-
-def classical_cycles_per_candidate(sieve: str, D: int) -> int:
-    """Classical ops to test one candidate, add = 1 cycle, mult = 4 cycles.
-    NV: 2D adds + D mults (p.28). Gauss loop 1: 4D-2 adds + 2D mults (p.33)."""
-    if sieve == G.NV:
-        return 2 * D * K.CLASSICAL_ADD_CYCLES + D * K.CLASSICAL_MULT_CYCLES
-    return ((4 * D - 2) * K.CLASSICAL_ADD_CYCLES
-            + 2 * D * K.CLASSICAL_MULT_CYCLES)
 
 
 def _hash_label(hashing: str) -> str:
@@ -340,8 +387,13 @@ def logical_row(b: Dict[str, Any], d_rule: str, sieve: str, hashing: str,
         f"p.26, Fact 7 p.21) with N -> |C| (p.41)",
         f"eps = 1e-3 sourced ({H.EPS_SOURCE})",
         f"CX rules: {H.CX_RULES}",
+        (f"multiplier internal adder CX (kappa-1)(5 kappa-6) = "
+         f"{(K.KAPPA - 1) * (5 * K.KAPPA - 6)} per multiplier at kappa = "
+         f"{K.KAPPA}, assumed (same adder rule as Gidney Fig 4(b))"),
         f"QRAM: {QRAM_TEXT[qram]}",
-        f"anb error budget {ERROR_PER_ITERATION} per iteration assumed",
+        f"anb qubits: {LAYOUT_NOTE}",
+        f"anb error budget {ERROR_PER_ITERATION} per iteration assumed "
+        f"(scaled serial runtime is a lower bound)",
         "anb hardware parameters: anb defaults, assumed",
         f"CX band x{CX_BAND[0]} and x{CX_BAND[1]} assumed",
     ]
@@ -377,7 +429,13 @@ def logical_row(b: Dict[str, Any], d_rule: str, sieve: str, hashing: str,
         "candidate_list_size": _sci(c["C"]),
         "hash_label": _hash_label(hashing),
         "hash_method": c["method"],
-        "logical_qubits": _sci(it["logical_qubits"]),
+        "logical_qubits_prelayout": _sci(it["logical_qubits"] / LAYOUT_FACTOR),
+        "logical_qubits_incl_layout_factor_2": _sci(it["logical_qubits"]),
+        "logical_qubits_label": (
+            "estimated; prelayout = incl_layout_factor_2 / 2 (anb input); "
+            "incl_layout_factor_2 = 2024/1692 Tables 3, 4 convention, "
+            "reproduces the printed D = 400 values (m11_d400_check.csv, "
+            "printed sourced)"),
         "logical_toffoli_per_iteration": _sci(it["toffoli_per_iteration"]),
         "logical_cx_per_iteration": _sci(cx["total"]),
         "logical_cx_qram": _sci(cx["qram"]),
@@ -393,7 +451,8 @@ def logical_row(b: Dict[str, Any], d_rule: str, sieve: str, hashing: str,
         "logical_toffoli_per_search": _sci(it["toffoli_per_search"]),
         "logical_cx_per_search": _sci(it["cx_per_search"]),
         "logical_per_search_label": "estimated",
-        "anb_input_logical_qubits": _sci(it["logical_qubits"]),
+        "anb_input_logical_qubits_prelayout": _sci(it["logical_qubits"]
+                                                   / LAYOUT_FACTOR),
         "anb_input_cx_per_iteration": _sci(cx["total"]),
         "anb_input_toffoli_per_iteration": _sci(it["toffoli_per_iteration"]),
         "anb_error_total_per_iteration": ERROR_PER_ITERATION,
@@ -409,29 +468,23 @@ def logical_row(b: Dict[str, Any], d_rule: str, sieve: str, hashing: str,
 
 def physical_fields(row: Dict[str, Any], with_anb: bool = True
                     ) -> Dict[str, Any]:
-    """anb part of one row."""
+    """anb part of one row. anb gets pre-layout logical qubits (Tables 3, 4
+    count / LAYOUT_FACTOR), CX and Toffoli of ONE Grover iteration."""
     it = row["_it"]
-    q, cx, tof = (it["logical_qubits"], it["cx_per_iteration"],
+    q, cx, tof = (it["logical_qubits"] / LAYOUT_FACTOR, it["cx_per_iteration"],
                   it["toffoli_per_iteration"])
     Q = it["iterations"]
-    sieve, D, C = row["sieve"], row["D"], it["C"]
     out: Dict[str, Any] = {
         "physical_label": "estimated",
-        "physical_scaled_label": ("estimated, lower bound (runtime per "
-                                  "iteration x iterations; code distance "
-                                  "chosen for one iteration)"),
+        "physical_serial_runtime_note": SERIAL_NOTE,
+        "physical_scaled_label": ("estimated, lower bound (serial runtime "
+                                  "per iteration x iterations; code distance "
+                                  "chosen for one iteration; error budget "
+                                  "1e-3 per iteration, assumed)"),
         "physical_band_label": "assumed",
-        "physical_prelayout_label": ("estimated (sensitivity: logical "
-                                     "qubits / 2 fed to anb, assumed)"),
         "physical_err_split_label": ("estimated (sensitivity: error budget "
                                      "1e-3/Q per iteration, assumed)"),
-        "classical_label": "estimated",
-        "net_bits_label": ("estimated (upper bound on the quantum gain; "
-                           "quantum time is a lower bound)"),
-        "net_bits_note": NET_BITS_NOTE,
     }
-    t_c = C * classical_cycles_per_candidate(sieve, D) / K.CLASSICAL_HZ
-    out["classical_time_s_per_search_one_core"] = _sci(t_c)
     if not with_anb:
         out["physical_status"] = "not run (anb-estimator not installed)"
         return out
@@ -441,17 +494,16 @@ def physical_fields(row: Dict[str, Any], with_anb: bool = True
         rt = base["runtime_seconds"]
         out.update({
             "physical_qubits": base["physical_qubits"],
-            "physical_runtime_s_per_iteration": _sci(rt),
+            "physical_serial_runtime_anb_s_per_iteration": _sci(rt),
             "physical_code_distance": base["code_distance"],
             "physical_cat_alpha2": base["code_alpha2"],
             "physical_factories": base["factories"],
             "physical_factory_fraction": _f(base["factory_fraction"]),
             "physical_total_error": _sci(base["total_error"]),
-            "physical_runtime_s_per_search_scaled_lower_bound": _sci(rt * Q),
-            "log2_physical_runtime_s_per_search_scaled_lower_bound":
+            "physical_serial_runtime_anb_s_per_search_scaled_lower_bound":
+                _sci(rt * Q),
+            "log2_physical_serial_runtime_anb_s_per_search_scaled_lower_bound":
                 _f(math.log2(rt * Q)),
-            "net_bits_per_search_vs_same_classical_search_one_core":
-                _f(math.log2(t_c / (rt * Q))),
         })
     band = []
     for f in CX_BAND:
@@ -460,15 +512,9 @@ def physical_fields(row: Dict[str, Any], with_anb: bool = True
         band.append(f"{tag}: {r['status']}")
         if r["status"] == "ok":
             out[f"physical_qubits_cx_{tag}"] = r["physical_qubits"]
-            out[f"physical_runtime_s_per_iteration_cx_{tag}"] = _sci(
+            out[f"physical_serial_runtime_anb_s_per_iteration_cx_{tag}"] = _sci(
                 r["runtime_seconds"])
     out["physical_band_status"] = "; ".join(band)
-    pre = anb_run(q / 2.0, cx, tof, ERROR_PER_ITERATION)
-    out["physical_prelayout_status"] = pre["status"]
-    if pre["status"] == "ok":
-        out["physical_qubits_prelayout_input"] = pre["physical_qubits"]
-        out["physical_runtime_s_per_iteration_prelayout_input"] = _sci(
-            pre["runtime_seconds"])
     err = ERROR_SEARCH / Q
     out["anb_error_total_per_iteration_err_split"] = _sci(err)
     sp = anb_run(q, cx, tof, err)
@@ -476,9 +522,9 @@ def physical_fields(row: Dict[str, Any], with_anb: bool = True
     if sp["status"] == "ok":
         out.update({
             "physical_qubits_err_split": sp["physical_qubits"],
-            "physical_runtime_s_per_iteration_err_split": _sci(
+            "physical_serial_runtime_anb_s_per_iteration_err_split": _sci(
                 sp["runtime_seconds"]),
-            "physical_runtime_s_per_search_err_split": _sci(
+            "physical_serial_runtime_anb_s_per_search_err_split": _sci(
                 sp["runtime_seconds"] * Q),
             "physical_code_distance_err_split": sp["code_distance"],
         })
@@ -535,8 +581,10 @@ def d400_rows() -> List[Dict[str, Any]]:
             "k": (p["k"], None, c["k_printed"]),
             "t": (p["t"], None, c["t"]),
             "candidate_list_size": (p["C"], None, c["C"]),
-            "logical_qubits": (p["logical_qubits"], a["logical_qubits"],
-                               r["logical_qubits"]),
+            # paper convention, incl. the layout factor 2 (sourced printed
+            # value); anb gets this / LAYOUT_FACTOR (pre-layout).
+            "logical_qubits_incl_layout_factor_2": (
+                p["logical_qubits"], a["logical_qubits"], r["logical_qubits"]),
             "toffoli_per_search": (p["toffoli"], a["toffoli_per_search"],
                                    r["toffoli_per_search"]),
         }
@@ -560,8 +608,9 @@ def d400_rows() -> List[Dict[str, Any]]:
 # output
 # ==========================================================================
 
-def _write(path: str, columns: List[str], rows: List[Dict[str, Any]]) -> None:
-    if os.path.exists(path):
+def _write(path: str, columns: List[str], rows: List[Dict[str, Any]],
+           replace: bool = False) -> None:
+    if os.path.exists(path) and not replace:
         raise FileExistsError(f"{path} exists; refusing to overwrite")
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
@@ -584,13 +633,15 @@ def band_summary(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
             if "physical_qubits_cx_x0.5" not in r or "physical_qubits_cx_x2" not in r:
                 continue
             q0 = r["physical_qubits"]
-            t0 = float(r["physical_runtime_s_per_iteration"])
+            t0 = float(r["physical_serial_runtime_anb_s_per_iteration"])
             ratios["qubits_x0.5"].append(r["physical_qubits_cx_x0.5"] / q0)
             ratios["qubits_x2"].append(r["physical_qubits_cx_x2"] / q0)
             ratios["runtime_x0.5"].append(
-                float(r["physical_runtime_s_per_iteration_cx_x0.5"]) / t0)
+                float(r["physical_serial_runtime_anb_s_per_iteration_cx_x0.5"])
+                / t0)
             ratios["runtime_x2"].append(
-                float(r["physical_runtime_s_per_iteration_cx_x2"]) / t0)
+                float(r["physical_serial_runtime_anb_s_per_iteration_cx_x2"])
+                / t0)
         out[scope] = {k: ({"n": len(v), "min": min(v), "max": max(v)}
                           if v else {"n": 0}) for k, v in ratios.items()}
     return out
@@ -601,12 +652,18 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--provenance", required=True,
                     help="JSON from scripts/provenance.sh, made just before")
     ap.add_argument("--out-dir", default=OUT)
+    ap.add_argument("--replace", action="store_true",
+                    help="overwrite existing M11 outputs in place")
     args = ap.parse_args(argv)
     with open(args.provenance, encoding="utf-8") as f:
         prov = json.load(f)
     if prov.get("repo_dirty"):
         print("refusing: provenance says repo_dirty = true", file=sys.stderr)
         return 2
+
+    wheel = A.estimator_version()
+    pin = anb_pin()
+    check_anb_pin(wheel, pin)  # raises on mismatch
 
     t0 = time.time()
     start = time.strftime("%Y-%m-%dT%H:%M:%S%z")
@@ -622,7 +679,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         "m11_sieve_rows.csv": (SIEVE_COLUMNS, rows),
     }
     for name, (cols, rs) in files.items():
-        _write(os.path.join(args.out_dir, name), cols, rs)
+        _write(os.path.join(args.out_dir, name), cols, rs, args.replace)
 
     inputs = {rel: _sha256(os.path.join(REPO, rel))
               for rel in (MLKEM_CSV, MAUL_CSV, AFS_CSV)}
@@ -641,22 +698,33 @@ def main(argv: Optional[List[str]] = None) -> int:
             "at D = 400. printed columns sourced; model columns estimated "
             "from the printed |C| and from the Sec 8.2 rules."),
         "m11_sieve_rows.csv": (
-            "M11: logical (qubits, CX, Toffoli) per Grover iteration and per "
-            "Grover search for the 2024/1692 sieves (NVSieve, GaussSieve "
-            "loop 1; plain, angular LSH, spherical LSH; spherical LSF as a "
-            "sensitivity), QRAM priced and at unit cost, list size paper fit "
-            "and heuristic (4/3)^(D/2), at the sieve dimension of each scheme "
-            "and level; physical cat-qubit resources per iteration from "
-            "anb-estimator; scaled runtime lower bound; CX band; net bits per "
-            "search against the same classical search on one core."),
+            "M11: logical (pre-layout qubits, CX, Toffoli) per Grover "
+            "iteration and per Grover search for the 2024/1692 sieves "
+            "(NVSieve, GaussSieve loop 1; plain, angular LSH, spherical LSH; "
+            "spherical LSF as a sensitivity), QRAM priced and at unit cost, "
+            "list size paper fit and heuristic (4/3)^(D/2), at the sieve "
+            "dimension of each scheme and level; physical cat-qubit qubits "
+            "and serial runtime (anb) per iteration from anb-estimator; "
+            "scaled serial runtime lower bound; CX band. No net bits (Part B "
+            "only). Supersedes the files of commit 3e73852."),
     }
     extra = {
         "run_command": ("scripts/provenance.sh estimated '<desc>' > "
                         "<scratch>/prov.json; .venv-anb/bin/python -m "
-                        "quantum.m11_anb_sieve --provenance <scratch>/prov.json"),
+                        "quantum.m11_anb_sieve --provenance <scratch>/prov.json "
+                        "--replace"),
+        "supersedes": ("results of commit 3e73852 (same file names, "
+                       "overwritten in place)"),
+        "decisions": DECISIONS,
         "run_start": start, "run_end": end, "run_seconds": seconds,
         "python_version": platform.python_version(),
-        "anb_estimator_version": A.estimator_version(),
+        "anb_estimator_version": wheel,
+        "anb_estimator_submodule": {
+            "path": pin["path"], "tag": pin["tag"], "commit": pin["commit"],
+            "cargo_version": pin["cargo_version"],
+            "role": ("reference copy; code runs from the pip wheel "
+                     f"anb-estimator=={wheel} in .venv-anb; wheel version "
+                     "checked equal to the submodule version at run time")},
         "input_sha256": inputs,
         "code_sha256": code,
         "cost_model": {
@@ -666,14 +734,20 @@ def main(argv: Optional[List[str]] = None) -> int:
                         f"{H.CX_RULES}"),
             "physical": ANB_MODEL,
             "anb_input": LAYOUT_NOTE,
+            "runtime": SERIAL_NOTE,
             "qram": QRAM_TEXT,
-            "classical": NET_BITS_NOTE,
+            "net_bits": "not reported in M11 (Part B only); " + DECISIONS,
         },
+        "beta_source": ("primal Core-SVP beta: security-estimates 75c2694 "
+                        "(ML-KEM, AFS-MLKEM), dake_estimator Maul.py 883bf0f "
+                        "(Maul); decided, " + DECISIONS),
+        "priced_qram_physical": ("unknown: counts exceed 2^64 or anb fails "
+                                 "(status per row); logical counts reported"),
         "error_budget": {
             "primary": (f"anb error_total = {ERROR_PER_ITERATION} for ONE "
                         f"Grover iteration (the 2024/1692 per-search target "
-                        f"applied to one iteration; assumed); scaled runtime "
-                        f"is a lower bound"),
+                        f"applied to one iteration; assumed); scaled serial "
+                        f"runtime is a lower bound"),
             "sensitivity": ("anb error_total = 1e-3 / Q per iteration "
                             "(whole-search budget split; assumed)"),
         },
@@ -698,7 +772,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         meta.update(extra)
         meta["output_sha256"] = _sha256(os.path.join(args.out_dir, name))
         mpath = os.path.join(args.out_dir, name.replace(".csv", ".meta.json"))
-        if os.path.exists(mpath):
+        if os.path.exists(mpath) and not args.replace:
             raise FileExistsError(f"{mpath} exists; refusing to overwrite")
         with open(mpath, "w", encoding="utf-8") as f:
             json.dump(meta, f, indent=2)
