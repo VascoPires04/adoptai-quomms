@@ -199,3 +199,47 @@ export function sciFromLog10(l10: number): { m: string; e: number } {
   if (+m.toFixed(2) >= 10) { m /= 10; e += 1 }
   return { m: m.toFixed(2), e }
 }
+
+// ---------------------------------------------------------------- plain words (Amendments 10 to 12: public audience)
+export const LEVELS = [1, 3, 5] as const
+
+/** Attacker years per scheme at levels 1, 3 and 5, for one sieve, hashing and QRAM choice (the chart). */
+export function yearsGrid(d: M11Data, sieve: Sieve, hashing: Hashing, qram: Qram) {
+  return SCHEMES.map(([scheme, name]) => ({
+    scheme, name,
+    points: LEVELS.map((level) => {
+      const r = pickM11(d, { scheme, level, sieve, hashing, qram })
+      const l2 = r.log2_physical_serial_runtime_anb_s_per_search_scaled_lower_bound
+      return { level, paramSet: r.param_set, log2s: l2, log10Years: l2 == null ? null : log10YearsFromLog2Seconds(l2), reason: r.derived.unknown_reason }
+    }),
+  }))
+}
+
+const SCALES: [number, string][] = [[12, 'trillion'], [9, 'billion'], [6, 'million'], [3, 'thousand']]
+
+/** Years as a headline: "3.03 × 10^8" plus "about 300 million years"; below one year, in days. */
+export function plainYears(l10: number): { big: { m: string; e: number } | string; words: string } {
+  if (l10 < 0) {
+    const days = 10 ** l10 * 365.25
+    return { big: (10 ** l10).toPrecision(2), words: `about ${days < 10 ? days.toFixed(1) : Math.round(days)} days` }
+  }
+  const big = l10 >= 6 ? sciFromLog10(l10) : Math.round(10 ** l10).toLocaleString('en-US')
+  for (const [e, w] of SCALES) if (l10 >= e && l10 < 15) return { big, words: `about ${+(10 ** (l10 - e)).toPrecision(2)} ${w} years` }
+  if (l10 >= 15) return { big, words: '' }
+  return { big, words: `about ${+(10 ** l10).toPrecision(2)} years` }
+}
+
+/** A count in words for the summary: "46 million". */
+export function plainCount(x: number): string {
+  for (const [e, w] of SCALES) if (x >= 10 ** e && x < 1e15) return `${+(x / 10 ** e).toPrecision(2)} ${w}`
+  if (x >= 1e15) { const { m, e } = sci(x); return `${m} × 10^${e}` }
+  return x.toLocaleString('en-US')
+}
+
+/** The estimator's reason for an unknown, in plain words; the exact text stays in the fold. */
+export function plainReason(reason: string | null): string {
+  if (!reason) return ''
+  if (/2\^64/.test(reason)) return 'the counts are beyond what the estimator can handle (more than 2^64)'
+  if (/PanicException|error/i.test(reason)) return 'the estimator stops with an error at this size'
+  return reason
+}

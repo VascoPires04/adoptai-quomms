@@ -106,6 +106,8 @@ const R = {
   g6kcode: { t: 'G6K', by: 'open source', href: 'https://github.com/fplll/g6k' },
   grover: { t: 'A fast quantum mechanical algorithm for database search', by: 'Grover, 1996', href: 'https://arxiv.org/abs/quant-ph/9605043' },
   aer: { t: 'Qiskit Aer', by: 'simulator documentation', href: 'https://qiskit.github.io/qiskit-aer/' },
+  doriguello: { t: 'On the practicality of quantum sieving algorithms for the shortest vector problem', by: 'Doriguello, Giapitzakis, Luongo, Morolia, 2024', href: 'https://eprint.iacr.org/2024/1692' },
+  gouzien: { t: 'Performance analysis of a repetition cat code architecture', by: 'Gouzien, Ruiz, Le Régent, Guillaud, Sangouard, 2023', href: 'https://arxiv.org/abs/2302.06639' },
   mosca: { t: 'Cybersecurity in an era with quantum computers: will we be ready?', by: 'Mosca, 2015', href: 'https://eprint.iacr.org/2015/1075' },
 }
 
@@ -142,22 +144,22 @@ const TOPICS: Record<string, Topic> = {
     read: [R.g6k, R.g6kcode, R.aps],
   },
   quantum: {
-    lead: "Quantum cost models assume Grover's algorithm speeds up one step of lattice sieving. This tab builds that step as a real quantum circuit at toy size, simulates it, and counts what it needs.",
+    lead: "A quantum computer could speed up one step of the best known attack on lattice schemes. This tab looks up what that step would cost on a cat-qubit machine, as modelled by Alice & Bob's estimator, for each scheme and level.",
     parts: [
-      ['The idea', <>A sieve keeps a list of lattice vectors and keeps looking for pairs whose difference is shorter. For one vector and a bucket of <i>N</i> candidates with <i>M</i> such partners, a classical search checks about <i>N</i>/<i>M</i> candidates. Grover needs about √(<i>N</i>/<i>M</i>) calls to an oracle. The oracle flips the sign of the partners, a diffusion step reflects every amplitude around the average, and each round moves probability towards the partners.</>],
-      ['What a run does', <>It runs a small sieve on a random lattice of dimension <i>d</i>, takes one real search problem from it, and rounds the coordinates to <i>b</i> bits. Then it builds the oracle in Qiskit: subtract, square, add up the length, compare. It counts logical qubits, Toffoli gates and depth on the built circuit. If you choose to simulate, Qiskit Aer runs the circuit exactly and measures the probability of getting a partner after each number of iterations <i>k</i>.</>],
+      ['The idea', <>The attack, called sieving, keeps a long list of lattice vectors and keeps looking for pairs whose difference is shorter. Each look is a search. A classical search through <i>N</i> candidates with <i>M</i> good ones checks about <i>N</i>/<i>M</i> of them. Grover's quantum search needs about √(<i>N</i>/<i>M</i>) rounds. Each round flips the sign of the good candidates, then reflects every amplitude around the average, which moves probability towards them.</>],
+      ['Where the numbers come from', <>The circuits for one Grover search are the published designs of Doriguello et al. (2024/1692, Sec 8.1). Their logical qubit and gate counts go into Alice &amp; Bob's estimator (anb-estimator 0.4.0), which returns physical cat qubits, code distance and a serial runtime per round. Years are that runtime times the number of rounds, divided by 3.156 × 10<sup>7</sup> seconds. Nothing runs when you change a control: every row was computed beforehand.</>],
       ['Reading the result', <>
-        <p>The dots are the simulated circuit. The dashed curve is what ideal Grover gives:</p>
+        <p>Grover's success probability after <V>k</V> rounds follows a known curve, so the number of rounds is set in advance:</p>
         <Eqs rows={[
-          ['After k rounds', <>P = sin²((2<V>k</V> + 1) θ)</>, <>Probability of measuring a partner after <V>k</V> Grover iterations.</>],
-          ['Angle', <>sin θ = √<Fr n={<V>M</V>} d={<V>N</V>} /></>, <>Set by the share of partners in the bucket: <V>M</V> out of <V>N</V>.</>],
+          ['After k rounds', <>P = sin²((2<V>k</V> + 1) θ)</>, <>Probability of finding a good candidate after <V>k</V> rounds.</>],
+          ['Angle', <>sin θ = √<Fr n={<V>M</V>} d={<V>N</V>} /></>, <>Set by the share of good candidates: <V>M</V> out of <V>N</V>.</>],
         ]} />
-        <p>The probability rises to a peak and then falls again, which is why you can run past the optimum and watch it drop. Qubits and Toffolis are counted on the circuit, not taken from a formula.</p>
+        <p>Hashing is a classical trick that makes the list to search shorter. Fewer rounds, almost the same cost per round.</p>
       </>],
-      ['What it does not tell you', <>These are logical qubits with no error correction, at sizes small enough to simulate. It is one sieve step, not an attack, and the counts should not be scaled up to ML-KEM by hand.</>],
+      ['What it does not tell you', <>The years are for one search inside one sieve step, not for a whole attack, which needs very many of them. They are a lower bound on attacker time, not a security level and not a date. Quantum memory (QRAM) is taken as free; when it is priced, the estimator cannot give a number at all.</>],
     ],
-    fig: <FigQuantum />, cap: 'Grover on a bucket of 8 with 3 partners, as in the default run: one round reaches the peak, a second overshoots.',
-    read: [R.grover, R.aer, R.g6k],
+    fig: <FigQuantum />, cap: 'Grover on 8 candidates with 3 good ones: one round reaches the peak, a second overshoots. Illustration.',
+    read: [R.doriguello, R.gouzien, R.grover],
   },
   handshake: {
     lead: 'Post-quantum keys and ciphertexts are far larger than elliptic-curve ones. This tab shows how many bytes each message of a key exchange carries.',

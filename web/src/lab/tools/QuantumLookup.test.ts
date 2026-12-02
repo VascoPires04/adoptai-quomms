@@ -1,59 +1,90 @@
-// Render test for the lookup cards (no browser): every control combination renders,
-// and the text the spec requires is on the page (briefs 2026-12-02, "Outputs per row", "Caveats").
-import { createElement } from 'react'
+// Render test for the lookup (no browser). Checks amendments 9 to 14 of briefs 2026-12-02:
+// years first, one CX count, layout order, M10 below with "Not computed" outside ML-KEM, caveats folded.
+import { createElement, Fragment } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import m11json from '../data/quantum_m11.json'
-import { CX_VARIANTS, HASHINGS, M10_FITS, M10_VARIANTS, type M11Data, type M11Sel } from '../data/quantumLookup'
-import { M10Card, M11Card } from './QuantumLookup'
+import { HASHINGS, type M11Data, type M11Sel } from '../data/quantumLookup'
+import { Assumptions, M10Card, M11Card, Summary } from './QuantumLookup'
 
 const d = m11json as unknown as M11Data
-const html = (s: M11Sel, cx = 'base') => renderToStaticMarkup(createElement(M11Card, { d, s, cx: cx as any }))
-const plain = (h: string) => h.replace(/<sup>(.*?)<\/sup>/g, '^$1').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ')
+const noop = () => {}
+const page = (s: M11Sel, fit = 'ABLR21') => renderToStaticMarkup(createElement(Fragment, null,
+  createElement(Summary, { d, s }), createElement(M11Card, { d, s, set: noop }),
+  createElement(M10Card, { s, fit, setFit: noop }), createElement(Assumptions, { d, s, fit })))
+const plain = (h: string) => h.replace(/<sup>(.*?)<\/sup>/g, '^$1').replace(/<tspan[^>]*>(.*?)<\/tspan>/g, '^$1').replace(/<[^>]+>/g, ' ')
+  .replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&gt;/g, '>').replace(/\s+/g, ' ').replace(/ ([,.])/g, '$1')
+const outsideFold = (h: string) => plain(h.slice(0, h.indexOf('<details')))
+const fold = (h: string) => plain(h.slice(h.indexOf('<details')))
+const S: M11Sel = { scheme: 'ML-KEM', level: 1, sieve: 'NV', hashing: 'plain', qram: 'unit' }
 
-describe('M11 card', () => {
+describe('Lab quantum lookup page', () => {
   it('renders every combination', () => {
     let n = 0
     for (const scheme of ['ML-KEM', 'AFS-MLKEM', 'Maul', 'FrodoKEM']) for (const level of [1, 3, 5]) for (const sieve of ['NV', 'Gauss'] as const)
-      for (const [hashing] of HASHINGS) for (const qram of ['unit', 'priced'] as const) for (const [cx] of CX_VARIANTS) {
-        expect(html({ scheme, level, sieve, hashing, qram }, cx)).toContain('q-m11'); n++
-      }
-    expect(n).toBe(768)
+      for (const [hashing] of HASHINGS) for (const qram of ['unit', 'priced'] as const) { expect(page({ scheme, level, sieve, hashing, qram })).toContain('q-m11'); n++ }
+    expect(n).toBe(192)
   })
 
-  it('ML-KEM-512, NV, plain, unit: outputs, header and caveats', () => {
-    const t = plain(html({ scheme: 'ML-KEM', level: 1, sieve: 'NV', hashing: 'plain', qram: 'unit' }))
-    for (const s of ['QRAM: free', 'Error budget 10^−3 per iteration (assumed)', 'Logical qubits (pre-layout)', 'Toffoli per Grover iteration',
-      'CX per Grover iteration', 'Grover iterations per search', 'Physical qubits', '4.63 × 10^7', 'Serial runtime per iteration (anb)', '84.4 s',
-      'Runtime per search', '2^53.1 s', '3.0', '10^8 years', 'estimated, lower bound, attacker cost', 'Code distance', '17',
-      'lower bound', '65 %', 'one Grover search of one sieve call', 'anb-estimator 0.4.0', 'assumed, unchecked', 'as published',
-      'primal Core-SVP block size', 'almost unchanged (under 0.02 %)']) expect(t).toContain(s)
-    expect(t).not.toMatch(/secure for/i)
-    expect(t).not.toMatch(/bits of security|Core-SVP bits/i)
+  it('layout order: sentence, M11 card, chart, hashing, M10 card, fold', () => {
+    const h = page(S)
+    const at = (k: string) => { const i = h.indexOf(k); expect(i, k).toBeGreaterThanOrEqual(0); return i }
+    const order = ['q-sum', 'id="q-m11"', 'q-ctl', 'q-keys', 'q-chart', 'q-hash', 'id="q-m10"', 'id="q-fold"'].map(at)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    expect(h.match(/<svg[^>]*role="img"/g)?.length).toBe(1)  // one chart only
   })
 
-  it('priced QRAM shows unknown with its reason', () => {
-    const t = plain(html({ scheme: 'ML-KEM', level: 1, sieve: 'NV', hashing: 'plain', qram: 'priced' }))
-    expect(t).toContain('QRAM: priced')
-    expect(t).toMatch(/Unknown: (logical qubits|CX per iteration|anb error)/)
+  it('ML-KEM-512: years first, the published numbers, plain sentence', () => {
+    const t = outsideFold(page(S))
+    expect(t).toContain('For ML-KEM-512, one quantum search inside the sieving attack would take an attacker at least 3.03 × 10^8 years (about 300 million years) on about 46 million physical cat qubits, with free quantum memory.')
+    const keys = t.slice(t.indexOf('Attacker years, one search'))
+    expect(keys.indexOf('3.03 × 10^8 years')).toBeLessThan(keys.indexOf('2^53.1 s'))
+    for (const s of ['Attacker time, estimated lower bound', 'QRAM: free', 'Estimated lower bound. One search of one sieve step.',
+      'Physical qubits', '4.63 × 10^7', 'Logical qubits', '791,168', 'Time per Grover step', '84.4 s', 'Grover steps per search', '1.13 × 10^14'])
+      expect(t).toContain(s)
+    expect(t).toContain('1,260 s')  // M10 ML-KEM-512 ABLR21 time per step, no exponent notation
+    expect(t).not.toMatch(/secure for|security level of|Core-SVP bits/i)
   })
 
-  it('FrodoKEM-640 shows with the eFrodoKEM note', () => {
-    const t = plain(html({ scheme: 'FrodoKEM', level: 1, sieve: 'NV', hashing: 'plain', qram: 'unit' }))
-    expect(t).toContain('FrodoKEM-640')
-    expect(t).toContain('5.57 × 10^7')
-    expect(t).toContain('2^62.2 s')
-    expect(t).toContain('covers eFrodoKEM (lattice parameters; byte counts differ)')
+  it('one CX count: no CX control, the band is one line in the fold', () => {
+    const h = page(S)
+    expect(outsideFold(h)).not.toMatch(/CX variant|All CX|× 0\.5/)
+    expect(fold(h)).toMatch(/One CX count is used: the base count, with Gidney's adder rule\. Sensitivity \(assumed\): all CX × 0\.5 to × 2 gives/)
   })
-})
 
-describe('M10 card', () => {
-  it('renders every combination with its own header', () => {
-    for (const variant of M10_VARIANTS) for (const fit of M10_FITS) {
-      const t = plain(renderToStaticMarkup(createElement(M10Card, { variant, fit })))
-      for (const s of ['Provenance incomplete', 'Error budget 1/3', 'extrapolated from d ≤ 56, not evidence', 'Not for the pitch', 'Runtime per search', 'years'])
-        expect(t).toContain(s)
-      expect(t).not.toContain('QRAM: free')
+  it('caveats, error budgets, primal and dual line are in the fold only', () => {
+    const h = page(S)
+    for (const s of ['lower bound on attacker time', 'not the whole attack', 'as published', 'assumed, unchecked', '65 %',
+      'primal Core-SVP block size', 'dual β = 403', '10^−3 per Grover step', '1/3 in total']) {
+      expect(fold(h)).toContain(s)
     }
+    for (const s of ['65 %', 'assumed, unchecked', 'primal Core-SVP block size', 'Error budget']) expect(outsideFold(h)).not.toContain(s)
+  })
+
+  it('M10: below M11, ML-KEM only, "Not computed" elsewhere', () => {
+    const t = outsideFold(page(S))
+    for (const s of ['Quantum enumeration · ML-KEM-512', 'Provenance incomplete', 'extrapolated from small runs (d ≤ 56). Not evidence.', 'Attacker years, one search'])
+      expect(t).toContain(s)
+    for (const scheme of ['AFS-MLKEM', 'Maul', 'FrodoKEM']) {
+      const o = outsideFold(page({ ...S, scheme }))
+      expect(o).toContain('Not computed (enumeration was run for ML-KEM only)')
+      expect(o).not.toContain('Provenance incomplete')
+    }
+  })
+
+  it('priced memory: unknown with a plain reason; FrodoKEM note', () => {
+    const p = outsideFold(page({ ...S, qram: 'priced' }))
+    expect(p).toContain('QRAM: priced')
+    expect(p).toMatch(/the estimator gives no number: the counts are beyond what the estimator can handle/)
+    const f = outsideFold(page({ ...S, scheme: 'FrodoKEM' }))
+    expect(f).toContain('FrodoKEM covers eFrodoKEM (lattice parameters; byte counts differ).')
+    expect(f).toContain('5.57 × 10^7')
+  })
+
+  it('the chart shows all four schemes with names and a table in the fold', () => {
+    const h = page(S)
+    const chart = plain(h.slice(h.indexOf('q-chart'), h.indexOf('q-hash')))
+    for (const n of ['ML-KEM', 'AFS-MLKEM', 'Maul (DAKE)', 'FrodoKEM', 'Level 1', 'Level 3', 'Level 5', 'years (log scale)']) expect(chart).toContain(n)
+    expect(fold(h)).toContain('Values in the chart')
   })
 })
