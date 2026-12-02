@@ -1,9 +1,9 @@
 {
   "label": "estimated",
   "description": "M11 inputs: primal Core-SVP beta per scheme and level, read from committed CSVs (ML-KEM and AFS-MLKEM: security-estimates; Maul: dake_estimator Maul.py), and the sieve dimension D = round(beta - d4f_ducas18(beta)) with D = beta as a sensitivity.",
-  "date": "2026-12-02T20:06:56+01:00",
+  "date": "2026-12-02T20:18:49+01:00",
   "user": "Jo\u00e3o Martins",
-  "repo_commit": "67d453c42c37fd023c8b32c629c786c964ff4f48",
+  "repo_commit": "4e5fc2f863c4fb22fb951dc7546bfd637db2b329",
   "repo_dirty": false,
   "lattice_estimator_commit": "missing",
   "g6k_submodule_commit": "missing",
@@ -23,9 +23,9 @@
   },
   "runtime_env": ".venv-anb on host (Python 3.11, anb-estimator wheel 0.4.0); Docker image not used",
   "threads": 1,
-  "run_start": "2026-12-02T20:06:56+0100",
-  "run_end": "2026-12-02T20:07:39+0100",
-  "run_seconds": 43.2,
+  "run_start": "2026-12-02T20:18:49+0100",
+  "run_end": "2026-12-02T20:19:29+0100",
+  "run_seconds": 40.8,
   "python_version": "3.11.16",
   "anb_estimator_version": "0.4.0",
   "anb_estimator_submodule": {
@@ -41,7 +41,7 @@
     "results/afs_security.csv": "fb55fd10677333523967b5df302b594b34486f971e12c80641e975bc97ae5f9c"
   },
   "code_sha256": {
-    "quantum/m11_anb_sieve.py": "f5e101f671e313223f07dd415a8005e1cf006723d5306d8fdd6730143963c03c",
+    "quantum/m11_anb_sieve.py": "2c1a47d3cb1768db6d1b89f33de181fcacf24badfafa48cd84dc68fb6e9f5b23",
     "quantum/anb_estimate.py": "7fd1a1ba5a502bcd541ff5a2780d1998cd170c0d43c76adc29720b1f51d6c41a",
     "quantum/model/doriguello_hashing.py": "4572e94de71f1cf1f4d412aed045b59fe31e91ebedc2d4d24e6bc44d20486d15",
     "quantum/model/doriguello.py": "4b6d6a8b11232f79b1b9f3ace86c7b87b797ef1f4d06c02ddecc1de964cdc0a1",
