@@ -22,8 +22,8 @@ const MODS: Mod[] = [
     d: 'Every attack on your parameters, under the cost models you choose, in bits.' },
   { id: 'g6k', n: '02', t: 'Classical attack', speed: 'seconds to hours', server: true, fn: G6K,
     d: 'Breaks a small instance of your parameters with G6K, to check the estimator against a real attack.' },
-  { id: 'quantum', n: '03', t: 'Quantum', speed: 'instant to minutes', server: true, fn: Quantum,
-    d: 'Looks up the cat-qubit cost of one quantum sieve step per scheme, or builds and simulates a toy Grover circuit.' },
+  { id: 'quantum', n: '03', t: 'Quantum', speed: 'instant', server: true, fn: Quantum,
+    d: 'What one quantum search inside the attack would cost an attacker on a cat-qubit machine, per scheme and level.' },
   { id: 'handshake', n: '04', t: 'Handshake', speed: 'instant', server: false, fn: Handshake,
     d: 'Bytes per message for the studied protocols or your own, with hybrid X25519 as an option.' },
   { id: 'link', n: '05', t: 'Link', speed: 'instant', server: false, fn: Link,
@@ -59,14 +59,6 @@ const openInputs = () => {
 const F = (...labels: string[]) => labels.map((l) => `#tool-in .f[data-f="${l}"]`).join(', ')
 const inp = (sel: string, title: string, text: string): TourStep => ({ sel, title, text, before: openInputs })
 const out = (sel: string, title: string, text: string): TourStep => ({ sel, title, text })
-// Quantum has two modes: a step first clicks the mode it describes
-const qMode = (label: 'Lookup' | 'Toy circuit') => () => {
-  const b = Array.from(document.querySelectorAll<HTMLButtonElement>('#tool-in .f[data-f="Mode"] .seg button')).find((x) => x.textContent === label)
-  if (b && !b.classList.contains('on')) b.click()
-}
-const qStep = (mode: 'Lookup' | 'Toy circuit', input: boolean) => (sel: string, title: string, text: string): TourStep =>
-  ({ sel, title, text, before: () => { qMode(mode)(); if (input) openInputs() } })
-const qIn = qStep('Lookup', true), qOut = qStep('Lookup', false), tIn = qStep('Toy circuit', true), tOut = qStep('Toy circuit', false)
 const TOOL_TOURS: Record<string, TourStep[]> = {
   estimator: [
     inp(F('Start from'), 'Start from', 'Start from a known scheme, ML-KEM or FrodoKEM, or choose Your parameters and type your own.'),
@@ -85,17 +77,12 @@ const TOOL_TOURS: Record<string, TourStep[]> = {
     out('#tool-res', 'Read the result', 'Whether the secret was recovered, at what block size and how fast. The chart shows the attack closing in, tour by tour.'),
   ],
   quantum: [
-    qIn(F('Mode'), 'Two modes', 'Lookup reads precomputed costs for real schemes. Toy circuit builds a tiny Grover circuit on our server. The tour shows the lookup first.'),
-    qIn(F('Scheme', 'Level', 'Sieve'), 'Scheme, level and sieve', 'Pick the scheme and level, and the sieve the quantum search runs inside.'),
-    qIn(F('Hashing', 'QRAM', 'CX variant'), 'Hashing, QRAM and CX', 'Hashing shortens the search. QRAM is the quantum memory: free, or priced. The CX variant is a sensitivity on the gate count.'),
-    qOut('#q-m11', 'The sieving card', 'Qubits, gates, iterations and runtime for one Grover search. Every number has its label. Runtime is a lower bound on attacker cost.'),
-    qOut('#q-m11 .q-hash', 'Hashing', 'Hashing changes how many iterations, not the cost of one.'),
-    qOut('#q-m10', 'The enumeration card', 'A separate model, ML-KEM only, extrapolated from small runs. Never compare it with the sieving card.'),
-    tIn(F('Lattice dimension d', 'Modulus q', 'Bits per coordinate b'), 'Toy: the sieve instance', 'A tiny lattice and how many bits each coordinate gets. This sets the size of the circuit.'),
-    tIn(F('Bucket size N (searched by Grover)'), 'Toy: bucket size N', 'How many candidates the quantum search looks through. Grover needs about the square root of N steps.'),
-    tIn(F('What to run'), 'Toy: what to run', 'Count the qubits and gates only, or also simulate the circuit to see it work.'),
-    tOut('#tool-res .btn', 'Toy: run', 'Builds the circuit on our server and, if you asked, simulates it exactly.'),
-    tOut('#tool-res', 'Toy: read the result', 'Qubits and gates per step, how often the circuit finds a partner, and how that compares with a classical search.'),
+    out('#tool-res .q-sum', 'The answer in one line', 'What one quantum search inside the attack would cost, for the scheme and level you chose. A lower bound on attacker time, not a security level.'),
+    out('#q-m11 .q-ctl', 'Choose', 'Scheme and level, the sieve, the hashing trick, and whether quantum memory is free or priced.'),
+    out('#q-m11 .q-keys', 'Key numbers', 'Attacker years first, then the machine: physical and logical qubits, time per Grover step and the number of steps.'),
+    out('#q-m11 .q-chart', 'All schemes', 'Attacker years for every scheme at levels 1, 3 and 5, on a log scale. Your choice is in green.'),
+    out('#q-m10', 'Enumeration', 'A second attack method, computed for ML-KEM only and extrapolated from small runs. Not evidence.'),
+    out('#q-fold', 'Assumptions and sources', 'Every caveat, the gate-count range, the error budgets and the sources for each number.'),
   ],
   handshake: [
     inp('#tool-in .f[data-f="Protocol"]:has(.seg)', 'Studied or yours', 'See the protocols from the papers, or describe your own message by message.'),
@@ -186,7 +173,7 @@ function App() {
     { sel: '#grp-srv', title: 'Security analyses', text: 'How hard each scheme is to break. These run on our server with the research tools, so they take seconds to hours.', before: home },
     { sel: '#card-estimator', title: 'Lattice estimator', text: 'The standard tool of the field: every known attack on the parameters you give it, in bits of work.', before: home },
     { sel: '#card-g6k', title: 'Classical attack', text: 'A real attack, run on a small version of your parameters. Checks that the estimates match what actually happens.', before: home },
-    { sel: '#card-quantum', title: 'Quantum', text: 'The cost of one quantum step of the attack on a cat-qubit machine, looked up per scheme. A toy mode builds and simulates the circuit.', before: home },
+    { sel: '#card-quantum', title: 'Quantum', text: 'What one quantum step of the attack would cost an attacker on a cat-qubit machine, looked up per scheme and level.', before: home },
     { sel: '#grp-web', title: 'Link and planning', text: 'What the choice costs on your link and in your planning. Computed in your browser, instantly.', before: home },
     { sel: '#card-handshake', title: 'Handshake', text: 'The bytes of every message, for the protocols we studied or for your own design.', before: home },
     { sel: '#card-link', title: 'Link', text: 'How many packets, how long on air, and how long until both sides share a key.', before: home },

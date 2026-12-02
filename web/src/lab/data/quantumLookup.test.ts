@@ -3,7 +3,8 @@ import m10json from './quantum_m10.json'
 import m11json from './quantum_m11.json'
 import {
   cxView, hashingBars, log10YearsFromLog2Seconds, log2SecondsFromLog10Years, M10_FITS, M10_VARIANTS, multAdderShare,
-  pickM10, pickM11, sci, sciFromLog10, secondsToYears, text, type M10Data, type M11Data, type M11Sel,
+  pickM10, pickM11, plainCount, plainReason, plainYears, sci, sciFromLog10, secondsToYears, text, yearsGrid,
+  type M10Data, type M11Data, type M11Sel,
 } from './quantumLookup'
 
 const m11 = m11json as unknown as M11Data
@@ -98,5 +99,21 @@ describe('M10 lookup', () => {
     expect(m10.provenance.status).toBe('incomplete')
     expect(m10.notes.label).toBe('estimated, extrapolated from d <= 56, not evidence')
     expect(m10.notes.anb_error_total).toBeCloseTo(1 / 3, 12)
+  })
+})
+
+describe('plain words', () => {
+  it('years in words, below one year in days', () => {
+    expect(plainYears(Math.log10(3.03e8))).toEqual({ big: { m: '3.03', e: 8 }, words: 'about 300 million years' })
+    expect(plainYears(Math.log10(0.32)).words).toBe('about 117 days')
+    expect(plainYears(20).words).toBe('')
+    expect(plainCount(46286141)).toBe('46 million')
+    expect(plainReason('logical qubits per iteration >= 2^64 (anb stores u64)')).toMatch(/beyond what the estimator can handle/)
+  })
+  it('chart grid: four schemes by three levels, all known with free memory', () => {
+    const g = yearsGrid(m11, 'NV', 'plain', 'unit')
+    expect(g.map((x) => x.points.length)).toEqual([3, 3, 3, 3])
+    expect(g.flatMap((x) => x.points).every((p) => p.log10Years != null)).toBe(true)
+    expect(g[0].points[0].log10Years).toBeCloseTo(log10YearsFromLog2Seconds(53.0856), 6)
   })
 })
