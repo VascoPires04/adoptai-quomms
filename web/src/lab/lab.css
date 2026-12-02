@@ -238,9 +238,6 @@ input.bad{border-color:var(--bad)!important;outline:1px solid var(--bad)}
 .ls-big+.ls-cap+.ls-trk b{background:var(--bg)}
 .ls-cap{background:var(--bg2);border:1px solid var(--ln);border-radius:4px;padding:10px 12px;margin-top:8px;font-size:13px;line-height:1.55;min-height:66px}
 .ls-pc{display:inline-block;border-radius:3px;padding:1px 7px;margin:5px 5px 0 0;font-size:11.5px;color:#10140D}
-.ls-ctl .btn{min-width:84px}
-.ls-clk{margin-left:10px;font-size:20px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--tx)}
-.ls-clk small{font-size:11px;color:var(--mu);margin-left:6px;font-weight:400}
 .ls-lg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:11.5px;color:var(--mu);margin-top:12px;line-height:1.4}
 .ls-lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .ls-lg b{color:var(--tx);font-weight:500}
@@ -248,3 +245,30 @@ input.bad{border-color:var(--bad)!important;outline:1px solid var(--bad)}
 .ls-h{font-size:12.5px;font-weight:600;margin:26px 0 10px;padding-top:18px;border-top:1px solid var(--ln)}
 @media(max-width:560px){.ls-hd{flex-direction:column;align-items:flex-start;gap:2px}.ls-hd span{white-space:normal;line-height:1.3}.ls-hd b{font-size:15px}.ls-card{padding:6px}.ls-grid{gap:8px}.ls-lg{gap:6px 12px}.ls-lg span{flex:1 1 100%}}
 @media (min-width:901px) and (min-height:600px){.ls-one{max-width:min(780px,calc((100vh - 480px) * 2.27))}.ls-card{max-width:420px}}
+/* one row of menus; play controls inside the scene (Watch one) or at the end of the row (Compare) */
+.ls-top select{width:auto;min-height:34px;padding-right:30px}
+.ls-top .ls-scene{max-width:100%}
+.ls-dd{position:relative}
+.ls-dd summary{list-style:none;cursor:pointer;border:1px solid var(--ln2);border-radius:4px;padding:8px 30px 8px 10px;font-size:12px;color:var(--tx);min-height:34px;box-sizing:border-box;background-color:var(--bg);background-image:linear-gradient(45deg,transparent 50%,var(--mu) 50%),linear-gradient(135deg,var(--mu) 50%,transparent 50%);background-position:calc(100% - 15px) 14px,calc(100% - 10px) 14px;background-size:5px 5px;background-repeat:no-repeat}
+.ls-dd summary::-webkit-details-marker{display:none}
+.ls-pop{position:absolute;z-index:20;top:calc(100% + 4px);left:0;min-width:240px;background:var(--bg2);border:1px solid var(--ln2);border-radius:4px;padding:8px 12px;box-shadow:0 12px 30px -12px rgba(0,0,0,.6)}
+.ls-pop .chk{margin:8px 0;min-height:24px}.ls-pop .chk.off{opacity:.55;cursor:default}.ls-pop .chk small{margin-left:auto;font-size:10.5px}
+.ls-popn{font-size:11px;color:var(--mu);margin:6px 0 2px;line-height:1.4}
+.ls-ctl{display:flex;align-items:center;gap:8px;margin-left:auto}
+.ls-big{position:relative}
+.ls-ov{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:8px}
+.ls-play{width:38px;height:38px;border-radius:50%;border:0;background:var(--ac);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.ls-play svg{width:13px;height:13px;fill:#10140D}
+.ls-rs{width:32px;height:32px;border-radius:50%;border:1px solid var(--ln2);background:var(--bg);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.ls-rs svg{width:13px;height:13px;fill:var(--mu);stroke:var(--mu)}
+.ls-rs:hover{border-color:var(--ac)}
+.ls-clk{font-size:17px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--tx);padding:2px 8px;border-radius:4px;background:color-mix(in srgb,var(--bg) 80%,transparent)}
+.ls-spd{border:0;background:color-mix(in srgb,var(--bg) 80%,transparent);color:var(--mu);font:400 11px 'IBM Plex Sans',system-ui,sans-serif;padding:4px 6px;border-radius:4px;cursor:pointer}
+.ls-spd:hover{color:var(--tx)}
+.ls-ov .tg{background:color-mix(in srgb,var(--bg) 80%,transparent);padding:2px 6px;border-radius:3px}
+.ls-hint{position:absolute;right:10px;top:10px;font-size:11px;color:var(--mu);background:color-mix(in srgb,var(--bg) 80%,transparent);padding:3px 8px;border-radius:4px;pointer-events:none}
+.ls-pick{cursor:pointer}.ls-pick:hover{stroke:var(--ac)}
+.ls-risk{color:var(--bad)}
+.ls-riskline{min-height:0;margin-top:10px}
+.ls-none{margin-top:12px}
+@media(max-width:560px){.ls-ctl{margin-left:0;width:100%}.ls-top .ls-scene,.ls-top .ls-proto{flex:1 1 100%}.ls-ov{left:8px;bottom:8px;gap:6px}.ls-hint{left:8px;right:auto}}
