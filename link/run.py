@@ -53,8 +53,8 @@ and link/meta.py refuses a provenance file whose description differs):
     expected value, no ARQ timeout, and a lower bound when p > 0. Output is rounded:
     times to 1e-6 s, bit rates to 1e-3 bit/s, dimensionless values to 6 significant
     figures. Limits: retransmit timeouts and ACK delay are ignored (Track E measures
-    them); half duplex; loss independent per packet; unsplit rows (ML-KEM AKE, post-id
-    DAKE and DUAKE) have bound 'lower bound' for t_hs, packets and airtime, use the
+    them); half duplex; loss independent per packet; unsplit rows (ML-KEM AKE, FrodoKEM
+    AKE (both variants), post-id DAKE and DUAKE) have bound 'lower bound' for t_hs, packets and airtime, use the
     packet resend formula, and have t_key empty (key confirmation index unknown); DUAKE
     predist without msg 3 has no key confirmation (t_key empty); DAKE msg 3 is not
     counted. No security numbers.
@@ -96,7 +96,7 @@ DESCRIPTION = (
     'lower bound when p > 0. Output is rounded: times to 1e-6 s, bit rates to 1e-3 '
     'bit/s, dimensionless values to 6 significant figures. Limits: retransmit '
     'timeouts and ACK delay are ignored (Track E measures them); half duplex; loss '
-    'independent per packet; unsplit rows (ML-KEM AKE, post-id DAKE and DUAKE) have '
+    'independent per packet; unsplit rows (ML-KEM AKE, FrodoKEM AKE (both variants), post-id DAKE and DUAKE) have '
     "bound 'lower bound' for t_hs, packets and airtime, use the packet resend "
     'formula, and have t_key empty (key confirmation index unknown); DUAKE predist '
     'without msg 3 has no key confirmation (t_key empty); DAKE msg 3 is not counted. '
