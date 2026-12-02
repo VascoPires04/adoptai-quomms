@@ -48,18 +48,26 @@ def main():
     def wins(col):
         v = [float(r[col]) for r in nt if r[col] not in ("", "None", "nan")]
         return {"pos": sum(x > 0 for x in v), "n": len(v), "max": max(v)}
-    # Level 2: BKZ-20 non-trivial instances with the measured pruning baseline, medians per d
-    b20 = [r for r in nt if r["beta"] == "20" and r["log2_classical_pruned_measured"] not in ("", "None")]
+    # Level 2: BKZ-20 non-trivial instances against the best measured classical enumeration, medians per d
+    b20 = [r for r in nt if r["beta"] == "20" and r["log2_classical_best_measured"] not in ("", "None")]
     by = defaultdict(list)
     for r in b20:
         by[int(r["d"])].append(r)
     lvl2 = [{"d": d, "n": len(rs),
              "q": st.median(float(r["log2_quantum_unknown_P"]) for r in rs),
              "qk": st.median(float(r["log2_quantum_known_P"]) for r in rs),
-             "c": st.median(float(r["log2_classical_pruned_measured"]) for r in rs),
+             "c": st.median(float(r["log2_classical_best_measured"]) for r in rs),
+             "c0": st.median(float(r["log2_classical_pruned_preproc_2^12"]) for r in rs),
              "c1": st.median(float(r["log2_classical_pruned_model_single"]) for r in rs),
-             "g": st.median(float(r["gain_bits_vs_pruned_measured_unknown_P"]) for r in rs),
-             "gk": st.median(float(r["gain_bits_vs_pruned_measured_known_P"]) for r in rs)} for d, rs in sorted(by.items())]
+             "g": st.median(float(r["gain_bits_vs_best_measured_unknown_P"]) for r in rs),
+             "gk": st.median(float(r["gain_bits_vs_best_measured_known_P"]) for r in rs)} for d, rs in sorted(by.items())]
+    gu = [float(r["gain_bits_vs_best_measured_unknown_P"]) for r in b20]
+    gk = [float(r["gain_bits_vs_best_measured_known_P"]) for r in b20]
+    gk0 = [float(r["gain_bits_vs_pruned_preproc_2^12_known_P"]) for r in b20]
+    gu0 = [float(r["gain_bits_vs_pruned_preproc_2^12_unknown_P"]) for r in b20]
+    l2 = {"n": len(b20), "pos_u": sum(g > 0 for g in gu), "pos_k": sum(g > 0 for g in gk),
+          "med_u": st.median(gu), "med_k": st.median(gk), "med_u0": st.median(gu0), "med_k0": st.median(gk0),
+          "max_k": max(gk), "max_u": max(gu)}
     # M7: exact Grover runs
     runs = [r for r in rows("m7_tag_grover_runs.csv") if r["nontrivial"] == "True"]
     m7 = rows("m7_tag_grover.csv")
@@ -98,10 +106,13 @@ def main():
             "shares": {k: st.median(int(r["oracle_" + k]) / int(r["oracle_toffoli"]) for r in rs)
                        for k in ("centre_add", "norm_lookup", "centre_lookup", "norm_add", "tags", "decode", "range", "flag")}}
            for d, rs in sorted(m8d.items())]
-    ml = [r for r in rows("m9_mlkem_extrapolation.csv") if r["enumeration_fit"] == "ABLR21"]
+    mc = rows("m9_mass_check.csv")
+    mass = {"n": len(mc), "samples": int(mc[0]["samples"]), "unlisted": sum(int(r["unlisted_marked"]) for r in mc),
+            "maxz": max(abs(float(r[k])) for r in mc for k in ("z_true", "z_marked") if r[k] not in ("", "None")),
+            "maxnorm": max(float(r["max_marked_norm_over_R"]) for r in mc)}
     data = {"m4": m4c, "pts": pts, "fit": [float(summ["Level 1 gain slope vs log2(1/P), known P"]),
                                            float(summ["Level 1 gain intercept, known P (bits)"])],
-            "summ": summ, "lvl2": lvl2, "grover": grover, "m6": m6t, "res": res, "ml": ml,
+            "summ": summ, "lvl2": lvl2, "l2": l2, "mass": mass, "grover": grover, "m6": m6t, "res": res,
             "aer": float(aer[0]["max_abs_diff_aer_vs_branchsim"]) if aer else None,
             "aer_qubits": int(aer[0]["qubits"]) if aer else None,
             "c_it": c_it, "c_node": c_node,

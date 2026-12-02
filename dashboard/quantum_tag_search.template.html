@@ -99,8 +99,8 @@ a{color:var(--accent)}
 <div class="wrap">
 <header>
   <p class="brand">Quomms · Adopt AI Quantum Defense Hackathon, challenge T-2 "Breaking Post-Quantum Codes" · quantum toy, part 2 (M6 to M9)</p>
-  <h1>Grover without QRAM, gaining as if QRAM were free</h1>
-  <p class="lead">Part 1 found that Grover in a lattice sieve gains little unless QRAM lookups cost nothing, because every oracle call reads the stored list. Here the circuit computes its candidates from the lattice basis instead, so it needs no QRAM, and its gain over the same classical search follows part 1's QRAM-at-unit-cost curve. It does not yet beat the best classical enumeration at toy scale, and it does not threaten ML-KEM.</p>
+  <h1>Grover without QRAM: exact at toy scale, level with classical enumeration at best</h1>
+  <p class="lead" id="lead"></p>
 </header>
 
 <div class="hero">
@@ -138,7 +138,7 @@ a{color:var(--accent)}
 </section>
 
 <section id="best">
-  <div class="hd"><h2>Against the best classical enumeration: not yet</h2><span class="pill e">Estimated from measured counts</span></div>
+  <div class="hd"><h2 id="l2h"></h2><span class="pill e">Estimated from measured counts</span></div>
   <div class="two">
     <div class="panel" id="db"></div>
     <div>
@@ -147,14 +147,13 @@ a{color:var(--accent)}
       <p id="l2c"></p>
     </div>
   </div>
-  <p class="src">Classical: extreme pruning (fplll) run for real, 48 trees per instance on re-randomised bases, each node priced at the same AND arithmetic; re-randomising is priced at 2<sup>12</sup> nodes, which favours classical. Quantum: P unknown, 3.1/√P oracle calls (Doriguello et al., eprint 2024/1692, Fact 7). BKZ-20, non-trivial instances. Files <code>enum_rerand.json</code> and <code>m9_tag_summary.csv</code>.</p>
+  <p class="src">Classical: the cheaper of extreme pruning (fplll, run for real: 48 trees per instance on re-randomised, BKZ-20 re-reduced bases, the re-reduction priced at the enumeration nodes it measurably spends) and the full enumeration tree; each node priced at the same AND arithmetic. LLL work is not counted, which favours classical. Quantum: P unknown, 3.1/√P oracle calls (Doriguello et al., eprint 2024/1692, Fact 7), or P known (M4's convention). BKZ-20, non-trivial instances. Files <code>enum_rerand.json</code> and <code>m9_tag_summary.csv</code>.</p>
 </section>
 
 <section id="mlkem">
-  <div class="hd"><h2>ML-KEM: no threat</h2><span class="pill e">Estimated extrapolation</span><span class="pill s">Sourced fits</span></div>
-  <p>Per SVP call at the uSVP block sizes of part 1 (M5), log<sub>2</sub> of the cost. Classical enumeration uses the lattice-estimator's ABLR21 fit, with the same AND gates per node. Sieving uses the estimator's BDGL16 model, 2<sup>0.292β+16.4</sup> in its own operation unit, so that column gives an order of magnitude. The tag search is extrapolated from d ≤ 56 at fixed precision, with an optimistic depth model.</p>
-  <div class="scroll"><table id="ml"><thead><tr><th>Parameter set</th><th>β</th><th>Classical enumeration</th><th>Sieving, per call</th><th>Tag search, no depth limit</th><th>Depth ≤ 2<sup>96</sup></th><th>≤ 2<sup>64</sup></th><th>≤ 2<sup>40</sup></th></tr></thead><tbody></tbody></table></div>
-  <p class="src" id="mlsrc"></p>
+  <div class="hd"><h2>ML-KEM: no threat from this, per the literature</h2><span class="pill s">Sourced</span></div>
+  <p>These circuits use 5-bit coefficients and 10 fractional bits, sized for d ≤ 56, so they say nothing direct about BKZ block sizes 406 to 874; an earlier version of this page extrapolated them and has been withdrawn. The question has been studied with a stronger algorithm, quantum backtracking over the enumeration tree (Aono, Nguyen and Shen, ASIACRYPT 2018). Bindel, Bonnetain, Tiepelt and Virdia (CRYPTO 2024, <a href="https://eprint.iacr.org/2023/1423">eprint 2023/1423</a>) lower-bound its cost with extreme cylinder pruning when circuit depth is limited to 2<sup>40</sup>, 2<sup>64</sup> or 2<sup>96</sup>, against Grover on AES. In their talk's simplified results, their lower bounds do not rule out Kyber-512; for Kyber-768 the true cost would have to sit 2<sup>17</sup> to 2<sup>19</sup> below their estimate with their minimal walk circuit (2<sup>1</sup> to 2<sup>2</sup> if each walk step were free), and for Kyber-1024 more than 2<sup>64</sup> (2<sup>49</sup> to 2<sup>51</sup>). Bai, van Hoof, Johnson, Lange and Ngo (ASIACRYPT 2023) summarise it as: quantum enumeration with cylinder pruning is "unlikely to provide practical speedups against cryptographic instances of lattice problems in a MaxDepth setting".</p>
+  <p class="src">Sources: Bindel et al., CRYPTO 2024 <a href="https://iacr.org/submit/files/slides/2024/crypto/crypto2024/343/slides.pdf">slides</a>, slide 13 (their full text was not available to us); Bai et al., "Concrete Analysis of Quantum Lattice Enumeration", ASIACRYPT 2023, Sec. 1. Not covered here: Anthropic's quasi-polynomial quantum algorithm for module lattices (30 November 2026, <a href="https://github.com/anthropics/formal-math/tree/main/lattices">anthropics/formal-math</a>) works through their algebraic structure, not faster BKZ, and its authors describe it as not practical for ML-KEM.</p>
 </section>
 
 <section id="caveats">
@@ -167,7 +166,8 @@ python  -m quantum.enum_rerand         # classical extreme pruning, measured
 qpython -m quantum.m6_tag_oracle_check # exactness of the oracle
 qpython -m quantum.m7_tag_grover       # full Grover runs, exact simulation
 qpython -m quantum.m8_tag_resources    # qubits and Toffolis
-qpython -m quantum.m9_tag_compare      # costs: levels 1 to 3
+qpython -m quantum.m9_tag_compare      # costs: levels 1 and 2
+qpython -m quantum.m9_mass_check       # Monte Carlo check of M9's sampler masses
 python3 dashboard/build_quantum_page.py  # this page, from the result files</pre>
 </section>
 <footer>Code and full write-up: <code>quantum/README.md</code>, part 2. Every number on this page is read from <code>results/quantum/</code> by <code>dashboard/build_quantum_page.py</code>.</footer>
@@ -186,6 +186,9 @@ const keyOf = pre => Object.keys(S).find(k => k.startsWith(pre));
 const last = D.res[D.res.length - 1];
 const lvl2last = D.lvl2[D.lvl2.length - 1];
 const ps = D.grover.map(g => g.p);
+const L2 = D.l2;
+$("lead").textContent = "Part 1 found that Grover in a lattice sieve gains little unless QRAM lookups cost nothing, because every oracle call reads the stored list. Here the circuit computes its candidates from the lattice basis instead, so it needs no QRAM, and, like any Grover search over a test that a circuit computes, its gain over the same classical search (random sampling of enumeration cells) grows as a square root. Against the best classical enumeration measured here it is " + (L2.med_k >= 0 ? "level at best" : "behind") + ": a median of " + num(L2.med_k) + " bits under part 1's known-P convention (cheaper on " + L2.pos_k + " of " + L2.n + " instances) and " + num(L2.med_u) + " bits with P unknown. It does not threaten ML-KEM.";
+$("l2h").textContent = "Against the best classical enumeration: " + (L2.med_u >= 0 ? "ahead at the median" : L2.med_k >= 0 ? "level with P known, behind with P unknown" : "not yet");
 
 $("figs").innerHTML = [
   ["n", num(D.best_gain), "bits", "largest gain over the same classical search; M4's best QROM gain: 8.3 bits, with 1.8·10⁷ extra qubits"],
@@ -259,7 +262,7 @@ const parts = [
   ["norm lookups (step 4)", sh.norm_lookup, "var(--cls)"],
   ["centre lookups (step 3)", sh.centre_lookup, "color-mix(in srgb, var(--cls) 45%, var(--surface))"],
   ["norm additions (step 4)", sh.norm_add, "color-mix(in srgb, var(--muted) 70%, var(--surface))"],
-  ["tags, offsets and flag", sh.tags + sh.decode + sh.flag, "color-mix(in srgb, var(--muted) 35%, var(--surface))"]
+  ["tags, offsets, range test and flag", sh.tags + sh.decode + sh.range + sh.flag, "color-mix(in srgb, var(--muted) 35%, var(--surface))"]
 ];
 $("sbt").textContent = "Toffolis of one oracle call at d = " + last.d + ", by component (median over seeds)";
 $("sb").innerHTML = parts.map(p => '<div style="width:' + (100 * p[1]).toFixed(2) + '%;background:' + p[2] + '" title="' + esc(p[0]) + '"></div>').join("");
@@ -272,29 +275,23 @@ const nLo = Math.min(...D.lvl2.map(r => r.n)), nHi = Math.max(...D.lvl2.map(r =>
 let h = '<div class="hd"><strong>Median cost per dimension, log<sub>2</sub> gates, and median gain</strong></div>';
 h += D.lvl2.map(r => '<div class="db"><div class="lab">d = ' + r.d + '</div><div class="track"><div class="ln" style="left:' + P(Math.min(r.c, r.qk)) + ';width:calc(' + P(r.q) + ' - ' + P(Math.min(r.c, r.qk)) + ')"></div><div class="pt c" style="left:' + P(r.c) + '" title="classical, measured: 2^' + r.c.toFixed(1) + '"></div><div class="pt k" style="left:' + P(r.qk) + '" title="quantum, P known: 2^' + r.qk.toFixed(1) + '"></div><div class="pt q" style="left:' + P(r.q) + '" title="quantum, P unknown: 2^' + r.q.toFixed(1) + '"></div></div><div class="gap">' + num(r.g) + ' bits</div></div>').join("");
 h += '<div class="axis"><div></div><div class="tk">' + [18, 20, 22, 24, 26, 28].map(v => '<span style="left:' + P(v) + '">2<sup>' + v + '</sup></span>').join("") + '</div><div></div></div>';
-h += '<div class="legend"><span><i class="dot" style="background:var(--cls)"></i>classical extreme pruning, measured</span><span><i class="dot"></i>quantum, P unknown (gain shown)</span><span><i class="dot" style="background:none;border:2px solid var(--new)"></i>quantum, P known</span><span>' + nLo + ' to ' + nHi + ' instances per dimension</span></div>';
+h += '<div class="legend"><span><i class="dot" style="background:var(--cls)"></i>classical, best measured (extreme pruning or full tree)</span><span><i class="dot"></i>quantum, P unknown (gain shown)</span><span><i class="dot" style="background:none;border:2px solid var(--new)"></i>quantum, P known</span><span>' + nLo + ' to ' + nHi + ' instances per dimension</span></div>';
 $("db").innerHTML = h;
 const gapU = D.lvl2.map(r => -r.g), gapK = D.lvl2.map(r => -r.gk);
-$("l2a").textContent = "From d = " + D.lvl2[0].d + " to " + lvl2last.d + ", the quantum search costs " + Math.min(...gapU).toFixed(1) + " to " + Math.max(...gapU).toFixed(1) + " bits more than classical extreme pruning at the median with P unknown, or " + Math.min(...gapK).toFixed(1) + " to " + Math.max(...gapK).toFixed(1) + " bits more under M4's known-P convention. The gap does not close in this range.";
+const rng = v => num(Math.min(...v)) + " to " + num(Math.max(...v));
+$("l2a").innerHTML = "Median gain per dimension, d = " + D.lvl2[0].d + " to " + lvl2last.d + ": " + rng(D.lvl2.map(r => r.gk)) + " bits under M4's known-P convention, " + rng(D.lvl2.map(r => r.g)) + " bits with P unknown. Over all " + L2.n + " instances the quantum search is cheaper on " + L2.pos_k + " with P known (by up to " + num(L2.max_k) + " bits) and on " + L2.pos_u + " with P unknown. The first version priced each re-randomisation at 2<sup>12</sup> nodes, but the BKZ-20 re-reduction it ran spends 2<sup>13.2</sup> (d = 28) to 2<sup>16.4</sup> nodes (d = 56); at that price the medians would be " + num(L2.med_k0) + " bits with P known and " + num(L2.med_u0) + " bits with P unknown.";
 const ratio = Math.log2(D.c_it / D.c_node);
-$("l2b").innerHTML = "Why: each Grover iteration decodes a whole path, O(d²) arithmetic, while classical enumeration reuses each node's work for its whole subtree. At d = " + lvl2last.d + " an iteration costs " + fmt(D.c_it) + " Toffolis, as much as 2<sup>" + ratio.toFixed(1) + "</sup> classical nodes of " + D.c_node + " AND gates, and not knowing P costs another factor of 3.1. The square-root saving pays off only once a classical search needs about 2<sup>" + Math.round(parseFloat(S[keyOf("classical pruned nodes a crossover needs")])) + "</sup> nodes; extreme pruning needs 2<sup>" + esc(S[keyOf("classical pruned nodes measured at")]) + "</sup> here (median).";
+$("l2b").innerHTML = "Why it is not further ahead: each Grover iteration decodes a whole path, O(d²) arithmetic, while classical enumeration reuses each node's work for its whole subtree. At d = " + lvl2last.d + " an iteration costs " + fmt(D.c_it) + " Toffolis, as much as 2<sup>" + ratio.toFixed(1) + "</sup> classical nodes of " + D.c_node + " AND gates, and not knowing P costs another factor of 3.1. The square-root saving clearly pays off with P unknown only once a classical search needs about 2<sup>" + Math.round(parseFloat(S[keyOf("classical nodes a crossover needs at d = " + lvl2last.d + " (log2), unknown P")])) + "</sup> nodes (2<sup>" + Math.round(parseFloat(S[keyOf("classical nodes a crossover needs at d = " + lvl2last.d + " (log2), known P")])) + "</sup> with P known); the best classical search needs 2<sup>" + esc(S[keyOf("classical nodes measured at")]) + "</sup> here (median).";
 $("l2c").textContent = "Against weaker classical baselines the quantum search already wins on some instances: by up to " + D.bestfirst.max.toFixed(1) + " bits against best-first discrete pruning, which decodes each candidate cell from scratch (ahead on " + D.bestfirst.pos + " of " + D.bestfirst.n + " instances), and by up to " + D.fulltree.max.toFixed(1) + " bits against the full enumeration tree (ahead on " + D.fulltree.pos + " of " + D.fulltree.n + ").";
-
-/* ML-KEM table */
-$("ml").querySelector("tbody").innerHTML = D.ml.map(r => '<tr><td>' + esc(r.variant) + '</td><td>' + esc(r.beta) + '</td><td>' + esc(r.log2_classical_enum_and) + '</td><td>' + esc(r.log2_classical_sieve_per_call_BDGL16) + '</td><td class="hi">' + esc(r.log2_quantum_tag_toffoli_no_depth_limit) + '</td><td>' + esc(r["log2_quantum_tag_toffoli_maxdepth_2^96"]) + '</td><td>' + esc(r["log2_quantum_tag_toffoli_maxdepth_2^64"]) + '</td><td>' + esc(r["log2_quantum_tag_toffoli_maxdepth_2^40"]) + '</td></tr>').join("");
-const f = k => r => parseFloat(r[k]);
-const above96 = D.ml.every(r => f("log2_quantum_tag_toffoli_maxdepth_2^96")(r) > f("log2_classical_sieve_per_call_BDGL16")(r));
-const under = D.ml.filter(r => f("log2_quantum_tag_toffoli_no_depth_limit")(r) < f("log2_classical_sieve_per_call_BDGL16")(r));
-const depth = r => f("log2_quantum_tag_toffoli_no_depth_limit")(r) - f("log2_iteration_toffoli")(r) + f("log2_iteration_toffoli_depth")(r);
-$("mlsrc").innerHTML = (above96 ? "Under every depth limit up to 2<sup>96</sup>, the tag search stays above the sieving model for all three parameter sets. " : "") + (under.length ? "Without a depth limit it would come in under that model per call for " + under.map(r => esc(r.variant)).join(" and ") + ", but only as one computation of Toffoli depth about " + under.map(r => "2<sup>" + Math.round(depth(r)) + "</sup>").join(" and ") + ". " : "") + "This agrees with Bindel, Bonnetain, Tiepelt and Virdia (CRYPTO 2024, <a href=\"https://eprint.iacr.org/2023/1423\">eprint 2023/1423</a>): quantum enumeration with cylinder pruning is unlikely to help under MAXDEPTH, and Kyber-768 and Kyber-1024 are likely unaffected even at 2<sup>96</sup>. File <code>m9_mlkem_extrapolation.csv</code>.";
 
 /* caveats */
 $("cav").innerHTML = [
   "<b>Measured:</b> the oracle against a bit-exact emulator, the full Grover runs, gate and qubit counts read off built circuits, every solution of every instance (full enumeration with fplll), and classical extreme pruning on re-randomised bases.",
   "<b>Estimated:</b> every cost combines those measurements in M4's unit, Toffoli against AND gates with the same arithmetic. There is no error correction, no clock speed and no price for Clifford gates, so every quantum figure is optimistic.",
-  "<b>Fixed point:</b> the norm test is not exact near the boundary. It marks some vectors up to 0.8 % above R, which a classical check rejects, and misses 19 of the 475 listed solutions (±v counted once), all within 0.73 % below R. P counts only the solutions that the circuit marks.",
-  "<b>Withdrawn:</b> an earlier \"crossover near d = 59\" came from fplll's one-target pruning model. These lattices have " + D.sols[0] + " to " + D.sols[2] + " solution pairs ±v (median " + D.sols[1] + "), and measured pruned trees succeed far more often than that model says (median " + Math.round(100 * parseFloat(S[keyOf("median measured success per pruned tree")])) + " % per tree), so it overstated the classical cost by " + esc(S[keyOf("median log2(single-target model nodes / measured nodes)")]) + " bits (median).",
-  "<b>Prior work:</b> Aono, Nguyen and Shen (ASIACRYPT 2018, <a href=\"https://eprint.iacr.org/2018/546\">eprint 2018/546</a>) show asymptotically that enumeration with cylinder or discrete pruning admits a square-root quantum speed-up, through quantum backtracking. This toy builds the plain-Grover case for discrete pruning as a verified circuit and prices it against measured classical runs."
+  "<b>Fixed point:</b> the norm test is not exact near the boundary. Among the listed vectors it marks some up to " + (100 * (parseFloat(S[keyOf("fixed point: largest norm")]) - 1)).toFixed(1) + " % above R, which a classical check rejects, and it never marks " + esc(S[keyOf("fixed point: solution pairs")].replace(" / ", " of the ")) + " listed solution pairs ±v, all just below R. P counts only the solutions that the circuit marks. Monte Carlo through the emulator (" + fmt(D.mass.samples) + " samples on each of " + D.mass.n + " instances) agrees with these exact masses (largest |z| " + D.mass.maxz.toFixed(1) + ") and finds " + (D.mass.unlisted ? D.mass.unlisted + " marked vectors outside the list" : "no marked vector outside the list") + ".",
+  "<b>Corrected:</b> the first version used 5-bit coefficients with no range test. A coefficient beyond ±16 wrapped, and on three d ≥ 52 instances the circuit marked coins that decode to vectors of 46 to 58·R. Guard bits now detect it; they widen every centre, adding up to 19 % to the Toffolis per iteration at d = 56.",
+  "<b>Withdrawn:</b> an earlier \"crossover near d = 59\" came from fplll's one-target pruning model. These lattices have " + D.sols[0] + " to " + D.sols[2] + " solution pairs ±v (median " + D.sols[1] + "), and measured pruned trees succeed far more often than that model says (median " + Math.round(100 * parseFloat(S[keyOf("median measured success per pruned tree")])) + " % per tree with the pruner's own coefficients), so at its own price of 2<sup>12</sup> nodes per re-randomisation it overstated the classical cost by " + esc(S[keyOf("median log2(single-target model nodes / measured nodes)")]) + " bits (median).",
+  "<b>Prior work:</b> plain Grover over randomly sampled candidates is Ludwig (ISAAC 2003), over Schnorr's random sampling (STACS 2003). Aono, Nguyen and Shen (ASIACRYPT 2018, <a href=\"https://eprint.iacr.org/2018/546\">eprint 2018/546</a>) prove a square-root quantum speed-up for enumeration with cylinder or discrete pruning through quantum backtracking over the tree, a stronger algorithm. This toy builds plain Grover over discrete-pruning cells as a verified circuit and prices it against measured classical runs."
 ].map(x => "<li>" + x + "</li>").join("");
 
 const copy = $("copy");
