@@ -183,7 +183,7 @@ const flags = (it: SimItem) => <>{it.assumed && <small className="ls-flag">Order
 
 export function LinkSim({ items, prof }: { items: SimItem[]; prof: LinkProfile }) {
   const box = useRef<HTMLDivElement>(null)
-  const narrow = useWide(box) < 520
+  const wide = useWide(box), narrow = wide < 520
   const [mode, setMode] = useState<'cmp' | 'one'>('cmp')
   const [scene, setScene] = useState<Scene>('geo')
   const [speed, setSpeed] = useState('auto')
@@ -254,7 +254,8 @@ export function LinkSim({ items, prof }: { items: SimItem[]; prof: LinkProfile }
       </div>
     }
   } else {
-    stage = <div className="ls-grid">{shown.map((it) => {
+    const cols = narrow ? 2 : Math.max(2, Math.min(shown.length, Math.floor(wide / 220)))
+    stage = <div className="ls-grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, ${narrow ? '1fr' : '420px'}))` }}>{shown.map((it) => {
       const p = plans.get(it.key)!, g = geom(scene, narrow ? 'miniP' : 'mini'), fin = t >= p.key, rank = done.indexOf(it.key)
       const m = t > 0 && t < p.end ? p.msgs.find((x) => t < x.e) : undefined
       return <button type="button" className="ls-card" key={it.key} onClick={() => { setFocus(it.key); setMode('one') }} title="Watch this one alone">
@@ -278,13 +279,13 @@ export function LinkSim({ items, prof }: { items: SimItem[]; prof: LinkProfile }
       return <button type="button" key={it.key} className={'ls-chip' + (on ? ' on' : '')} aria-pressed={on}
         onClick={() => mode === 'one' ? setFocus(it.key) : toggle(it.key)}>{it.name}</button>
     })}</div>}
-    {stage}
     {anim.length > 0 && <div className="ls-row ls-ctl">
       <button type="button" className="btn" onClick={play}>{status}</button>
       <button type="button" className="btn o" onClick={reset}>Reset</button>
       <label className="ls-sel"><span>Speed</span><Select value={speed} onChange={setSpeed} options={SPEEDS} /></label>
       <span className="ls-clk"><Tag label="estimated" />{label(Math.min(t, end))}{Math.round(rate) > 1 && <small>×{Math.round(rate)}</small>}</span>
     </div>}
+    {stage}
     {anim.length > 0 && <div className="ls-lg">{LEGEND.filter(([k]) => kinds.has(k)).map(([k, n, d]) =>
       <span key={k}><i style={{ background: COL[k] }} /><b>{n}</b> {d}</span>)}{kinds.has('msg') && <span><i style={{ background: COL.msg }} /><b>Message</b> your own protocol: its contents are not known</span>}</div>}
     {prof.p > 0 && anim.length > 0 && <p className="note ls-note">With packet loss, times include resends on average; lost packets are not drawn.</p>}
