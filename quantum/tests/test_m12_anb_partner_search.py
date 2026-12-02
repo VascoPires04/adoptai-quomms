@@ -1,4 +1,4 @@
-"""Tests for M12 (part 1 partner search on the Alice & Bob roadmap).
+"""Tests for M12 (the sieve search's partner search on the Alice & Bob roadmap).
 
 The count, M4-reproduction and summary tests run anywhere (no Qiskit, no anb-estimator).
 The estimator tests need ``anb-estimator`` (quantum/requirements-anb.txt) and are skipped

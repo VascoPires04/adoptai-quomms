@@ -169,16 +169,16 @@ O(d + log(N))" (Sec 2.2, p.5). So every quantum column of M5 belongs to M4's mos
 model, QRAM at unit cost, ADPS16 included. M4 shows that this one assumption decides whether the gain
 keeps growing with N.
 
-### M12: part 1 on the Alice & Bob roadmap (estimated)
+### M12: the sieve search on the Alice & Bob roadmap (estimated)
 
 M4 counts gates. Two experiments put the same question on hardware, with Alice & Bob's
-cat-qubit estimator (`anb-estimator` 0.4.0, as M10 for part 2), and they answer it at two scales:
+cat-qubit estimator (`anb-estimator` 0.4.0, as M10 for the enumeration search), and they answer it at two scales:
 
-- **At ML-KEM sizes: M11** ([below, in part 2's results](#m11-doriguello-quantum-sieving-on-cat-qubits-estimated)).
+- **At ML-KEM sizes: M11** ([below, in the enumeration search's results](#m11-doriguello-quantum-sieving-on-cat-qubits-estimated)).
   It prices the Grover sieves of Doriguello et al. (2024/1692) at the block sizes of ML-KEM,
   AFS-MLKEM, Maul and FrodoKEM, with QRAM priced (bucket brigade) and at unit cost. M11 does not use the
-  part 1 circuit.
-- **On the part 1 circuit, at toy sizes: M12.** It takes M4's search (one partner, M = 1, d = 8 and
+  sieve search circuit.
+- **On the sieve search circuit, at toy sizes: M12.** It takes M4's search (one partner, M = 1, d = 8 and
   64, N = 2^3 to 2^40) under M4's four memory models plus the bucket-brigade QRAM of M11. For each, it asks
   anb what one Grover search needs, and which roadmap generation fits it, by M10's rule: logical
   qubits within the generation's, physical qubits within the generation's under anb. It also sets
@@ -253,7 +253,7 @@ records the commit, the dirty flag, the wheel and the submodule versions and the
 closed forms moved to `quantum/oracle_counts.py`, which needs no Qiskit; `oracle.py` and
 `m4_compare.py` import them from there, and M4's outputs are unchanged.
 
-## Relation to the literature
+## Relation to the literature (sieve search)
 
 - **Laarhoven, Mosca, van de Pol 2015** (DCC, eprint 2014/907) put Grover search inside the partner
   search of sieves, which is the step this toy builds. Their exponents are asymptotic.

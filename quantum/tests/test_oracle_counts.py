@@ -1,4 +1,4 @@
-"""Closed-form counts of the part 1 oracle against the measured M3 circuits.
+"""Closed-form counts of the sieve search oracle against the measured M3 circuits.
 
 No Qiskit needed: the checks read the committed ``results/quantum/m3_resources.csv``.
 (``test_oracle.py`` checks ``formula`` against freshly built circuits, with Qiskit.)
