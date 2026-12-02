@@ -8,7 +8,8 @@ export const X25519 = 32
 
 export function hybrid<T extends ProtocolRow & { labels?: Record<string, string> }>(d: T): T {
   if (!d.split) return { ...d, total: d.total + 2 * X25519, labels: d.labels && { ...d.labels, total: 'estimated' } }
-  const msgs = d.msgs.map((m, i) => (i < 2 && !m.opt ? { ...m, b: m.b + X25519 } : m))
+  const msgs = d.msgs.map((m, i) => (i < 2 && !m.opt
+    ? { ...m, b: m.b + X25519, parts: m.parts && [...m.parts, { n: 'X25519 share', b: X25519, k: 'x' as const }] } : m))
   const add = d.msgs.slice(0, 2).filter((m) => !m.opt).length * X25519
   return { ...d, msgs, total: d.total + add, labels: d.labels && { ...d.labels, total: 'estimated' } }
 }

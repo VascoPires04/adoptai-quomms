@@ -21,7 +21,12 @@ export type ResendUnit = 'packet' | 'message'
 export type Framing = 'variable' | 'fixed'
 export type Bound = 'exact' | 'lower bound'
 
+// What a message carries, for the Lab's link animation (api/data.py part_kind):
+// pk public key, ct ciphertext, tag key confirmation, id identity, hash unkeyed hash, x X25519 share
+export interface Part { n: string; b: number; k: 'pk' | 'ct' | 'tag' | 'id' | 'hash' | 'x' }
+
 export interface Message {
+  parts?: Part[]
   b: number // bytes
   opt: boolean // optional (DAKE msg 3): not counted
   conf: string | null // confirms the key to "initiator" / "responder"
