@@ -1,0 +1,123 @@
+{
+  "label": "estimated",
+  "description": "M11 inputs: primal Core-SVP beta per scheme and level, read from committed CSVs (ML-KEM, AFS-MLKEM and FrodoKEM: security-estimates; Maul: dake_estimator Maul.py), and the sieve dimension D = round(beta - d4f_ducas18(beta)) with D = beta as a sensitivity. FrodoKEM rows cover eFrodoKEM. beta_dual: dual Core-SVP beta, information only.",
+  "date": "2026-12-02T22:28:27+01:00",
+  "user": "Jo\u00e3o Martins",
+  "repo_commit": "4c7b327d2e1971661f694f815d83ac788923718c",
+  "repo_dirty": false,
+  "lattice_estimator_commit": "7d59f866655362ea8eab803dbc833710c2bc362a",
+  "g6k_submodule_commit": "missing",
+  "security_estimates_commit": "missing",
+  "dake_estimator_commit": "missing",
+  "leaky_lwe_estimator_commit": "missing",
+  "image_id": "sha256:e6dc0299f54cb2dc2fd007a5b8a1fa5d45f8f14748219f2d84a7b3402876a042",
+  "cpu": "Intel(R) Core(TM) Ultra 7 165H",
+  "nproc": 22,
+  "run_command": "git submodule update --init external/anb-estimator; python3.11 -m venv .venv-anb && .venv-anb/bin/pip install -r quantum/requirements-anb.txt; scripts/provenance.sh estimated '<desc>' > <scratch>/prov.json; .venv-anb/bin/python -m quantum.m11_anb_sieve --provenance <scratch>/prov.json --replace",
+  "supersedes": "results of commit 3e73852 (same file names, overwritten in place)",
+  "decisions": "docs/anb/sieve-on-cat-qubits-plan.md, section 'Decisions (2026-12-02)'",
+  "beta_tool_commits": {
+    "security-estimates": "75c26949a902ca297b181375bfb7cfaf22cce784",
+    "dake_estimator": "883bf0f0ae7a227d9ed3cd7dd3574411077d1ce1",
+    "note": "read from the input CSVs (tool_commit column); submodules not initialised in the run worktree, hence 'missing' in the provenance fields"
+  },
+  "runtime_env": ".venv-anb on host (Python 3.11, anb-estimator wheel 0.4.0); Docker image not used",
+  "threads": 1,
+  "run_start": "2026-12-02T22:28:27+0100",
+  "run_end": "2026-12-02T22:29:24+0100",
+  "run_seconds": 57.7,
+  "python_version": "3.11.16",
+  "anb_estimator_version": "0.4.0",
+  "anb_estimator_submodule": {
+    "path": "external/anb-estimator",
+    "tag": "v0.4.0",
+    "commit": "6aa0608275b90a70ab197dc13526351d06d6521b",
+    "cargo_version": "0.4.0",
+    "role": "reference copy; code runs from the pip wheel anb-estimator==0.4.0 in .venv-anb; wheel version checked equal to the submodule version at run time"
+  },
+  "input_sha256": {
+    "results/core_svp_mlkem.csv": "61fd6c790f5667bce7f35a493366e802ebe9a0772760acabf786289c9e2f7714",
+    "results/maul_security.csv": "ae70292043203aa94aa6c081d3928d915e3869ada341f5b232c306f483867d5c",
+    "results/afs_security.csv": "fb55fd10677333523967b5df302b594b34486f971e12c80641e975bc97ae5f9c",
+    "results/frodo_security.csv": "fa90832162463d9756442c69fc2e4e5dea52a6c4c881e269fd41d82f0d17f782"
+  },
+  "code_sha256": {
+    "quantum/m11_anb_sieve.py": "00560eae8b43bf91cd64c89863411a61687aab961797a74c6ed2292961adbc5e",
+    "quantum/anb_estimate.py": "7fd1a1ba5a502bcd541ff5a2780d1998cd170c0d43c76adc29720b1f51d6c41a",
+    "quantum/model/doriguello_hashing.py": "4572e94de71f1cf1f4d412aed045b59fe31e91ebedc2d4d24e6bc44d20486d15",
+    "quantum/model/doriguello.py": "4b6d6a8b11232f79b1b9f3ace86c7b87b797ef1f4d06c02ddecc1de964cdc0a1",
+    "quantum/model/constants_doriguello.py": "e6947574976da38afbaaaf475b26dbdb30ff2df3ae3c1ab8f0e4b9a83de6adad",
+    "quantum/model/d4f.py": "46ea13157349ac6adb36863931cacc958a4f0188ff3cc3f8339a3c11adaeff3b"
+  },
+  "cost_model": {
+    "logical": "2024/1692 Sec 8.1 per-search templates (doriguello.py, Part B) with N -> |C|; k, t, |C| from the Sec 8.2 rules (p2* = Eq. (1)/(3) (p.11-12) averaged over theta in [pi/3, pi/2] with density sin^(D-2), o(1) dropped, unrounded k (method our choice; reproduces Tables 3, 4 at D = 400 to 0.2 %); printed k = ceil(k); NV balance D^2 sqrt(|L| p2*) = k t h(D), |L| = D|S| (2024/1692 Sec 8.2 items 11-12 p.42; deviation: the printed form has |S| under the root, only |L| = D|S| reproduces Table 3) | Gauss balance D I sqrt(|L| p2*) = k t |L| h(D), I = 2^(0.283D+0.335) (2024/1692 Sec 8.2 items 6, 11-12 p.41-42)); CX: qram: Lemma 9 proof 2024/1692 p.22, (N-2) + kappa N (all classically controlled CNOTs counted, half performed on average) + (N-n-1), 2^n -> N; 0 at QRAM unit cost | adders and comparators: adder CX 2(5 kappa - 3) = 5 kappa - 3 forward + 5 kappa - 3 inverse, counted from Gidney 1709.06648 Fig 4(b) p.4, AND not expanded (assumed) | mult_copy: 2 kappa^2 - 2 kappa (2024/1692 p.19, with inverse) | mult_adders: kappa-1 internal i-bit adders per multiplier (2024/1692 p.19), same adder rule, (kappa-1)(5 kappa-6) (assumed) | extra: Gauss loop 1 2 D kappa + 4 (2024/1692 Table 2 p.26) | controlled adder CX = adder CX, copy Toffolis 0 CX (assumed; none in the Table 2 oracles) | diffusion and hashing 0 CX (native Toffoli, free 1-qubit gates, hashing classical; assumed)",
+    "physical": "anb-estimator 0.4.0 (Alice & Bob): cat qubits + repetition code, magic-state factories, arXiv:2302.06639 and arXiv:2311.05801; hardware parameters are anb defaults (assumed; anb exposes no hardware knobs, only the error budget and a qubit cap, so the tried range is the error budget)",
+    "anb_input": "anb input qubits = pre-layout logical qubits = 2024/1692 Tables 3, 4 logical qubits / 2 (the baseline layout factor 2 of the Sec 8.1 templates, p.36, p.38, removed); anb adds its own layout. Decided: docs/anb/sieve-on-cat-qubits-plan.md, section 'Decisions (2026-12-02)'",
+    "runtime": "serial runtime (anb): anb-estimator runs the gates one after another; 2024/1692 assumes parallel reaction depth, so this runtime is not the paper's time model",
+    "qram": {
+      "priced": "QRAM priced: bucket brigade, Lemma 9 (2024/1692 p.22), Toffoli and qubits as in the Sec 8.1 templates, CX from the Lemma 9 proof",
+      "unit": "QRAM access at unit cost: the whole QRAM brace zeroed in Toffoli, qubits and CX (2024/1692 Sec 8.3 p.43 'zeroing out all contributions from QRAM'; brace scope our choice, as Part B); qubits exclude QRAM memory"
+    },
+    "net_bits": "not reported in M11 (Part B only); docs/anb/sieve-on-cat-qubits-plan.md, section 'Decisions (2026-12-02)'"
+  },
+  "beta_source": "primal Core-SVP beta: security-estimates 75c2694 (ML-KEM, AFS-MLKEM, FrodoKEM; FrodoKEM covers eFrodoKEM), dake_estimator Maul.py 883bf0f (Maul); decided, docs/anb/sieve-on-cat-qubits-plan.md, section 'Decisions (2026-12-02)'. Dual Core-SVP beta in m11_beta_inputs.csv, information only: the dual attack's extra steps are not costed.",
+  "priced_qram_physical": "unknown for every headline row (plain, angular LSH, spherical LSH): counts exceed 2^64 or anb fails, reason in physical_status; logical counts reported. Exception: 17 non-headline sensitivity rows (spherical_lsf) fit in anb and carry a physical estimate (sensitivity only)",
+  "error_budget": {
+    "primary": "anb error_total = 0.001 for ONE Grover iteration (the 2024/1692 per-search target applied to one iteration; assumed); scaled serial runtime is a lower bound",
+    "sensitivity": "anb error_total = 1e-3 / Q per iteration (whole-search budget split; assumed)"
+  },
+  "scope": "one Grover search (maximum list, M = 1, as 2024/1692 Tables 3, 4) and one Grover iteration of ONE sieve call in dimension D; not the whole sieve, not the BKZ tour; GaussSieve loop 1 only; classical hashing and candidate gathering not costed (as Tables 3, 4)",
+  "lsf_alpha_backsolved": 0.5134223164049152,
+  "lsf_alpha_label": "assumed (back-solved at D = 400, constant in D assumed)",
+  "anb_limits": "counts >= 2^64 rejected; Rust panics on large depth or tiny error; physical qubits wrap modulo 2^64 silently (probed), guarded by logical qubits <= 2^64/1000 and physical/logical in [1, 1000)",
+  "list_size_band": "paper fit (2024/1692 Sec 8.2) vs heuristic (4/3)^(D/2) (p.28-30); fit range taken as D <= 71 (assumed, doriguello.FIT_RANGE_TEXT)",
+  "cx_band": "all CX x0.5 and x2 (assumed)",
+  "cx_band_effect": {
+    "headline": {
+      "qubits_x0.5": {
+        "n": 72,
+        "min": 0.9069857564816621,
+        "max": 1.000029960065317
+      },
+      "qubits_x2": {
+        "n": 72,
+        "min": 0.9999730359412146,
+        "max": 1.1025529460069823
+      },
+      "runtime_x0.5": {
+        "n": 72,
+        "min": 0.62409110048328,
+        "max": 0.6980508982065875
+      },
+      "runtime_x2": {
+        "n": 72,
+        "min": 1.6038977749270316,
+        "max": 1.7937910907364765
+      }
+    },
+    "all": {
+      "qubits_x0.5": {
+        "n": 401,
+        "min": 0.9069857564816621,
+        "max": 1.0851063855280267
+      },
+      "qubits_x2": {
+        "n": 401,
+        "min": 0.9272727244099883,
+        "max": 1.170212761980729
+      },
+      "runtime_x0.5": {
+        "n": 401,
+        "min": 0.5117380253339221,
+        "max": 0.6980508982065875
+      },
+      "runtime_x2": {
+        "n": 401,
+        "min": 1.6038977749270316,
+        "max": 2.2393075866926604
+      }
+    }
+  },
+  "not_dates": "No dates or 'secure for N years' statements; resource comparison only.",
+  "output_sha256": "5abf2efc381624f41dc637cbb9a7f5e0a636e2afbaefce9a077cb9aa56f5ae77"
+}
