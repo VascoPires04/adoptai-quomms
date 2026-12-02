@@ -1,0 +1,23 @@
+{
+  "label": "estimated",
+  "description": "Use-case scenarios (integrate/use_cases.py): link-model v1 on the 6 named use-case profiles of link/profiles.json (names start with uc: uc1-aircraft-uhf-dama, uc1b-aircraft-milstar-ldr-75bps, uc2-aircraft-iridium-csd, uc3-uav-certus100-uplink, uc4-sat-ttc-uhf, uc5-ground-naval-ku), every protocol of handshake/messages.py, joined with security by integrate/join_security (same tables and rules as results/headline.csv; inputs core_svp_mlkem.csv, afs_security.csv, maul_security.csv, estimates.csv, frodo_security.csv at 2b49b27). 270 rows = 6 profiles x 45 link rows. Link inputs assumed: values read from the team sheet Satellite link parameters for emulation (claude.ai artifact GRjV2LqAWLX1Bae8ek895H), rows named in each profile source_rows and why; sheet values not source-checked by us. Outputs estimated. Columns use_case and key_mode are reading guides copied from the profile. Model limits as link_model.csv: half duplex, one rate (uc3 uses the 22 kbit/s UAV-to-ground direction), loss independent per packet (uc5 Gilbert-Elliott bursts not modelled), one loss rate for both directions (uc4 uses the 0.038 downlink loss; uplink loss, possibly near 0.26, not modelled), no ARQ timeout so times are a lower bound when p > 0, lower-bound rows (bound column) never ranked against each other. No standard ML-KEM AKE with pre-shared static keys exists in handshake/messages.py, so the pre-shared cases (uc1, uc1b, uc4) cannot test claim 2 inside the tool. Use-case profiles equal no sweep row: results/link_model.csv sha256 52302ddf... unchanged (tested). Run on the host, python3 3.12.3, single process: python3 -m integrate.use_cases. Working tree dirty: link/profiles.json modified, integrate/use_cases.py and integrate/tests/test_use_cases.py new, not yet committed. Output sha256 9a3757858880d9c696582bdb9a5c2ae5aafbbd8f1cb562da704a091317f616ee. Tests: 24 passed (test_use_cases, link test_run) with a plain-Python runner on the host; in Docker, python -m pytest -q link integrate: 70 passed. Docker check: python -m integrate.use_cases in the container gives a byte-identical use_cases.csv (sha256 9a375785...). Regenerated after the results-reviewer round (2026-12-02): uc3 loss p 0.05 -> 0.08 (upper measured UDP value), r = 24 reasons added, uc1b row 49 cited, uc4 FEC-in-h note; only uc3 numbers changed. Reading rules from the review: MLKEM-AKE and pMAKE rows count static keys as sent and mutual auth; they match the key mode and auth of uc2 and uc5 only. For uc3 (unilateral) compare pUAKE with MLKEM-UAKE. For uc1, uc1b, uc4 (pre-shared) the tool has no standard pre-shared ML-KEM AKE row; key-numbers.md holds a hand estimate (3,104 B at L1) against which claim 2 fails. When p > 0 every time is an expected value with no ARQ timeout, exact rows included, so it is a lower bound.",
+  "date": "2026-12-02T17:11:06+01:00",
+  "user": "João Martins",
+  "repo_commit": "2b49b27ce7ee34d36455effaa6020db4c9288ab1",
+  "repo_dirty": true,
+  "lattice_estimator_commit": "7d59f866655362ea8eab803dbc833710c2bc362a",
+  "g6k_submodule_commit": "c71e084dd003e1ffbfe8c91a7211b0ce9da22245",
+  "security_estimates_commit": "75c26949a902ca297b181375bfb7cfaf22cce784",
+  "dake_estimator_commit": "883bf0f0ae7a227d9ed3cd7dd3574411077d1ce1",
+  "leaky_lwe_estimator_commit": "0a9caf8bf0f80097724e0c6147194c52c6b90f86",
+  "image_id": "sha256:e6dc0299f54cb2dc2fd007a5b8a1fa5d45f8f14748219f2d84a7b3402876a042",
+  "cpu": "Intel(R) Core(TM) Ultra 7 165H",
+  "nproc": 22,
+  "command": [
+    "python3 -m integrate.use_cases  # writes results/use_cases.csv; sha256 must equal the value in description",
+    "bash scripts/in-docker.sh python -m pytest -q link integrate  # 70 passed",
+    "bash scripts/in-docker.sh sh -c 'python -m integrate.use_cases --out /tmp/uc.csv && sha256sum /tmp/uc.csv'  # byte-identical"
+  ],
+  "threads": 1,
+  "runner": "host python3 3.12.3"
+}
