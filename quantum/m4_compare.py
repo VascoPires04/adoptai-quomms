@@ -32,22 +32,13 @@ import os
 import numpy as np
 
 from .instances import OUT
-from .oracle import formula
+from .oracle_counts import formula, select_swap
 from .plotstyle import SERIES, note, plt
 
 os.makedirs(OUT, exist_ok=True)
 PANELS = [(8, 5, "toy arithmetic (setting A)"), (64, 8, "larger arithmetic")]
 LOG_NS = range(3, 41)
 M = 1
-
-
-def select_swap(N, m):
-    # Berry et al. 2019 Sec 3.1 p.9: clean-ancilla QROAM, Toffoli counts minimised over k, k'
-    ks = [2 ** j for j in range(int(math.log2(N)) + 1)]
-    k = min(ks, key=lambda k: math.ceil(N / k) + m * (k - 1))
-    ku = min(ks, key=lambda k: math.ceil(N / k) + k)
-    return {"compute": math.ceil(N / k) + m * (k - 1), "uncompute": math.ceil(N / ku) + ku,
-            "k": k, "extra_qubits": (k - 1) * m}
 
 
 def costs(N, d, b):
