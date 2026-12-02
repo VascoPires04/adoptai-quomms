@@ -16,6 +16,13 @@ Sources of published numbers that must come through the join (tested):
   AFS-MLKEM primal 112/179/243: AFS-KEM 2026/1581 Table 2, p.25
   Maul dual 98 at L1 (beta 337): DAKE 2025/1755 Table 5, p.20
   pMAKE with ML-KEM params, failure 2^-71/-84/-88: AFS-KEM 2026/1581 Table 2, p.25
+  FrodoKEM failure 2^-138.7/-199.6/-252.5: FrodoKEM (Glabush et al., 2025-10-07) Table 4, p.20
+
+FrodoKEM (brief F1). Component "FrodoKEM", read from results/frodo_security.csv with the same
+rules as AFS and Maul (scheme_security). Column lattice_structure: "module" for ML-KEM,
+AFS-MLKEM and Maul; "unstructured" for FrodoKEM. It carries no number. A possible attack that
+needs algebraic structure would not apply to FrodoKEM by construction. Its cost on the
+structured schemes is unknown (rule 8), so no column quantifies it.
 
 Every input path is a parameter. Defaults point to results/.
 """
@@ -31,6 +38,7 @@ DEFAULTS = {
     "afs": os.path.join(RES, "afs_security.csv"),
     "maul": os.path.join(RES, "maul_security.csv"),
     "estimates": os.path.join(RES, "estimates.csv"),
+    "frodo": os.path.join(RES, "frodo_security.csv"),
 }
 
 QUANTUM_TEXT = ("Core-SVP 0.265·β, logical cost, asymptotic, QRAM access at unit cost, "
@@ -38,7 +46,8 @@ QUANTUM_TEXT = ("Core-SVP 0.265·β, logical cost, asymptotic, QRAM access at un
 
 SEC_COLS = ["sec_components", "sec_binding", "sec_binding_q", "core_svp_c", "core_svp_c_primal", "core_svp_c_dual",
             "core_svp_q", "core_svp_q_text", "le_adps16_min", "le_band_lo", "le_band_hi",
-            "failure_log2", "failure_label", "failure_source", "caveat", "sec_label", "sec_source"]
+            "failure_log2", "failure_label", "failure_source", "caveat", "sec_label", "sec_source",
+            "lattice_structure"]
 
 # AFS-KEM 2026/1581 Table 2, p.25: failure of the ML-KEM parameters inside AFS-KEM (composite key).
 AFS_MLKEM_PARAM_FAILURE = {"1": "-71", "3": "-84", "5": "-88"}
@@ -47,7 +56,17 @@ AFS_FAIL_SOURCE = ("AFS-KEM 2026/1581 Table 2, p.25: ML-KEM parameters inside AF
 STATIC_CAVEAT = "static keys: failure boosting risk, 2021/193"
 BAND_MODELS = ("MATZOV", "BDGL16", "GJ21")
 COMPONENT_NAME = {"ML-KEM": ["ML-KEM"], "AFS-MLKEM": ["AFS-MLKEM"], "Maul": ["Maul"],
-                  "Maul+ML-KEM": ["Maul", "ML-KEM"]}
+                  "Maul+ML-KEM": ["Maul", "ML-KEM"], "FrodoKEM": ["FrodoKEM"]}
+# Algebraic structure of the lattice problem behind each params value. Text only, no number.
+# FrodoKEM Table 6, p.25 (sourced): minimum over the four attacks, C-LSF-Sieve. Shown next to our
+# plain Core-SVP on every FrodoKEM row, so the row itself says that the two formulas differ
+# (results-reviewer, 2026-12-01; known issue 28). Text only, no column holds it as a number.
+FRODO_TABLE6_MIN_C = {"1": "138.5", "3": "199.8", "5": "254.8"}
+FRODO_NOTE = ("note: core_svp_c is plain Core-SVP (security-estimates, same scale as ML-KEM and AFS); "
+              "FrodoKEM Table 6 minimum (C-LSF-Sieve, p.25) is %s, a different formula (d4f and "
+              "log2 beta' term, p.24)")
+LATTICE_STRUCTURE = {"ML-KEM": "module", "AFS-MLKEM": "module", "Maul": "module",
+                     "Maul+ML-KEM": "module", "FrodoKEM": "unstructured"}
 
 
 def read_csv(path):
@@ -190,9 +209,10 @@ def security_for(params, level, tables):
     names = COMPONENT_NAME[params]
     comps = []
     for n in names:
-        rec = tables[n].get(level)
+        rec = tables.get(n, {}).get(level)
         if rec is None:
-            return {c: "" for c in SEC_COLS} | {"sec_label": "unknown", "sec_components": "+".join(names)}
+            return {c: "" for c in SEC_COLS} | {"sec_label": "unknown", "sec_components": "+".join(names),
+                                                "lattice_structure": LATTICE_STRUCTURE[params]}
         comps.append((n, rec))
     bind_name, bind = _tie_binding(comps)
     bind_q_name, _ = _tie_binding(comps, "q")
@@ -209,7 +229,10 @@ def security_for(params, level, tables):
         "caveat": "",
         "sec_label": "estimated",
         "sec_source": " | ".join(sorted({r["source"] for _, r in comps})),
+        "lattice_structure": LATTICE_STRUCTURE[params],
     }
+    if params == "FrodoKEM":
+        sec["sec_source"] += " | " + FRODO_NOTE % FRODO_TABLE6_MIN_C[level]
     return sec
 
 
@@ -238,10 +261,14 @@ def _apply_pmake_override(sec, protocol, params, level):
     return sec
 
 
-def build_tables(mlkem_rows, afs_rows, maul_rows, est_rows):
-    return {"ML-KEM": mlkem_security(mlkem_rows, est_rows),
-            "AFS-MLKEM": scheme_security(afs_rows, "AFS-MLKEM", "afs_security.csv"),
-            "Maul": scheme_security(maul_rows, "Maul", "maul_security.csv")}
+def build_tables(mlkem_rows, afs_rows, maul_rows, est_rows, frodo_rows=None):
+    """frodo_rows None: no FrodoKEM table, so FrodoKEM link rows get sec_label "unknown"."""
+    t = {"ML-KEM": mlkem_security(mlkem_rows, est_rows),
+         "AFS-MLKEM": scheme_security(afs_rows, "AFS-MLKEM", "afs_security.csv"),
+         "Maul": scheme_security(maul_rows, "Maul", "maul_security.csv")}
+    if frodo_rows is not None:
+        t["FrodoKEM"] = scheme_security(frodo_rows, "FrodoKEM", "frodo_security.csv")
+    return t
 
 
 def join(link_rows, tables):
@@ -278,7 +305,8 @@ def write_csv(path, fields, rows):
 def load_all(paths):
     p = {**DEFAULTS, **{k: v for k, v in paths.items() if v}}
     return (read_csv(p["link"]), build_tables(read_csv(p["mlkem"]), read_csv(p["afs"]),
-                                              read_csv(p["maul"]), read_csv(p["estimates"])))
+                                              read_csv(p["maul"]), read_csv(p["estimates"]),
+                                              read_csv(p["frodo"])))
 
 
 def main(argv=None):
@@ -287,12 +315,16 @@ def main(argv=None):
         ap.add_argument("--" + k, default=v)
     ap.add_argument("--out", default=os.path.join(RES, "link_security.csv"))
     ap.add_argument("--headline-out", default=os.path.join(RES, "headline.csv"))
+    ap.add_argument("--skip-full", action="store_true",
+                    help="write only the headline file, not the full join (--out)")
     a = ap.parse_args(argv)
     link, tables = load_all(vars(a))
     fields, rows = join(link, tables)
-    write_csv(a.out, fields, rows)
+    if not a.skip_full:
+        write_csv(a.out, fields, rows)
+        print("wrote %d rows to %s" % (len(rows), a.out))
     write_csv(a.headline_out, fields, headline(rows))
-    print("wrote %d rows to %s, %d to %s" % (len(rows), a.out, len(headline(rows)), a.headline_out))
+    print("wrote %d rows to %s" % (len(headline(rows)), a.headline_out))
 
 
 if __name__ == "__main__":

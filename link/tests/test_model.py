@@ -39,13 +39,13 @@ def test_1_sanity_4s():
 
 def test_2_wire_bytes_equal_printed_totals():
     p = prof(P=BIG, h=0)
-    assert len(PROTOS) == 30
+    assert len(PROTOS) == 42
     for q in PROTOS:
         r = forward(q, p)
         assert r["unpadded_bytes"] == q.total, (q.name, q.level, q.setting, q.auth)
         if q.setting == "predistributed":   # DAKE Table 3, with the optional msg 3
             assert forward(q, p, include_optional=True)["unpadded_bytes"] == q.printed_total
-        if q.setting == "post-id":   # AFS Table 1, 24 rows
+        if q.setting == "post-id" and q.printed_total is not None:   # AFS Table 1, 24 rows
             assert r["unpadded_bytes"] == q.printed_total
 
 
@@ -112,7 +112,7 @@ def test_7_unsplit_rows_are_lower_bound():
             assert r["t_key_s"] is None and r["t_key_note"] == "key confirmation index unknown"
             assert r["t_hs_s"] > 0
         n_un += not q.split_known
-    assert n_un == 9   # MLKEM-AKE, DAKE post-id, DUAKE post-id at 3 levels
+    assert n_un == 15   # MLKEM-AKE, DAKE, DUAKE post-id, 2 FRODO-AKE, at 3 levels
 
 
 def test_8_resend_unit():
@@ -158,8 +158,8 @@ def test_key_confirmation_rows():
             and x["setting"] == "predistributed"]
     assert [x["variant"] for x in rows] == ["base", "with msg 3"]
     assert rows[1]["t_key_s"] is not None
-    assert len(link_rows(pr)) == 30 + 3                   # one extra DUAKE row per level
-    assert len(link_rows(pr, with_msg3="all")) == 36      # DAKE predist too
+    assert len(link_rows(pr)) == 42 + 3                   # one extra DUAKE row per level
+    assert len(link_rows(pr, with_msg3="all")) == 48      # DAKE predist too
     # fits: a known row without key confirmation still fails a T_key limit
     res = fits({"max_t_key_s": 1e9}, pr)
     base = [x for x in res if x["protocol"] == "DUAKE" and x["variant"] == "base"
@@ -197,7 +197,7 @@ def sid(name, level, setting, auth, params):
 def test_unsplit_t_key_empty_and_note():
     pr = prof()
     rows = [forward(q, pr) for q in PROTOS if not q.split_known]
-    assert len(rows) == 9
+    assert len(rows) == 15
     for r in rows:
         assert r["t_key_s"] is None and r["t_key_note"] == "key confirmation index unknown"
         assert r["bound"] == "lower bound" and r["t_hs_s"] > 0
