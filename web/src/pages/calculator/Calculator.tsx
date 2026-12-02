@@ -4,6 +4,7 @@
 // link/model.py).
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { confirmsOnlyInOptional, forward, withOptional, type ProtocolRow } from '../../lib/linkModel'
+import { hybrid } from '../../lib/hybrid'
 import { Nav } from '../../shared/Nav'
 import { Hint, Tour, tourSeen, type TourStep } from '../../shared/Tour'
 
@@ -22,7 +23,7 @@ type LimKey = 'key' | 'hs' | 'air' | 'bits' | 'fail' | 'std'
 interface State {
   view: View; R: number; T: number; p: number; P: number; h: number; r: number
   unit: 'packet' | 'message'; framing: 'variable' | 'fixed'; auth: string; setting: string
-  scale: 'lin' | 'log'; met: Met; shrink: number; sel: string | null; hide: Record<string, boolean>; lim: Record<LimKey, [boolean, number | null]>
+  scale: 'lin' | 'log'; kx: 'pq' | 'hyb'; met: Met; shrink: number; sel: string | null; hide: Record<string, boolean>; lim: Record<LimKey, [boolean, number | null]>
 }
 interface Res {
   bound: 'exact' | 'lb'; packets: number; bytes: number; air: number; tkey: number | null; ths: number
@@ -37,7 +38,7 @@ const PROFILES: Record<string, { R: number; T: number }> = {
 }
 const INITIAL: State = {
   view: 'bytes', R: 2400, T: 0.27, p: 0, P: 1000, h: 28, r: 24, unit: 'packet', framing: 'variable',
-  auth: 'mutual', setting: 'post-id', scale: 'log', met: 'svp', shrink: 0, sel: null, hide: {},
+  auth: 'mutual', setting: 'post-id', scale: 'log', kx: 'pq', met: 'svp', shrink: 0, sel: null, hide: {},
   lim: { key: [false, 20], hs: [false, 30], air: [false, 600], bits: [false, 100], fail: [false, -128], std: [false, 0] },
 }
 const COL: Record<string, string> = {
@@ -198,7 +199,8 @@ export function Calculator() {
   }, [])
 
   const rowsAll: Item[] = useMemo(() => (rows ?? []).filter((d) => d.setting === S.setting && d.auth === S.auth && !isSalted(d))
-    .map((d0) => (confirmsOnlyInOptional(d0) ? { ...d0, ...withOptional(d0), viaOpt: true } as Row : d0)).map((d) => ({ d, r: fwd(d, S) })), [rows, S])
+    .map((d0) => (confirmsOnlyInOptional(d0) ? { ...d0, ...withOptional(d0), viaOpt: true } as Row : d0))
+    .map((d) => (S.kx === 'hyb' ? hybrid(d) : d)).map((d) => ({ d, r: fwd(d, S) })), [rows, S])
   const cur = rowsAll.find((x) => x.d.id === S.sel)
   const NO = !cur
 
@@ -250,6 +252,10 @@ export function Calculator() {
     </div><div id="tz-set"><div className="hl"><i>02</i>Protocol setting</div>
     <div className="f"><label>Authentication</label><Seg id="sgA" value={S.auth} options={[['mutual', 'Mutual'], ['unilateral', 'Unilateral']]} onPick={(v) => set({ auth: v })} /></div>
     <div className="f"><label>Static keys</label><Seg id="sgS" value={S.setting} options={[['post-id', 'Sent'], ['predistributed', 'Pre-installed']]} onPick={(v) => set({ setting: v })} /></div>
+    <div className="f"><label>Key exchange</label><Seg id="sgK" value={S.kx} options={[['pq', 'Post-quantum only'], ['hyb', 'Hybrid X25519']]} onPick={(v) => set({ kx: v })} />
+      <p className="small hint">{S.kx === 'hyb'
+        ? 'Adds a classical X25519 key to the first message of each side (+64 B), as TLS 1.3 does. Our combination: the papers do not analyse a hybrid. Security stays the post-quantum figure.'
+        : 'Only the post-quantum key exchange.'}</p></div>
     </div><div id="tz-eval"><div className="hl"><i>03</i>Evaluation</div>
     <div className="f"><label>Security measure</label><select id="met" value={S.met} onChange={(e) => set({ met: e.target.value as Met })}>
       <option value="svp">Core-SVP · classical sieve</option><option value="adps">Estimator · ADPS16, cheapest attack</option><option value="band">Estimator · cost-model band</option></select></div>
@@ -299,12 +305,12 @@ export function Calculator() {
     <span className="pop" role="tooltip">{INFO[k]}</span></span>
   const kv: [string, ReactNode, string, ReactNode, string][] = [
     ['Handshake', fB(D.total), 'B', `${fB(R.bytes)} B on the wire with headers` + (base ? (D.id === base.d.id ? ' · the baseline' : ` · baseline ${fB(base.d.total)} B`) : '')
-      + (salted ? ` · all-salted variant +${fB(salted.total - D.total)} B` : '') + (D.viaOpt ? ' · includes the optional message 3' : ''), LT[D.labels?.total] || 's'],
+      + (salted ? ` · all-salted variant +${fB(salted.total - D.total)} B` : '') + (D.viaOpt ? ' · includes the optional message 3' : '') + (S.kx === 'hyb' ? ' · includes 2 × 32 B X25519' : ''), LT[D.labels?.total] || 's'],
     ['Time to key', ge + fT(R.tkey ?? R.tkeyOpt ?? R.ths).replace(' s', ''), 's',
       R.tkey != null ? (D.viaOpt ? 'counts the optional message 3, the only one that confirms the key' : base && D.id === base.d.id ? (D.split_assumed ? 'message order assumed, as in pMAKE' : '') : base && base.r.tkey == null ? `baseline ≥ ${fT(base.r.ths)} (full handshake)` : base ? `baseline ${ge}${fT(base.r.tkey)}` : 'until the key is confirmed')
         : D.viaOpt ? 'counts the optional message 3, the only one that confirms the key'
         : (isFrodo(D) ? 'no paper prints a FrodoKEM AKE' : 'the paper gives no split per message') + ': full handshake, lower bound' + (S.unit === 'message' && S.p > 0 ? ', packet resends' : ''), 'e'],
-    ['Security', ybits(D, S).toFixed(D.lo && S.met !== 'svp' ? 1 : 0), 'bits', <><span title={S.met === 'svp' ? 'Core-SVP: the cost of one shortest-vector search at the block size the cheapest attack needs. A conservative figure used to compare parameter sets, not a full attack cost.' : 'Full attack cost from the lattice-estimator, in log2 of operations.'}>{(S.met === 'svp' ? 'Core-SVP, classical' : S.met === 'adps' ? 'ADPS16, cheapest attack' : 'lower end of the MATZOV/BDGL16/GJ21 band') + (S.shrink ? ` · −${S.shrink} margin` : '')}</span>{levelNote}{paperNote}</>, 'e'],
+    ['Security', ybits(D, S).toFixed(D.lo && S.met !== 'svp' ? 1 : 0), 'bits', <><span title={S.met === 'svp' ? 'Core-SVP: the cost of one shortest-vector search at the block size the cheapest attack needs. A conservative figure used to compare parameter sets, not a full attack cost.' : 'Full attack cost from the lattice-estimator, in log2 of operations.'}>{(S.met === 'svp' ? 'Core-SVP, classical' : S.met === 'adps' ? 'ADPS16, cheapest attack' : 'lower end of the MATZOV/BDGL16/GJ21 band') + (S.shrink ? ` · −${S.shrink} margin` : '')}</span>{levelNote}{paperNote}{S.kx === 'hyb' && <span className="lvn">X25519 adds a classical fallback</span>}</>, 'e'],
     ['Quantum band', `0 – ${Math.round(D.qband.hi)}`, 'bits', <span title={D.qband.source}>{`possible reduction, idealised · with QRAM cost ≈ 0–${Math.round(D.qband.qram)}`}</span>, LT[D.qband.label] || 'e'],
     ['Failure rate', <>2<sup style={{ fontSize: 14 }}>{D.fail}</sup></>, '', D.fail_caveat ? <span style={{ color: 'var(--bad)' }} title="Failure boosting has been studied for fixed keys only at rates up to 2^-120 (ePrint 2021/193). The AFS authors argue that per-session re-randomisation blocks it (informal).">Static keys: failure-boosting risk not quantified at this rate (ePrint 2021/193)</span> : mlkem && D.fail - mlkem.d.fail >= 1 ? <>higher than ML-KEM 2<sup>{mlkem.d.fail}</sup></> : D.fail_label === 'sourced' ? 'as printed in the source' : 'from the component rates', LT[D.fail_label] || 'e'],
   ]
@@ -329,7 +335,8 @@ export function Calculator() {
   const X = (v: number) => pl + (LOG ? Math.log(v / xmin) / Math.log(xmax / xmin) : (v - xmin) / (xmax - xmin)) * (W - pl - pr), Y = (v: number) => pt + (1 - (v - ymin) / (ymax - ymin)) * (H - pt - pb)
   const byF: Record<string, Item[]> = {}
   vis.forEach((x) => (byF[FAM(x.d)] = byF[FAM(x.d)] || []).push(x))
-  const chartTitle = { time: 'Time on the link against estimated security', bytes: 'Handshake size against estimated security', fail: 'Decryption failure against estimated security' }[S.view]
+  const chartTitle0 = { time: 'Time on the link against estimated security', bytes: 'Handshake size against estimated security', fail: 'Decryption failure against estimated security' }[S.view]
+  const chartTitle = chartTitle0 + (S.kx === 'hyb' && S.view !== 'fail' ? ' · hybrid with X25519' : '')
 
   const chart = <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={chartTitle}>
     {niceTicks(ymin, ymax, 6).map((v) => <Fragment key={'y' + v}><line x1={pl} x2={W - pr} y1={Y(v)} y2={Y(v)} stroke="#26303A" strokeWidth="1" /><text x={pl - 9} y={Y(v) + 3.5} textAnchor="end" fill="#87928D" fontSize="10">{v}</text></Fragment>)}
@@ -372,7 +379,7 @@ export function Calculator() {
   const baseL1 = rowsAll.find((x) => x.d.level === 1 && isStd(x.d)) ?? rowsAll.find((x) => x.d.level === 1)
   const TOUR: TourStep[] = [
     { sel: '#tz-link', title: 'Your link', text: 'How fast and how far your link is. Pick a preset or set rate, delay and loss yourself.', before: () => { setSide(true); setInOpen(true) } },
-    { sel: '#tz-set', title: 'Your protocol setting', text: 'Do both sides prove who they are? Are the long-term keys sent or already installed?' },
+    { sel: '#tz-set', title: 'Your protocol setting', text: 'Do both sides prove who they are? Are the long-term keys sent or already installed? Hybrid adds a classical X25519 key next to the post-quantum one.' },
     { sel: '#tz-eval', title: 'How security is measured', text: 'Choose the yardstick: Core-SVP, the standard comparison, or the full attack costs from the lattice-estimator. The slider asks what happens if a new attack removes some bits.' },
     { sel: '#tz-req', title: 'Your requirements', text: 'Optional limits. Each protocol then shows Pass or Fail against them.' },
     { sel: 'aside .btn.calc', title: 'Calculate', text: 'Every protocol is computed for your link, in your browser.', before: () => { setRan(false); setInOpen(true); setS((s) => ({ ...s, sel: null })) } },
@@ -408,7 +415,7 @@ export function Calculator() {
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button></div>
       <main id="main">
         {/* the title row is always there (no jump when a point is picked); placeholder until then */}
-        <div className="hd"><button type="button" className="tbtn" onClick={startTour}>Tutorial</button><h2 id="ttl" ref={ttl} style={NO ? { color: 'var(--mu)' } : undefined}>{NO ? 'No protocol selected' : `${NAME(D)} · level ${D.level}`}</h2>{!NO && <Mat d={D} />}{!NO && D.structure === 'unstructured' && <span className="tg t-a mat">Unstructured lattice</span>}<p id="meta" /></div>
+        <div className="hd"><button type="button" className="tbtn" onClick={startTour}>Tutorial</button><h2 id="ttl" ref={ttl} style={NO ? { color: 'var(--mu)' } : undefined}>{NO ? 'No protocol selected' : `${NAME(D)}${S.kx === 'hyb' ? ' + X25519' : ''} · level ${D.level}`}</h2>{!NO && <Mat d={D} />}{!NO && D.structure === 'unstructured' && <span className="tg t-a mat">Unstructured lattice</span>}<p id="meta" /></div>
         <div className="kp" id="kp">{NO
           // nothing selected yet: the same five cards with their titles, no numbers. Handshake and
           // failure tags depend on the protocol (sourced or estimated), so they appear once a point is chosen.
@@ -433,7 +440,7 @@ export function Calculator() {
                 {[...rowsAll].sort((a, b) => a.d.level - b.d.level || NAME(a.d).localeCompare(NAME(b.d))).map((x) => <option key={x.d.id} value={x.d.id}>{`Level ${x.d.level} · ${NAME(x.d)}`}</option>)}
               </select></div>}</div></div>
           <div className="col">
-            <div className="pn" id="tz-where"><div className="ph"><h3>Where the time goes</h3><p id="wsub">{NO ? '' : <>{`${NAME(D)} L${D.level} · airtime `}<span style={{ color: '#C9A15B' }}>■</span>{' and propagation '}<span style={{ color: '#7FA7B0' }}>■</span></>}</p></div>
+            <div className="pn" id="tz-where"><div className="ph"><h3>Where the time goes</h3><p id="wsub">{NO ? '' : <>{`${NAME(D)}${S.kx === 'hyb' ? ' + X25519' : ''} L${D.level} · airtime `}<span style={{ color: '#C9A15B' }}>■</span>{' and propagation '}<span style={{ color: '#7FA7B0' }}>■</span></>}</p></div>
               <div style={{ padding: '10px 18px 16px' }} id="where">{NO ? <p className="small" style={{ margin: 0 }}>{ran ? `${TAP} a point in the chart to see where the time goes.` : ''}</p>
                 : R.per ? <>{(() => { const tot = R.ths; let t = 0; return R.per.map((m) => { const el = <div className="mr" key={m.i}><span>{`Msg ${m.i} →`}</span><div className="mb"><i className="a" style={{ left: `${t / tot * 100}%`, width: `${m.a / tot * 100}%` }} /><i className="p" style={{ left: `${(t + m.a) / tot * 100}%`, width: `${m.p / tot * 100}%` }} /></div><span style={{ textAlign: 'right', color: '#DDE2DE' }}>{`${(m.a + m.p).toFixed(1)} s`}</span></div>; t += m.a + m.p; return el }) })()}{D.viaOpt && <p className="small">Message 3 is optional in the paper. It is the only message that confirms the key, so it is counted here, in the bytes and in the time.</p>}{D.split_assumed && <p className="small">The paper gives only the total. The order of the messages is our assumption, the same as pMAKE.</p>}</>
                 : <><div className="mr"><span>{`All ${D.n}`}</span><div className="mb"><i className="u" style={{ left: 0, width: '100%' }} /></div><span style={{ textAlign: 'right', color: '#DDE2DE' }}>{`≥ ${R.ths.toFixed(1)} s`}</span></div><p className="small">{isFrodo(D) ? 'No paper prints a FrodoKEM AKE: this is the ML-KEM AKE flow with FrodoKEM sizes, so only the number of messages is known, not which item goes in which one.' : 'The paper gives only the number of messages, not which item goes in which one.'} Per-message times are unknown, so only a lower bound for the whole handshake is shown.{S.unit === 'message' && S.p > 0 ? ' Resends are counted per packet here, the lower bound, even with Message selected.' : ''}</p></>}</div></div>
@@ -443,7 +450,7 @@ export function Calculator() {
                   <tr style={{ cursor: 'default' }}><td colSpan={5} style={{ textAlign: 'left', color: 'var(--mu)', whiteSpace: 'normal', border: 0, paddingTop: 10 }}>{ran ? `${TAP} a point in the chart to compare the protocols at that level.` : ''}</td></tr></>
                 : lv.map((x) => { const vd = verdict(x.d, x.r, S), v = vd.v, lbT = x.r.bound === 'lb' || S.p > 0
                   return <tr key={x.d.id} className={x.d.id === cur?.d.id ? 'sel' : undefined} data-id={x.d.id} onClick={() => pick(x.d.id)}>
-                    <td>{NAME(x.d)}<Mat d={x.d} /></td><td data-l="Bytes">{fB(x.d.total)}</td><td data-l="Time">{`${lbT ? '≥ ' : ''}${fT(x.r.ths)}`}</td><td data-l="Bits">{ybits(x.d, S).toFixed(0)}</td>
+                    <td>{NAME(x.d)}{S.kx === 'hyb' ? ' + X25519' : ''}<Mat d={x.d} /></td><td data-l="Bytes">{fB(x.d.total)}</td><td data-l="Time">{`${lbT ? '≥ ' : ''}${fT(x.r.ths)}`}</td><td data-l="Bits">{ybits(x.d, S).toFixed(0)}</td>
                     <td data-l={anyL ? 'Limits' : 'Bound'}>{anyL ? <><span className={`tg ${cc[v]}`} style={v === 'fail' ? { color: 'var(--bad)' } : undefined}>{lab[v] || '—'}</span>{vd.why.length > 0 && <small className="why">{vd.why.join(' · ')}</small>}</> : <span className={`tg ${lbT ? 't-e' : 't-m'}`} title={lbT ? (x.r.bound === 'lb' ? 'The paper gives the number of messages but not which item goes in which, so only a lower bound on the time is known.' + (S.unit === 'message' && S.p > 0 ? ' Resends are counted per packet, the lower bound.' : '') : 'With packet loss, waiting for resends is not counted, so the time is a lower bound.') : x.d.split_assumed ? 'The paper gives only the total; the message order is our assumption (as pMAKE), so the time is an estimate.' : 'Every message size is known, so the time is exact for these inputs.'}>{lbT ? 'Lower bound' : x.d.split_assumed ? 'Assumed order' : 'Exact'}</span>}</td></tr> })}</tbody></table>
                 {!NO && lv.length === 1 && <p className="small lvt">Only one of the studied protocols is defined for this setting.</p>}
                 {!NO && new Set(lv.map((x) => x.d.params)).size > 1 && <p className="small lvt">Level is the category each paper targets. At the same level the security figure differs between parameter sets: compare the Bits column.</p>}</div></div>
