@@ -1,8 +1,8 @@
 d,instances,median_logical_qubits,median_physical_qubits,median_runtime_hours,median_code_distance,median_code_alpha2,first_generation,label
-28,2,1511.0,61608.5,0.1214,11.0,17.0,Neon,estimated
-36,1,1904,77525,0.1863,11,17.0,Neon,estimated
-40,2,2103.0,85537.0,0.1165,11.0,17.0,none,estimated
-44,5,2300,106164,0.2339,13,18.0,none,estimated
-48,6,2490.5,116142.0,0.5146,13.0,18.0,none,estimated
-52,6,2681.0,125566.0,0.9143,13.0,18.0,none,estimated
-56,8,2874.0,134882.0,2.0078,13.0,19.0,none,estimated
+28,2,1707.0,69546.5,0.1385,11.0,17.0,Neon,estimated
+36,1,2228,104023,0.2665,13,17.0,none,estimated
+40,2,2463.0,100117.0,0.1422,11.0,17.5,none,estimated
+44,5,2696,125690,0.2868,13,18.0,none,estimated
+48,6,2922.5,136230.0,0.6349,13.0,18.0,none,estimated
+52,6,3149.0,147423.0,1.1313,13.0,18.0,none,estimated
+56,8,3388.5,158457.5,2.4946,13.0,19.0,none,estimated

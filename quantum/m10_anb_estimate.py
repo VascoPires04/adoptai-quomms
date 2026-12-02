@@ -12,7 +12,6 @@ Alice & Bob cat-qubit model, and writes:
   results/quantum/m10_anb_roadmap.csv     one row per roadmap generation
   results/quantum/m10_anb_by_dimension.csv
   results/quantum/m10_anb_budget.csv      fit vs the estimator's error budget
-  results/quantum/m10_anb_mlkem.csv       per-iteration extrapolation to ML-KEM sizes
   results/quantum/m10_anb_summary.json    provenance, assumptions and the headline
   results/quantum/m10_anb_roadmap.png     physical/logical qubits against the roadmap
 
@@ -32,7 +31,6 @@ from typing import Any, Dict, List, Optional, Sequence
 from .anb_estimate import (
     M8,
     M9,
-    M9_MLKEM,
     MAX_LOGICAL,
     MAX_PHYSICAL,
     OUT,
@@ -46,7 +44,6 @@ from .anb_estimate import (
     gate_compatibility,
     instance_row,
     load_instances,
-    mlkem_rows,
     plot,
     roadmap_summary,
     sha256,
@@ -60,20 +57,17 @@ def _write_csv(path: str, rows: Sequence[Dict[str, Any]]) -> None:
         writer.writerows(rows)
 
 
-def _headline(instances, summary, mlkem) -> Dict[str, Any]:
+def _headline(instances, summary) -> Dict[str, Any]:
     any_fit = next((g for g in summary if g["instances_fitting"]), None)
-    ablr = [r for r in mlkem if r["enumeration_fit"] == "ABLR21"]
     return {
         "measured_instances": len(instances),
         "measured_d_range": [min(i.d for i in instances), max(i.d for i in instances)],
         "generations_with_any_fit": {g["generation"]: g["instances_fitting"] for g in summary},
         "first_generation_with_any_fit": any_fit["generation"] if any_fit else None,
         "first_year_with_any_fit": any_fit["year"] if any_fit else None,
-        "mlkem_ablr21_min_logical_ratio_vs_neon": min(r["neon_logical_ratio"] for r in ablr),
-        "mlkem_ablr21_min_physical_ratio_vs_neon": min(r["neon_physical_ratio"] for r in ablr),
-        "mlkem_ablr21_min_log10_years_no_depth": min(r["log10_years_no_depth"] for r in ablr),
         "tag_search_fits_roadmap": any_fit is not None,
-        "mlkem_fits_roadmap": any(r["fits_neon_logical"] and r["fits_neon_physical"] for r in mlkem),
+        "mlkem": ("not estimated: the toy circuits (d <= 56) are not extrapolated to ML-KEM "
+                  "block sizes; see quantum/README.md, part 2"),
     }
 
 
@@ -106,7 +100,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         summary = roadmap_summary(instances, rows)
         by_dim = by_dimension(rows)
         budgets = budget_sensitivity(instances, [1.0 / 3.0, 0.1, 0.01, 0.001])
-        mlkem, fits = mlkem_rows(args.error_total)
     except RuntimeError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -123,7 +116,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "roadmap": os.path.join(args.out_dir, "m10_anb_roadmap.csv"),
         "by_dimension": os.path.join(args.out_dir, "m10_anb_by_dimension.csv"),
         "budget": os.path.join(args.out_dir, "m10_anb_budget.csv"),
-        "mlkem": os.path.join(args.out_dir, "m10_anb_mlkem.csv"),
         "summary": os.path.join(args.out_dir, "m10_anb_summary.json"),
         "figure": os.path.join(args.out_dir, "m10_anb_roadmap.png"),
     }
@@ -131,9 +123,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     _write_csv(paths["roadmap"], summary)
     _write_csv(paths["by_dimension"], by_dim)
     _write_csv(paths["budget"], budgets)
-    _write_csv(paths["mlkem"], mlkem)
 
-    headline = _headline(instances, summary, mlkem)
+    headline = _headline(instances, summary)
     document = {
         "experiment": "M10",
         "title": "Alice & Bob cat-qubit resource estimate of the Grover tag search",
@@ -147,7 +138,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             "assumption": ("pre-layout logical counts (qubits, cx, ccx); one-qubit gates "
                            "are free; the tag circuit uses only x, z, h, cx and ccx, all in "
                            "the estimator's supported set; the oneq_as_cx columns price "
-                           "every one-qubit gate as a CX (largest measured ratio at ML-KEM)"),
+                           "every one-qubit gate as a CX"),
             "logical_qubits_note": ("compared before the anb layout overhead; routing "
                                     "patches are included in the physical estimate"),
         },
@@ -163,13 +154,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "inputs": {
             "m8": {"path": os.path.relpath(M8, REPO), "sha256": sha256(M8)},
             "m9": {"path": os.path.relpath(M9, REPO), "sha256": sha256(M9)},
-            "m9_mlkem": {"path": os.path.relpath(M9_MLKEM, REPO),
-                         "sha256": sha256(M9_MLKEM)},
         },
         "toy": {"instances": len(instances), "rows": rows, "roadmap": summary,
                 "by_dimension": by_dim},
         "budget_sensitivity": budgets,
-        "mlkem": {"extrapolation_fits": fits, "rows": mlkem},
         "gate_compatibility": gate,
         "headline": headline,
     }
@@ -179,7 +167,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     figure = None
     if not args.no_plot:
-        figure = plot(by_dim, mlkem, paths["figure"], args.error_total)
+        figure = plot(by_dim, paths["figure"], args.error_total)
 
     # ---------------------------------------------------------------- terminal summary
     print(f"M10: Alice & Bob roadmap estimate of the Grover tag search")
@@ -197,18 +185,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
               f"({headline['first_year_with_any_fit']})")
     else:
         print("  no roadmap generation fits the measured tag search")
-    ablr = [r for r in mlkem if r["enumeration_fit"] == "ABLR21"]
-    print("  ML-KEM extrapolation (one iteration, most optimistic enumeration fit):")
-    for r in ablr:
-        print(f"    {r['variant']}: {r['logical_qubits']:,} logical, "
-              f"{r['physical_qubits']:,} physical, "
-              f"1e{r['log10_years_no_depth']} years for the full search")
     print()
     print(f"  wrote {os.path.relpath(paths['instances'])}")
     print(f"        {os.path.relpath(paths['roadmap'])}")
     print(f"        {os.path.relpath(paths['by_dimension'])}")
     print(f"        {os.path.relpath(paths['budget'])}")
-    print(f"        {os.path.relpath(paths['mlkem'])}")
     print(f"        {os.path.relpath(paths['summary'])}")
     if figure:
         print(f"        {os.path.relpath(figure)}")
