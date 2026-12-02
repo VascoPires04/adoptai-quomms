@@ -98,7 +98,7 @@ a{color:var(--accent)}
 <body>
 <div class="wrap">
 <header>
-  <p class="brand">Quomms · Adopt AI Quantum Defense Hackathon, challenge T-2 "Breaking Post-Quantum Codes" · quantum toy, part 2 (M6 to M9)</p>
+  <p class="brand">Quomms · Adopt AI Quantum Defense Hackathon, challenge T-2 "Breaking Post-Quantum Codes" · quantum toy, enumeration search (M6 to M9)</p>
   <h1>Ludwig's QRAM-free quantum search, built and verified: level with classical enumeration at best</h1>
   <p class="lead" id="lead"></p>
 </header>
@@ -110,7 +110,7 @@ a{color:var(--accent)}
   <div class="legend">
     <span><i class="dot"></i>new: QRAM-free tag search, one point per non-trivial instance (P known, as in M4)</span>
     <span><i style="border-color:var(--new)"></i>fit to the new points (dashed: extrapolated)</span>
-    <span><i style="border-color:var(--text);border-top-style:dotted"></i>part 1 (M4), Grover in a sieve with QRAM at unit cost (an assumption)</span>
+    <span><i style="border-color:var(--text);border-top-style:dotted"></i>sieve search (M4), Grover in a sieve with QRAM at unit cost (an assumption)</span>
     <span><i style="border-color:var(--cls);border-top-style:dashed"></i>M4 with select-swap QROM (up to 1.8·10⁷ extra qubits)</span>
     <span><i style="border-color:var(--alt);border-top-style:dashed"></i>M4 with unary-iteration QROM</span>
   </div>
@@ -170,7 +170,7 @@ qpython -m quantum.m9_tag_compare      # costs: levels 1 and 2
 qpython -m quantum.m9_mass_check       # Monte Carlo check of M9's sampler masses
 python3 dashboard/build_quantum_page.py  # this page, from the result files</pre>
 </section>
-<footer>Code and full write-up: <code>quantum/README.md</code>, part 2. Every number on this page is read from <code>results/quantum/</code> by <code>dashboard/build_quantum_page.py</code>.</footer>
+<footer>Code and full write-up: <code>quantum/README.md</code>, section "Enumeration search". Every number on this page is read from <code>results/quantum/</code> by <code>dashboard/build_quantum_page.py</code>.</footer>
 </div>
 <script>
 {
@@ -187,7 +187,7 @@ const last = D.res[D.res.length - 1];
 const lvl2last = D.lvl2[D.lvl2.length - 1];
 const ps = D.grover.map(g => g.p);
 const L2 = D.l2;
-$("lead").textContent = "Part 1 found that Grover in a lattice sieve gains little unless QRAM lookups cost nothing, because every oracle call reads the stored list. Here the circuit computes its candidates from the lattice basis instead, as in Ludwig's quantum search reduction (2003, 2005), with non-uniform weights on Aono–Nguyen discrete-pruning cells. It needs no QRAM, and, like any Grover search over a test that a circuit computes, its gain over the same classical search (random sampling of enumeration cells) grows as a square root. Against the best classical enumeration measured here it is " + (L2.med_k >= 0 ? "level at best" : "behind") + ": a median of " + num(L2.med_k) + " bits under part 1's known-P convention (cheaper on " + L2.pos_k + " of " + L2.n + " instances) and " + num(L2.med_u) + " bits with P unknown. It does not threaten ML-KEM.";
+$("lead").textContent = "The sieve search (M1 to M5) found that Grover in a lattice sieve gains little unless QRAM lookups cost nothing, because every oracle call reads the stored list. Here the circuit computes its candidates from the lattice basis instead, as in Ludwig's quantum search reduction (2003, 2005), with non-uniform weights on Aono–Nguyen discrete-pruning cells. It needs no QRAM, and, like any Grover search over a test that a circuit computes, its gain over the same classical search (random sampling of enumeration cells) grows as a square root. Against the best classical enumeration measured here it is " + (L2.med_k >= 0 ? "level at best" : "behind") + ": a median of " + num(L2.med_k) + " bits under the sieve search's known-P convention (cheaper on " + L2.pos_k + " of " + L2.n + " instances) and " + num(L2.med_u) + " bits with P unknown. It does not threaten ML-KEM.";
 $("l2h").textContent = "Against the best classical enumeration: " + (L2.med_u >= 0 ? "ahead at the median" : L2.med_k >= 0 ? "level with P known, behind with P unknown" : "not yet");
 
 $("figs").innerHTML = [

@@ -1,14 +1,20 @@
-# Quantum toy: Grover search for a reducing partner
+# Quantum toys: the sieve search and the enumeration search
 
-> **Part 2 (M6 to M9, [below](#part-2-qram-free-quantum-enumeration-tag-search-m6-to-m9)): a quantum search that needs no
+> This file covers two Grover searches for short lattice vectors. The **sieve search** (M1 to M5) reads its
+> candidates from a stored list, so it needs quantum memory (QRAM). The **enumeration search** (M6 to M9)
+> computes its candidates inside the circuit and needs none.
+
+> **Enumeration search (M6 to M9, [below](#enumeration-search-m6-to-m9-grover-over-computed-candidates-no-qram)): a quantum search that needs no
 > QRAM.** The algorithm is Ludwig's quantum search reduction (ISAAC 2003; PhD thesis, 2005) over Aono–Nguyen
-> discrete-pruning cells, with non-uniform weights on the tags; what part 2 adds is the concrete circuit. It
+> discrete-pruning cells, with non-uniform weights on the tags; what we add is the concrete circuit. It
 > replaces the stored list with candidates the circuit computes, so its gain over the same classical search
 > keeps growing (up to 9.6 bits on toy instances, estimated from measured gate counts) instead of hitting
 > M4's QROM ceiling. It is verified exactly, and its full Grover run finds vectors with ‖v‖ ≤ 1.05·GH (the
 > SVP-challenge bound) on non-trivial lattices up to d = 48. Against the best classical enumeration measured
 > at toy scale it breaks even at best (median 0.0 bits under M4's known-P convention, 2.0 bits behind with P
 > unknown), and it does not threaten ML-KEM.
+
+# Sieve search (M1 to M5): Grover over a stored list, which needs QRAM
 
 **In short:**
 - **The oracle is exact (measured).** Every basis input of 160 circuits built from real sieve searches
@@ -64,7 +70,7 @@ could be:
 - multi-controlled gates built as Toffoli V-chains with clean ancillas.
 
 Line this up with the circuit of Doriguello et al. (eprint 2024/1692, modelled in `model/doriguello.py`)
-before quoting gate counts as representative of the state of the art. See "Relation to the literature"
+before quoting gate counts as representative of the state of the art. See "Relation to the literature (sieve search)"
 below for how the two circuits differ.
 
 Where the data comes from (`lattice_toy.py`, `instances.py`):
@@ -279,7 +285,7 @@ closed forms moved to `quantum/oracle_counts.py`, which needs no Qiskit; `oracle
   quantum speed-up of lattice sieving requires QRAM. That agrees with M4: the gain that keeps growing
   with N appears only with QRAM at unit cost.
 
-## What this does not show
+## What the sieve search does not show
 
 - Any gain in time: these are gate counts, with no error correction, no clock speed, no depth limit
   (MAXDEPTH) and no parallelism. A logical Toffoli costs many orders of magnitude more than a classical
@@ -296,7 +302,10 @@ closed forms moved to `quantum/oracle_counts.py`, which needs no Qiskit; `oracle
 
 ---
 
-# Part 2: QRAM-free quantum enumeration ("tag search", M6 to M9)
+# Enumeration search (M6 to M9): Grover over computed candidates, no QRAM
+
+Called "tag search" in the code (`tags.py`, `tag_oracle.py`, `m6_tag_*.py` to `m9_tag_*.py`) and in the
+dashboard.
 
 **In short:**
 - **Without QRAM, the gain over the same classical search keeps growing (estimated, from measured inputs).**
@@ -309,8 +318,9 @@ closed forms moved to `quantum/oracle_counts.py`, which needs no Qiskit; `oracle
     circuit decodes, level by level, into a lattice vector near Babai's point. The changes here are
     non-uniform per-level weights on the tags (amplitude amplification with a non-uniform sampler, as in
     Göpfert, van Vredendaal and Wunderer 2017) and the SVP-challenge target. Ludwig's analysis is asymptotic;
-    what part 2 adds is the concrete circuit, verified exactly, run in full and priced against measured
-    classical runs. See "Why this avoids QRAM" and "Relation to the literature".
+    what the enumeration search adds is the concrete circuit, verified exactly, run in full and priced
+    against measured classical runs. See "Why this avoids QRAM" and "Relation to the literature
+    (enumeration search)".
   - Compared with the same sampler run classically (M4's like-for-like comparison), the gain grows by
     0.48 bits per bit of classical work, close to Grover's ideal 0.5.
   - It reaches 9.6 bits on the largest instances (1/P = 2^21.5), with at most 3,487 qubits in total. M4's best
@@ -791,13 +801,13 @@ Run it from a clean commit. It refuses a provenance file with `repo_dirty = true
 Outputs: `results/quantum/m11_beta_inputs.csv`, `m11_d400_check.csv`, `m11_sieve_rows.csv`, each
 with a `.meta.json`. These results supersede the M11 results of commit 3e73852.
 
-## What part 2 does and does not show
+## What the enumeration search does and does not show
 
 - **It shows** a concrete circuit for Ludwig's quantum search (with non-uniform tag weights) on a
   cryptographically meaningful problem (vectors with ‖v‖ ≤ 1.05·GH, the SVP-challenge bound, in q-ary lattices
   with the ML-KEM modulus), whose gain over the same classical algorithm keeps growing with no QRAM. The
   circuit is verified exactly and its full Grover run is simulated exactly. The algorithm is not new; the
-  verified circuit and its measured comparison are what part 2 contributes.
+  verified circuit and its measured comparison are what the enumeration search contributes.
 - **It does not show** a gain over the best classical algorithm. Against the best measured classical
   enumeration it breaks even at the median under M4's known-P convention (0.0 bits; −1.5 to +0.8 per
   dimension) and is 2.0 bits behind with P unknown, with no sign of the gap opening in its favour up to
@@ -817,7 +827,7 @@ with a `.meta.json`. These results supersede the M11 results of commit 3e73852.
   - d = 60 was started but not finished. Listing every solution took 30 minutes to 3.4 hours of wall-clock time
     per instance at d = 56, with eight runs sharing the machine.
 
-## Relation to the literature (part 2)
+## Relation to the literature (enumeration search)
 
 **Where the idea comes from.**
 - **Ludwig, ISAAC 2003** ("A faster lattice reduction method using quantum search"): the first version.
@@ -922,6 +932,6 @@ with a `.meta.json`. These results supersede the M11 results of commit 3e73852.
 - **A different kind of quantum attack.** Anthropic's quasi-polynomial quantum algorithm for module lattices
   (30 November 2026, [anthropics/formal-math](https://github.com/anthropics/formal-math/tree/main/lattices))
   works through their algebraic structure, not by speeding up BKZ, and its authors describe it as not practical
-  for ML-KEM. Nothing in parts 1 and 2 bears on it.
+  for ML-KEM. Nothing in either search bears on it.
 - **Doriguello et al. 2024** (eprint 2024/1692), Fact 7 p.21: 3.1·√(1/P) expected oracle calls when P is
   unknown.

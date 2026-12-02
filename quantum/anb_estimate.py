@@ -28,7 +28,7 @@ circuit.
 
 There is no ML-KEM level.  These circuits use 5-bit coefficients and centres sized for
 d <= 56; polynomial fits through them say nothing about BKZ block sizes 406 to 874, and
-M9's extrapolation to those sizes was withdrawn (see quantum/README.md, part 2).
+M9's extrapolation to those sizes was withdrawn (see quantum/README.md, enumeration search).
 """
 from __future__ import annotations
 

@@ -1558,6 +1558,6 @@
   "first_generation_with_any_fit": "Neon",
   "first_year_with_any_fit": 2034,
   "tag_search_fits_roadmap": true,
-  "mlkem": "not estimated: the toy circuits (d <= 56) are not extrapolated to ML-KEM block sizes; see quantum/README.md, part 2"
+  "mlkem": "not estimated: the toy circuits (d <= 56) are not extrapolated to ML-KEM block sizes; see quantum/README.md, enumeration search"
  }
 }

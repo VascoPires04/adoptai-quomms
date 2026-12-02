@@ -67,7 +67,7 @@ def _headline(instances, summary) -> Dict[str, Any]:
         "first_year_with_any_fit": any_fit["year"] if any_fit else None,
         "tag_search_fits_roadmap": any_fit is not None,
         "mlkem": ("not estimated: the toy circuits (d <= 56) are not extrapolated to ML-KEM "
-                  "block sizes; see quantum/README.md, part 2"),
+                  "block sizes; see quantum/README.md, enumeration search"),
     }
 
 
