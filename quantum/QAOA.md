@@ -18,13 +18,13 @@ Every result is labelled **measured**, **sourced** or **estimated**, as in the r
 - **QAOA works, but only a little (measured).** At depth 6, one measurement returns the shortest vector
   in 6 to 10 % of shots (median per dimension). That is 4 to 13 times more often than a random bit string.
   The best run of all reaches 11.8 %. Going deeper helps slowly, and sometimes not at all.
-- **Grover does much better on the same problem (measured, exact formula).** Same qubits, same cost
+- **Grover does much better on the same problem (computed from Grover's exact formula).** Same qubits, same cost
   function, applied the same number of times: after 6 steps Grover's median success is 77 to 100 %.
-  Stopped at its best count (4 to 12 iterations), it succeeds with at least 99.6 % on every lattice.
+  Stopped at its best count (4 to 12 iterations), it succeeds with at least 99.5 % on every lattice.
   It needs no training, and its success curve is known in advance.
 - **QAOA has hidden costs (measured).**
-  - Training the angles took about 34,000 score evaluations per lattice. On hardware, each one is a
-    batch of shots. Classical brute force checks at most 728 vectors.
+  - Training the angles took about 34,000 score evaluations per lattice with the mean-energy score
+    (6,000 to 29,000 with CVaR). On hardware, each one is a batch of shots. Classical brute force checks at most 728 vectors.
   - With the standard score, 27 to 45 % of shots return the zero vector, whose penalty sits just above
     the answer.
   - The zero-vector penalty adds 2^d − 1 multi-qubit terms to the circuit.
@@ -89,7 +89,7 @@ We tried two scores:
 - **CVaR (α = 0.1)**: the mean energy of the best 10 % of the measurement outcomes (Barkoutsos et al.,
   Quantum 4, 256, 2020). It ignores the bad tail, which suits a search where only the best sample
   counts. Its limit is built in: once 10 % of the probability sits on the shortest vector the score
-  cannot improve, so P(success) stops near 0.10.
+  cannot improve, so the optimiser has no reason to push P(success) past about 0.10.
 
 **QAOA and Grover are close relatives.** A Grover iteration is also "phase, then mix":
 - the oracle is a cost layer whose phase is −1 for marked strings and +1 for the rest;
@@ -97,9 +97,13 @@ We tried two scores:
 - the angles are not trained: theory fixes them, and the success probability after k iterations is
   known exactly, sin²((2k+1)θ) with sin²θ = M/N (M marked strings out of N).
 
-So QAOA is Grover with a graded phase instead of a yes/no phase, and with angles found by trial
-instead of by proof. One QAOA layer and one Grover iteration each apply the cost function once, which
-is why the results below compare them step for step.
+So QAOA is a relative of Grover with three differences: a graded phase instead of a yes/no phase, a
+mixer of independent single-qubit rotations instead of Grover's reflection about the uniform
+superposition (a global operation that exp(−iβ Σ Xⱼ) cannot reproduce for any β), and angles found by
+trial instead of by proof. (The variant with Grover's reflection as mixer is called Grover-mixer QAOA.)
+One QAOA layer and one Grover iteration each apply the cost function once, so the results below compare
+them step for step. That is a count of cost-function applications, not of gates: see the caveats in
+section 5.
 
 One real difference is in QAOA's favour: **Grover needs a threshold** (mark every vector with
 ‖v‖ ≤ R), while QAOA only minimises and needs none. In practice the threshold is not a problem. Part 2
@@ -111,23 +115,31 @@ Dürr and Høyer 1996, Lemma 2).
 
 The cost layer exp(−iγ H_C) is diagonal. Written in Pauli Z operators (an exact Walsh–Hadamard
 transform of the energy table), the length E(x) = x G xᵀ is cheap: each xᵢ = (Z₂ᵢ₊₁ − Z₂ᵢ)/2 is linear
-in Z, so E only has terms on one or two qubits (ZZ couplings, one CX pair each). The zero-vector
+in Z, so E only has two-qubit ZZ terms (2d² − d of them, one CX pair each). The zero-vector
 penalty is what makes it expensive. "x = 0" means "every pair of qubits is equal", a condition on all
 n qubits at once: the penalty is P·∏ᵢ(1 + Z₂ᵢZ₂ᵢ₊₁)/2, which expands into 2^d − 1 terms of weight 2, 4,
 …, 2d. The number of terms grows exponentially with the dimension.
 
-Measured from the Qiskit circuit at depth p = 6, transpiled to {cx, rz, sx, x} (optimisation level 1).
+Gate counts from the Qiskit circuit, transpiled to {cx, rz, sx, x} (optimisation level 1), with generic
+nonzero angles, so they describe the circuit and not one optimum.
 The numpy statevector agrees with Qiskit's to better than 5·10⁻⁷ in every amplitude on all 8 lattices
 (the CSV stores 0 at 6 decimals).
 
 | d | Qubits | Pauli terms in H_C | Largest term (qubits) | CX gates, p = 6 | CX per layer | Depth, p = 6 |
 |---|---|---|---|---|---|---|
-| 4 | 8 | 39 | 8 | 452 to 480 | 75 to 80 | 484 to 502 |
-| 5 | 10 | 71 | 10 | 870 to 888 | 145 to 148 | 877 to 891 |
+| 4 | 8 | 39 | 8 | 480 | 80 | 507 |
+| 5 | 10 | 71 | 10 | 888 | 148 | 891 |
 | 6 | 12 | 123 | 12 | 1,512 | 252 | 1,437 |
 
-The largest term always covers all 2d qubits: that is the zero-vector penalty. The CX count per layer
-grows by a factor 1.7 to 1.9 with every extra dimension, following the penalty's 2^d − 1 terms.
+The number of terms is 2d² − 2d + 2^d − 1: 2d² − d ZZ terms from the length and 2^d − 1 from the
+penalty, d of them shared. The largest term always covers all 2d qubits: that is the zero-vector
+penalty. The CX count per layer grows by a factor 1.7 to 1.9 with every extra dimension, following the
+penalty's 2^d − 1 terms.
+
+The `cx_count` and `depth` columns of `qaoa_svp.csv` are counted at each lattice's own CVaR optimum and
+are slightly lower (452 to 480 CX at d = 4, for example): several of those optima end in layers with
+β = 0, where the transpiler cancels gates. Such a "p = 6" optimum is effectively a shallower circuit,
+because the warm start appends β = 0 layers and the optimiser sometimes leaves them there.
 Prokop and Wallden's CM-QAOA avoids the penalty with a mixer that never leaves the zero vector's
 subspace, but in their fits it scales worse (2^(0.895·m) at p = 3).
 
@@ -163,8 +175,8 @@ stored P(success).
 | d (qubits) | Random bit string | QAOA, mean energy, p = 1 / 3 / 6 | QAOA, CVaR, p = 1 / 3 / 6 | Grover, k = 1 / 3 / 6 iterations | Grover at its best k | Classical brute force |
 |---|---|---|---|---|---|---|
 | 4 (8) | 2.3 % | 5.6 / 8.3 / 10.0 % | 9.8 / 10.0 / 10.3 % | 19.7 / 74.4 / 77.1 % | ≥ 99.6 % (k = 4 to 6) | 80 vectors |
-| 5 (10) | 1.6 % | 6.8 / 6.5 / 7.2 % | 7.5 / 9.6 / 10.0 % | 13.5 / 59.1 / 99.7 % | ≥ 99.6 % (k = 6 to 8) | 242 vectors |
-| 6 (12) | 0.8 % | 5.0 / 5.4 / 5.9 % | 5.8 / 7.6 / 10.0 % | 6.9 / 33.7 / 83.4 % | ≥ 99.6 % (k = 8 to 12) | 728 vectors |
+| 5 (10) | 1.6 % | 6.8 / 6.5 / 7.2 % | 7.5 / 9.6 / 10.0 % | 13.5 / 59.1 / 99.7 % | ≥ 99.5 % (k = 6 to 8) | 242 vectors |
+| 6 (12) | 0.8 % | 5.0 / 5.4 / 5.9 % | 5.8 / 7.6 / 10.0 % | 6.9 / 33.7 / 83.4 % | ≥ 99.5 % (k = 8 to 12) | 728 vectors |
 
 **What QAOA costs** (per lattice; `qaoa_svp.csv`):
 
@@ -183,7 +195,8 @@ What the numbers show:
    figure shows the shift: QAOA moves probability from medium-length vectors onto the shortest one.
 2. **Its success per shot still falls with size,** 10.0 → 7.2 → 5.9 % from d = 4 to 6 (mean energy,
    p = 6). The lead grows only because random guessing falls faster (2.3 → 1.6 → 0.8 %). With CVaR,
-   success stops at 10 % by construction (see section 2).
+   success levels off near 10 %, because the score gives no reward beyond that (section 2); individual
+   lattices end between 7.1 and 10.6 %.
 3. **A low energy does not mean a correct answer.** With the mean-energy score, the average energy at
    p = 6 is only 1.08 to 1.15 times λ₁²: by its own measure the optimiser did well. But 27 to 45 % of
    the shots return the zero vector. Its penalty P = ‖b₁‖² + 1 is only 0.6 to 11 % above λ₁² on these
@@ -193,19 +206,23 @@ What the numbers show:
 4. **Deeper is not reliably better.** With the mean-energy score, P(success) went *down* in 10 of the
    40 steps from p to p + 1, by up to 0.9 percentage points. The optimiser minimises average energy, not
    success, and can trade the exact answer for many near-short vectors (or the zero vector).
-5. **Training is the dominant cost.** About 34,000 score evaluations per lattice. At p = 6 the
+5. **Training is the dominant cost.** About 34,000 score evaluations per lattice with the mean-energy
+   score, 6,000 to 29,000 with CVaR (medians per dimension). With the mean-energy score at p = 6 the
    optimiser used 10,053 to 10,800 of the 10,800 evaluations it was allowed (9 starts × 1,200), so most
    starts stopped at the budget, not at convergence. On hardware, each evaluation is an expectation
    value that needs many shots. Classical brute force checks at most 728 vectors in total.
 6. **Grover, step for step, wins.** Each Grover iteration and each QAOA layer applies the cost function
    once. After 6 steps Grover's median success is 77 to 100 %, against 6 to 10 % for QAOA. At its
-   best iteration count Grover succeeds with at least 99.6 % on every lattice.
+   best iteration count Grover succeeds with at least 99.5 % on every lattice.
    Two caveats in fairness to QAOA:
    - Grover must stop at the right count. On d4_s3060 its best count is 4; by k = 6 it has overshot to
      55 %, which pulls the d = 4 median at k = 6 down to 77 %. When the number of solutions is
      unknown, standard variants (BBHT, Dürr–Høyer) handle this at a constant-factor cost.
+   - Grover is given the exact threshold λ₁² and the exact number of solutions, which fixes its best
+     k. QAOA gets neither. With a practical threshold such as 1.05·GH, more vectors would be marked.
    - We did not build a Grover oracle for this 2-qubit encoding, so the comparison is per application
-     of the cost function, not per gate. Parts 1 and 2 build Grover oracles for the real attack steps
+     of the cost function, not per gate. A real threshold oracle computes E with arithmetic, compares
+     and uncomputes, which costs more gates than one QAOA cost layer. Parts 1 and 2 build Grover oracles for the real attack steps
      and count their gates.
 
 ![QAOA and Grover success per shot, and what one measurement returns](../results/quantum/qaoa_svp.png)
@@ -223,16 +240,16 @@ What the numbers show:
    - Grover finds one of M marked items among N in about (π/4)·√(N/M) iterations. The success
      probability after k iterations is known in advance; our part 1 circuits follow it to within
      10⁻⁶ (M2), and part 2 runs the full search on lattices up to d = 48 (M7).
-   - QAOA is a heuristic. Here it plateaus at 6 to 12 % per shot. The fitted trend in the literature
+   - QAOA is a heuristic. Here it plateaus at 4.8 to 11.8 % per shot on individual lattices at p = 6 (medians 6 to 10 %). The fitted trend in the literature
      is exponentially worse than Grover: about 2^(0.695·m) against 2^(0.5·m) (Prokop and Wallden 2025,
      m the lattice dimension, in their relaxed one-qubit-per-coefficient model).
    - Albrecht et al. (2023) expect "at most a small constant improvement to Grover" from any such
      variational method.
-3. **On the same problem, Grover needs far fewer steps** (section 5): ≥ 99.6 % success in 4 to 12
+3. **On the same problem, Grover needs far fewer steps** (section 5): ≥ 99.5 % success in 4 to 12
    iterations, against a best of 11.8 % for QAOA after 6 layers and tens of thousands of training
    evaluations.
 4. **QAOA has to be trained for every instance, and the training can mislead.**
-   - The angles are found by trial, here about 34,000 evaluations per lattice.
+   - The angles are found by trial, here 6,000 to 35,000 evaluations per lattice.
    - The score it optimises, average energy, rewards the zero vector and near-short vectors almost as
      much as the answer.
    - Fixed angles transferred from small instances save the training (Prokop and Wallden), but they are
@@ -260,8 +277,8 @@ circuits. So it works as a demonstration, but it is not an attack.
 | | Grover (parts 1 and 2) | QAOA (part 3) |
 |---|---|---|
 | Speed-up | proven square root | none proven; fitted about 2^(0.695·m) vs Grover's 2^(0.5·m) (sourced) |
-| Success per shot | known in advance; ≥ 99.6 % at the best count here | found by trial; 6 to 12 % here |
-| Training | none | about 34,000 evaluations per lattice here |
+| Success per shot | known in advance; ≥ 99.5 % at the best count here | found by trial; 4.8 to 11.8 % here (p = 6) |
+| Training | none | 6,000 to 35,000 evaluations per lattice here |
 | Needs a length threshold | yes (1.05·GH, or Dürr–Høyer minimum finding) | no |
 | Circuit per run | deep (about √(N/M) iterations) | shallow (p layers) |
 | Suited to | error-corrected machines: our setting | noisy near-term machines, small problems |

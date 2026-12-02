@@ -16,8 +16,8 @@
 >
 > **Part 3 ([`QAOA.md`](QAOA.md)): QAOA, and why we use Grover.** SVP written as an energy minimisation and
 > solved with QAOA on toy lattices (d = 4 to 6, 8 to 12 qubits, measured). One shot returns the shortest
-> vector 6 to 10 % of the time, after about 34,000 training evaluations per lattice. Grover on the same
-> register succeeds with at least 99.6 % in 4 to 12 iterations, without training. QAOA suits noisy near-term
+> vector 6 to 10 % of the time (median), after 6,000 to 35,000 training evaluations per lattice. Grover on
+> the same register succeeds with at least 99.5 % in 4 to 12 iterations, without training. QAOA suits noisy near-term
 > machines; Quomms sizes attacks for error-corrected ones, so the attacks here use Grover.
 
 # Sieve search (M1 to M5): Grover over a stored list, which needs QRAM
