@@ -344,3 +344,4 @@ input.bad{border-color:var(--bad)!important;outline:1px solid var(--bad)}
 @media(max-width:560px){.ax-l .eq{grid-template-columns:1fr;gap:6px}}
 .q-tags{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
 .q-road{margin:10px 0 0;font-size:12.5px;color:var(--tx)}.q-road .tg{margin-left:6px}
+.spn{width:14px;height:14px;border:2px solid var(--ln2);border-top-color:var(--ac);border-radius:50%;animation:spn 1s linear infinite;display:inline-block}@keyframes spn{to{transform:rotate(360deg)}}

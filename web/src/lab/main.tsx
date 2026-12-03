@@ -77,6 +77,7 @@ const TOOL_TOURS: Record<string, TourStep[]> = {
     out('#tool-res', 'Read the result', 'Whether the secret was recovered, at what block size and how fast. The chart shows the attack closing in, tour by tour.'),
   ],
   quantum: [
+    out('#q-toy', 'Toy run', 'Builds and simulates the search circuit on a small sieve setting, then costs it on the Alice & Bob machine and places it on their roadmap.'),
     out('#tool-res .q-sum', 'The answer in one line', 'What one quantum search (the sieve search) would cost, for the scheme and level you chose. A lower bound on attacker time, not a security level.'),
     out('#q-m11 .q-ctl', 'Choose', 'Scheme and level, the sieve, the hashing trick, and whether quantum memory is free or priced.'),
     out('#q-m11 .q-keys', 'Key numbers', 'Attacker years first, then the machine: physical and logical qubits, time per Grover step and the number of steps.'),

@@ -1,10 +1,11 @@
-// Lab Quantum: lookup of precomputed rows (M11 sieve search, M13 enumeration search).
-// Amendment 9 (briefs 2026-12-02): the toy Grover mode is out of the UI. The API route
-// `quantum` (api/tools.py QuantumTool) and its tests stay; the toy UI is in git history (7184c0e).
-// `server: false`: the lookup needs no backend, so the Lab hides the Offline badge.
+// Lab Quantum: the toy Grover run on top (server job `quantum`), then the lookup of precomputed rows
+// (M11 sieve search, M13 enumeration search), then the Alice & Bob roadmap with both.
+// The toy UI was out of the Lab for a while (git history 7184c0e); it is back, above the cards, which are unchanged.
 import { useLookup } from './QuantumLookup'
+import { useToy } from './QuantumToy'
 
 export function Quantum() {
-  const { side, main } = useLookup()
-  return { side, main, server: false }
+  const toy = useToy()
+  const { main } = useLookup({ top: toy.top, toyLine: toy.line, side: toy.side })
+  return { side: toy.side, main, server: true }
 }
