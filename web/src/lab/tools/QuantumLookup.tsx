@@ -10,7 +10,7 @@ import {
   type Hashing, type M11Data, type M11Sel, type M13Data, type M13Fit, type M13Row, type Qram, type Sieve,
 } from '../data/quantumLookup'
 import { Field, fB, Kpis, Select, Seg, Tag, Table, useBoxWidth, type Kpi } from '../ui'
-import { RoadmapCard, SIEVE, type RoadLine } from './QuantumToy'
+import { SIEVE, type RoadLine } from './QuantumToy'
 
 const ATTACKER = 'Attacker time, estimated lower bound'
 
@@ -28,8 +28,9 @@ const pow2 = (l2: number) => <>2<sup>{l2.toFixed(1)}</sup></>
 const fmtYears = (l10: number) => { const y = plainYears(l10); return typeof y.big === 'string' ? y.big : `${y.big.m} × 10^${y.big.e}` }
 
 // ---------------------------------------------------------------- the hook the tool uses
-// `extra` lets the Quantum tool put the toy run on top and add its point to the roadmap.
-export function useLookup(extra?: { top?: ReactNode; toyLine?: RoadLine | null }) {
+// `extra.top` lets the Quantum tool put the toy run on top; it gets the sieve search line for its roadmap chart,
+// the page's only roadmap, so the toy line is drawn where the reader is looking when a run finishes.
+export function useLookup(extra?: { top?: (lines: RoadLine[]) => ReactNode }) {
   const [d, setD] = useState<M11Data | null>(null)
   const [d13, setD13] = useState<M13Data | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -55,13 +56,12 @@ export function useLookup(extra?: { top?: ReactNode; toyLine?: RoadLine | null }
   const sieveLine: RoadLine | null = d && sieve != null && s.qram === 'unit'
     ? { value: sieve, name: `${pickM11(d, s).param_set} sieve search`, sub: 'QRAM free', color: SIEVE } : null
   const main = <>
-    {extra?.top}
+    {extra?.top?.(sieveLine ? [sieveLine] : [])}
     {err && <div className="warn hot">The data did not load: {err}</div>}
     {!(d && d13) && !err && <div className="note">Loading…</div>}
     {d && d13 && <>
       <Summary d={d} s={s} />
       <M11Card d={d} s={s} />
-      {extra && <RoadmapCard lines={[extra.toyLine, sieveLine].filter((l): l is RoadLine => l != null)} />}
       <M13Fold d={d} d13={d13} s={s} />
       <Assumptions d={d} d13={d13} s={s} />
     </>}
