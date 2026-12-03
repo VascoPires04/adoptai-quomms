@@ -55,7 +55,7 @@ function presetOf(x: { n: number; q: number; m: number; secret: Dist; error: Dis
 function DistEditor({ label, value, onChange }: { label: string; value: Dist; onChange: (d: Dist) => void }) {
   return <Field label={label}>
     <Select value={value.kind} onChange={(k) => onChange(k === 'cbd' ? { kind: 'cbd', eta: 2 } : k === 'gaussian' ? { kind: 'gaussian', sigma: 3.2 } : { kind: 'uniform', a: -1, b: 1 })}
-      options={[['cbd', 'Centered binomial'], ['gaussian', 'Discrete Gaussian'], ['uniform', 'Uniform [a, b]']]} />
+      options={[['cbd', 'Centred binomial'], ['gaussian', 'Discrete Gaussian'], ['uniform', 'Uniform [a, b]']]} />
     <div style={{ marginTop: 8 }}>
       {value.kind === 'cbd' && <div className="pair"><span className="note" style={{ margin: 0, alignSelf: 'center' }}>η</span>
         <Num value={value.eta} min={1} max={64} onChange={(v) => v != null && onChange({ kind: 'cbd', eta: v })} /></div>}

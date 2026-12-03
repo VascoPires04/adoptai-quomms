@@ -107,9 +107,9 @@ export function Handshake() {
         sub: d.fail_caveat ? <span style={{ color: 'var(--bad)' }}>Static keys: failure-boosting risk not quantified at this rate (ePrint 2021/193)</span> : undefined }]} />
     {d.split ? <Table head={['Message', 'Bytes', 'Share']} rows={d.msgs.map((m, i) => [`Msg ${i + 1}${m.opt ? ' (optional, not counted)' : ''}${kx === 'hyb' && i < 2 && !m.opt ? ' · with X25519 key' : ''}${m.conf ? ` · confirms key to ${m.conf}` : ''}`, fB(m.b), m.opt ? '—' : (m.b / d.total * 100).toFixed(0) + ' %'])} />
       : <p className="note" style={{ marginTop: 0 }}>{d.n} messages, {fB(d.total)} B in total; {d.protocol.startsWith('FRODO')
-        ? 'no paper prints a FrodoKEM AKE, so this is the ML-KEM AKE flow with FrodoKEM sizes (our composition). The split per message is not given.'
+        ? 'none of the papers we cite prints a FrodoKEM AKE, so this is the ML-KEM AKE flow with FrodoKEM sizes (our composition). The split per message is not given.'
         : 'the paper gives no split per message.'}</p>}
-    {d.split_assumed && <p className="note">The paper gives only the total. The order of the messages is our assumption, the same as pMAKE (estimated).</p>}
+    {d.split_assumed && <p className="note">{d.protocol.startsWith('FRODO') ? 'None of the papers we cite prints a FrodoKEM AKE: this is the ML-KEM AKE flow with FrodoKEM sizes.' : 'The paper gives only the total.'} The order of the messages is our assumption, the same as pMAKE (estimated).</p>}
     {d.protocol.startsWith('FRODO') && <p className="note">{d.protocol.endsWith('-salted') ? 'Every ciphertext uses salted FrodoKEM.' : 'Static keys use salted FrodoKEM, the ephemeral key eFrodoKEM.'} FrodoKEM rests on plain LWE, with no module structure.</p>}
   </>
   return { side, main }
@@ -176,7 +176,7 @@ export function Link() {
   // one table: payload, bytes on the wire, time to key (full handshake under it when it differs), rate for the time limit
   const rate = (m: MinBitrate, d: ProtocolRow) => m.rMin != null ? fR(m.rMin) + (m.bound === 'lower bound' ? ' *' : '')
     : m.reason === 'delay floor' ? <span title="The one-way delays alone take longer than the limit">impossible ‡</span>
-    : <span title={d.id.startsWith('FRODO') ? 'No paper prints a FrodoKEM AKE, so the split per message is unknown' : m.reason === 'no key confirmation' ? 'No message is marked as confirming the key' : 'The paper gives no split per message'}>— †</span>
+    : <span title={d.id.startsWith('FRODO') ? 'None of the papers we cite prints a FrodoKEM AKE, so the split per message is unknown' : m.reason === 'no key confirmation' ? 'No message is marked as confirming the key' : 'The paper gives no split per message'}>— †</span>
   const tkCell = (r: LinkResult, tk: number | null, o: boolean) => <>{tk != null ? ge + fT(tk) + (o ? ' §' : '') : '— †'}
     {(tk == null || Math.abs(r.tHs - tk) > 1e-9) && <small className="lk-hs">handshake {(r.bound === 'lower bound' || prof.p > 0 ? '≥ ' : '') + fT(r.tHs)}</small>}</>
   const body = res.map(({ name, mine, r, row, tk, o, m, d }) => [
@@ -196,7 +196,8 @@ export function Link() {
     <Table head={['Protocol', 'Payload', 'On the wire', 'Packets', 'Time to key', 'Airtime/day', 'Duty', `Rate for key in ${tmax} s`]} rows={body} />
     <p className="note">Payload is what the protocol sends; on the wire adds a header to every packet. Time to key counts the messages up to the key confirmation; the full handshake is shown under it when it takes longer. The last column is the slowest link rate that still gets the key within the time limit.</p>
     {res.some((x) => x.o) && <p className="note">§ Counts the optional message 3, the only message in that protocol that confirms the key.</p>}
-    {res.some((x) => x.tk == null || x.m.rMin == null && x.m.reason !== 'delay floor') && <p className="note">† The paper gives no size per message{res.some((x) => !x.d.split && x.d.id.startsWith('FRODO')) ? ' (for FrodoKEM AKE no paper prints the protocol)' : ''}, so the point where the key is confirmed is unknown.</p>}
+    {res.some((x) => !x.d.split) && <p className="note">† The paper gives no size per message{res.some((x) => !x.d.split && x.d.id.startsWith('FRODO')) ? ' (none of the papers we cite prints a FrodoKEM AKE)' : ''}, so the point where the key is confirmed is unknown.</p>}
+    {res.some((x) => x.mine && x.tk == null) && <p className="note">† Your protocol has no message marked as confirming the key (set it in Handshake).</p>}
     {res.some((x) => x.m.reason === 'delay floor') && <p className="note">‡ The one-way delays alone take longer than the time limit.</p>}
     {res.some((x) => x.row?.split_assumed) && <p className="note">Where a paper gives only the total, the order of the messages is our assumption, the same as pMAKE (estimated).</p>}
     {unsplitMsg && <p className="note">Protocols whose papers give no size per message keep packet resends even with Message selected: the message formula on their total would overstate the time, so packet resends are their lower bound.</p>}
@@ -217,7 +218,7 @@ export function Mosca() {
   const main = <>
     <Kpis items={[{ cap: 'X + Y', value: tot, unit: 'years', label: 'assumed', sub: 'secrecy plus migration' },
       { cap: 'Threat horizon Z', value: o.Z, unit: 'years', label: 'assumed', sub: 'the horizon you set' },
-      { cap: 'Z − (X + Y)', value: (gap > 0 ? '+' : '') + gap, unit: 'years', label: 'assumed', sub: gap > 0 ? 'migration ends before the horizon' : gap === 0 ? 'migration ends exactly at the horizon' : 'secrecy plus migration run past the horizon' }]} />
+      { cap: 'Z − (X + Y)', value: (gap > 0 ? '+' : '') + gap, unit: 'years', label: 'assumed', sub: gap > 0 ? 'secrecy plus migration end before the horizon' : gap === 0 ? 'secrecy plus migration end exactly at the horizon' : 'secrecy plus migration run past the horizon' }]} />
     <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', gap: 12, alignItems: 'center', margin: '8px 0', font: '400 12px \'IBM Plex Sans\',system-ui,sans-serif', color: 'var(--mu)' }}>
       <span>Y + X</span><div style={{ position: 'relative', height: 16, background: 'color-mix(in srgb,var(--ln) 55%,transparent)' }}>
         {seg(0, o.Y, 'var(--ac2)')}{seg(o.Y, o.X, 'var(--sr)')}<i style={{ position: 'absolute', top: -4, bottom: -4, width: 2, left: `${o.Z / mx * 100}%`, background: 'var(--tx)' }} /></div></div>

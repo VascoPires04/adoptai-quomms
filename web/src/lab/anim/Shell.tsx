@@ -116,7 +116,7 @@ export function Shell({ id, title, steps, end, render, still, W = 640, H = 300 }
       </div>
     </div>
     <div className="an-cap" aria-live="polite">
-      {reduced ? still : <>{step.caption}{step.field && <span className="an-fld">In the lookup: {step.field}</span>}</>}
+      {reduced ? still : <>{step.caption}{step.field && <span className="an-fld">On this page: {step.field}</span>}</>}
     </div>
   </div>
 }

@@ -206,7 +206,7 @@ def test_roadmap_line_is_backed_by_m12(m11):
     assert road["rows"] == len(rows) == 144
     assert all(r[c] == "False" for r in rows for c in r if c.startswith("fits_"))
     assert road["rows_fitting"] == 0
-    assert road["text"] == "No Alice & Bob roadmap machine (2026 to 2034) fits any headline row."
+    assert road["text"] == "No Alice & Bob roadmap machine (2026 to 2034) is large enough for any of these searches."
     assert road["tag"] == "estimated, resource comparison, not a date"
 
 
