@@ -53,6 +53,17 @@ describe('Lab quantum lookup page', () => {
     expect(fold(h)).toMatch(/One CX count is used: the base count, with Gidney's adder rule\. Sensitivity \(assumed\): all CX × 0\.5 to × 2 gives/)
   })
 
+  it('sensitivity line: one sentence when the estimator gives no number, never "unknown to unknown"', () => {
+    for (const scheme of ['ML-KEM', 'AFS-MLKEM', 'Maul', 'FrodoKEM']) for (const level of [1, 3, 5]) for (const sieve of ['NV', 'Gauss'] as const)
+      for (const [hashing] of HASHINGS) for (const qram of ['unit', 'priced'] as const) {
+        const f = fold(page({ scheme, level, sieve, hashing, qram }))
+        expect(f).not.toMatch(/about unknown|unknown to unknown/)
+      }
+    const f = fold(page({ ...S, qram: 'priced' }))
+    expect(f).toContain("Sensitivity (assumed): with all CX × 0.5 to × 2, or without the multipliers' inner adders, the estimator still gives no number for this row.")
+    expect(fold(page(S))).toContain('gives about 46 million physical qubits')
+  })
+
   it('caveats, error budgets, primal and dual line are in the fold only', () => {
     const h = page(S)
     for (const s of ['Sieve search: lower bound under its model (error correction sized per step).',
