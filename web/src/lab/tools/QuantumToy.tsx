@@ -1,7 +1,9 @@
 // Lab Quantum, toy run: build and simulate the Grover search circuit on a toy sieve setting (server job `quantum`),
 // then show its Alice & Bob estimate (precomputed M12 row, same circuit) and where it sits on the Alice & Bob roadmap.
-// The lookup cards (sieve and enumeration search) stay as they are, under the toy block; the roadmap with both sits last.
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+// It sits on top, above the lookup, with its own inputs: one default setting, the bucket size N and Run in view (every N
+// shown has a saved Alice & Bob estimate), the rest under Custom settings.
+// Before a run the flow shows empty, so the Alice & Bob estimator step is visible from the start.
+import { useEffect, useRef, useState } from 'react'
 import { useJob } from '../api'
 import { loadToy, pickToy, type ToyData, type ToyRow } from '../data/quantumLookup'
 import { Field, fB, fT, Kpis, Legend, Num, Range, Seg, Tag, useBoxWidth } from '../ui'
@@ -14,12 +16,10 @@ interface Result {
   grover: { k_optimal: number; curve: { k: number; p_success: number }[] }
 }
 type Phase = 'idle' | 'preview' | 'play' | 'done'
-export interface RoadLine { value: number; name: string; sub?: string; color: string }
+export interface RoadLine { value: number; name: string; sub?: string; color: string; anim?: boolean } // anim: drawn in when `reveal` turns on
 
-const PRESETS: Record<string, Partial<P>> = {
-  'Setting A (d 8, N 8)': { d: 8, q: 31, b: 5, N: 8 },
-  'Setting B (d 12, N 16)': { d: 12, q: 61, b: 5, N: 16 },
-}
+// The default setting; the saved Alice & Bob estimates (M12) cover d = 8, b = 5 with N = 8, 16 and 32
+const DEFAULT: P = { d: 8, q: 31, b: 5, N: 8, seed: 0, simulate: true, extra_iterations: 2 }
 const ROAD = '#7FA7B0', TOY = '#9BB27C', SIEVE = '#C4705F', MU = '#98A39E', GRID = '#26303A'
 
 export function useToyData(): ToyData | null {
@@ -29,18 +29,23 @@ export function useToyData(): ToyData | null {
 }
 
 export function useToy() {
-  const [p, setP] = useState<P>({ d: 8, q: 31, b: 5, N: 8, seed: 0, simulate: true, extra_iterations: 2 })
+  const [p, setP] = useState<P>(DEFAULT)
   const set = (q: Partial<P>) => setP({ ...p, ...q })
   const { job, error, submit, cancel, busy } = useJob<Result>('quantum')
   const toy = useToyData()
 
-  const side = <>
-    <Field label="Start from"><Seg value={Object.keys(PRESETS).find((k) => Object.entries(PRESETS[k]).every(([a, v]) => (p as any)[a] === v)) ?? ''}
-      onChange={(k) => set(PRESETS[k])} options={Object.keys(PRESETS).map((k) => [k, k.split(' (')[0]] as [string, string])} /></Field>
+  const custom = (Object.keys(DEFAULT) as (keyof P)[]).some((k) => k !== 'N' && p[k] !== DEFAULT[k])
+  const estimated = !!toy?.rows.some((x) => x.d === p.d && x.b === p.b && x.N === p.N)
+  const inputs = <>
+    <Field label="Bucket size N (searched by Grover)"><Seg value={p.N} onChange={(v) => set({ N: v })} options={[[8, '8'], [16, '16'], [32, '32']]} /></Field>
+    <p className="note q-sm q-toyset">{custom ? <>Custom setting. <a onClick={() => setP({ ...DEFAULT, N: p.N })}>Reset to default</a>.</> : <>Default setting: d = 8, q = 31, b = 5.</>}
+      {!estimated && ' No Alice & Bob estimate is saved for this setting: a run shows the measured counts only.'}</p>
+  </>
+  const advanced = <>
+    <p className="note q-sm" style={{ gridColumn: '1 / -1', margin: 0 }}>Alice &amp; Bob estimates are saved for d = 8 and b = 5 only. Other settings show the measured counts.</p>
     <Field label="Lattice dimension d" value={p.d}><Range value={p.d} min={4} max={16} onChange={(v) => set({ d: v })} /></Field>
     <Field label="Modulus q" value={p.q}><Num value={p.q} min={7} max={1021} onChange={(v) => v != null && set({ q: v })} /></Field>
     <Field label="Bits per coordinate b" value={p.b}><Range value={p.b} min={3} max={8} onChange={(v) => set({ b: v })} /></Field>
-    <Field label="Bucket size N (searched by Grover)"><Seg value={p.N} onChange={(v) => set({ N: v })} options={[[4, '4'], [8, '8'], [16, '16'], [32, '32']]} /></Field>
     <Field label="Sieve seed"><Num value={p.seed} min={0} max={1000000} onChange={(v) => v != null && set({ seed: v })} /></Field>
     <Field label="What to run"><Seg value={p.simulate ? 'sim' : 'res'} onChange={(v) => set({ simulate: v === 'sim' })} options={[['sim', 'Simulate'], ['res', 'Count resources only']]} /></Field>
     {p.simulate && <Field label="Iterations past the optimum" value={p.extra_iterations}><Range value={p.extra_iterations} min={0} max={6} onChange={(v) => set({ extra_iterations: v })} /></Field>}
@@ -61,27 +66,29 @@ export function useToy() {
       wasBusy.current = false
     } else if (failed || !wasBusy.current) { setPhase('idle'); wasBusy.current = false }
   }, [busy, r, failed])
-  const showFlow = phase !== 'idle' && !(phase === 'done' && r && toy && !row)
-  const line: RoadLine | null = row && phase === 'done' ? { value: row.physical_qubits, name: 'Our toy run', color: TOY } : null
+  const showFlow = !(phase === 'done' && r && toy && !row)
 
-  const top = <section className="q-card" id="q-toy">
-    <div className="q-hd"><div><h3>Toy run · Grover search for a sieve partner</h3>
-      <p>Builds and simulates the circuit on a small sieve setting, then costs it on Alice &amp; Bob's cat-qubit machine.</p></div>
+  const top = (extra: RoadLine[]) => <section className="q-card" id="q-toy">
+    <div className="q-hd"><div><h3>Try it: a toy run</h3>
+      <p>Builds and simulates the sieve search circuit on a small setting, then costs it on Alice &amp; Bob's cat-qubit machine and places it on their roadmap.</p></div>
       <div className="row" style={{ gap: 10 }}>
         {busy && <span className="spn" role="status" aria-label="Running" />}
         <button className="btn" disabled={busy} onClick={() => submit(p as any)}>{busy ? 'Running…' : 'Run'}</button>
         {busy && <button className="btn o" onClick={cancel}>Cancel</button>}
       </div></div>
+    <div className="q-toyin">{inputs}</div>
+    <details className="q-dt q-toyadv"><summary>Custom settings</summary><div className="q-toyin">{advanced}</div></details>
     {p.simulate && (p.N >= 16 || p.d >= 12) && phase === 'idle' && <div className="note q-sm">Larger settings take longer to simulate: d = 12 with N = 16 took about 90 s on our machine.</div>}
     {failed && !busy && phase === 'idle' && <div className="warn hot">The run did not finish. Try smaller parameters, or run it again in a moment.</div>}
     {showFlow && <>
-      <ToyFlow phase={phase} onDone={() => setPhase('done')}
+      <ToyFlow phase={phase === 'idle' ? 'preview' : phase} onDone={() => setPhase('done')}
         ins={r ? [fB(r.resources.qubits), fB(r.resources.oracle_toffoli), fB(r.resources.oracle_cx), String(r.grover.k_optimal)] : null}
         outs={row ? [fB(row.physical_qubits), fT(row.runtime_hours * 3600),
           row.first_generation ? `${row.first_generation} · ${toy?.generations.find((g) => g.generation === row.first_generation)?.year ?? ''}` : 'None up to 2034'] : null}
         sub={row ? `code distance ${row.code_distance}` : undefined} />
-      {toy && <RoadmapChart toy={toy} lines={row ? [{ value: row.physical_qubits, name: 'Our toy run', color: TOY }] : []} reveal={phase === 'done'} height={230} />}
     </>}
+    {toy && <div id="q-road"><div className="h4">Physical qubits needed vs available</div>
+      <RoadmapChart toy={toy} lines={[...(row ? [{ value: row.physical_qubits, name: 'Our toy run', color: TOY, anim: true }] : []), ...extra]} reveal={phase === 'done'} height={260} /></div>}
     {phase === 'done' && r && toy && !row && <>
       <Kpis items={[
         { cap: 'Logical qubits', value: fB(r.resources.qubits), label: 'measured' },
@@ -89,10 +96,10 @@ export function useToy() {
         { cap: 'CX per oracle call', value: fB(r.resources.oracle_cx), label: 'measured' },
         { cap: 'Grover iterations', value: r.grover.k_optimal, label: 'measured', sub: 'at the optimum' },
       ]} />
-      <div className="note q-sm">There is no Alice &amp; Bob estimate for this setting yet. Setting A has one.</div>
+      <div className="note q-sm">There is no Alice &amp; Bob estimate for this setting yet. The default setting has one, for N = 8, 16 and 32.</div>
     </>}
   </section>
-  return { side, top, line }
+  return { top }
 }
 
 const IN_CAPS = ['Logical qubits', 'Toffolis per oracle call', 'CX per oracle call', 'Grover iterations']
@@ -194,7 +201,7 @@ export function RoadmapChart({ toy, lines, height = 280, reveal = true }: { toy:
       {[2026, 2028, 2030, 2032, 2034].map((y) => <text key={y} x={X(y)} y={H - pb + 18} textAnchor="middle" fill={MU} fontSize="10.5">{y}</text>)}
       <text transform={`translate(12 ${(pt + H - pb) / 2}) rotate(-90)`} textAnchor="middle" fill={MU} fontSize="10">physical qubits (log scale)</text>
       <clipPath id={`rm-${height}`}><rect x={pl} y={0} height={H} style={{ width: reveal ? W : 0, transition: 'width .7s ease' }} /></clipPath>
-      {lines.map((l) => <g key={l.name} clipPath={`url(#rm-${height})`}>
+      {lines.map((l) => <g key={l.name} clipPath={l.anim ? `url(#rm-${height})` : undefined}>
         <line x1={pl} x2={W - pr + 8} y1={Y(l.value)} y2={Y(l.value)} stroke={l.color} strokeWidth="2" strokeDasharray="6 4" />
         {!narrow && <text x={W - pr + 14} y={Y(l.value) + (l.sub ? -1 : 4)} fill={l.color} fontSize="11" fontWeight="600">{l.name}</text>}
         {!narrow && l.sub && <text x={W - pr + 14} y={Y(l.value) + 12} fill={l.color} fontSize="10.5">{l.sub}</text>}
@@ -205,19 +212,9 @@ export function RoadmapChart({ toy, lines, height = 280, reveal = true }: { toy:
           <title>{`${g.generation} ${g.year}: ${fB(g.physical_qubits)} physical qubits (Alice & Bob roadmap)`}</title></circle>
         <text x={X(g.year) + 6} y={Y(g.physical_qubits) + 15} fill={ROAD} fontSize="10">{g.generation}</text></g>)}
     </svg>
-    <Legend items={[[ROAD, 'Alice & Bob roadmap'], ...lines.map((l) => [l.color, l.name + (l.sub ? ', ' + l.sub : '')] as [string, string])]} />
+    <Legend items={[[ROAD, 'Alice & Bob roadmap'], ...lines.filter((l) => reveal || !l.anim).map((l) => [l.color, l.name + (l.sub ? ', ' + l.sub : '')] as [string, string])]} />
     <div className="q-axis"><Tag label="sourced" text="Roadmap: sourced" />{lines.length > 0 && <Tag label="estimated" text="Lines: estimated" />}</div>
   </div>
-}
-
-export function RoadmapCard({ lines }: { lines: RoadLine[] }): ReactNode {
-  const toy = useToyData()
-  if (!toy) return null
-  return <section className="q-card" id="q-road">
-    <div className="q-hd"><div><h3>Physical qubits needed vs available</h3>
-      <p>The Alice &amp; Bob roadmap against our toy run and one sieve search on ML-KEM, on one log scale.</p></div></div>
-    <RoadmapChart toy={toy} lines={lines} height={290} />
-  </section>
 }
 
 export { SIEVE, TOY }

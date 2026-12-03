@@ -1,19 +1,19 @@
 // Render test for the lookup (no browser). Checks amendments 9 to 14 of briefs 2026-12-02:
-// years first, one CX count, layout order, enumeration search card below for all 12 sets, caveats folded.
+// years first, one CX count, caveats folded. Since 2026-12-03: two tiles on the sieve card (the rest under Machine
+// details), the enumeration search folded below with the ABLR21 fit only.
 import { createElement, Fragment } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import m11json from '../data/quantum_m11.json'
 import m13json from '../data/quantum_m13.json'
-import { HASHINGS, type M11Data, type M11Sel, type M13Data, type M13Fit } from '../data/quantumLookup'
-import { Assumptions, M11Card, M13Card, Summary } from './QuantumLookup'
+import { HASHINGS, type M11Data, type M11Sel, type M13Data } from '../data/quantumLookup'
+import { Assumptions, M11Card, M13Fold, Summary } from './QuantumLookup'
 
 const d = m11json as unknown as M11Data
 const d13 = m13json as unknown as M13Data
-const noop = () => {}
-const page = (s: M11Sel, fit: M13Fit = 'ABLR21') => renderToStaticMarkup(createElement(Fragment, null,
-  createElement(Summary, { d, s }), createElement(M11Card, { d, s, set: noop }),
-  createElement(M13Card, { d, d13, s, fit, setFit: noop }), createElement(Assumptions, { d, d13, s, fit })))
+const page = (s: M11Sel) => renderToStaticMarkup(createElement(Fragment, null,
+  createElement(Summary, { d, s }), createElement(M11Card, { d, s }),
+  createElement(M13Fold, { d, d13, s }), createElement(Assumptions, { d, d13, s })))
 const plain = (h: string) => h.replace(/<sup>(.*?)<\/sup>/g, '^$1').replace(/<tspan[^>]*>(.*?)<\/tspan>/g, '^$1').replace(/<[^>]+>/g, ' ')
   .replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&gt;/g, '>').replace(/\s+/g, ' ').replace(/ ([,.])/g, '$1')
 const outsideFold = (h: string) => plain(h.slice(0, h.indexOf('<details class="q-src"')))
@@ -28,10 +28,10 @@ describe('Lab quantum lookup page', () => {
     expect(n).toBe(192)
   })
 
-  it('layout order: sentence, sieve search card, chart, hashing, enumeration search card, fold', () => {
+  it('layout order: sentence, sieve search card, chart, hashing, enumeration search fold, sources fold', () => {
     const h = page(S)
     const at = (k: string) => { const i = h.indexOf(k); expect(i, k).toBeGreaterThanOrEqual(0); return i }
-    const order = ['q-sum', 'id="q-m11"', 'q-ctl', 'q-keys', 'q-chart', 'q-hash', 'id="q-m13"', 'id="q-fold"'].map(at)
+    const order = ['q-sum', 'id="q-m11"', 'q-keys', 'q-chart', 'q-hash', 'id="q-m13"', 'id="q-fold"'].map(at)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
     expect(h.match(/<svg[^>]*role="img"/g)?.length).toBe(1)  // one chart only
   })
@@ -41,10 +41,9 @@ describe('Lab quantum lookup page', () => {
     expect(t).toContain('For ML-KEM-512, one sieve search would take an attacker at least 3.03 × 10^8 years (about 300 million years) on about 46 million physical cat qubits, with free quantum memory.')
     const keys = t.slice(t.indexOf('Attacker years, one search'))
     expect(keys.indexOf('3.03 × 10^8 years')).toBeLessThan(keys.indexOf('2^53.1 s'))
-    for (const s of ['Attacker time, estimated lower bound', 'QRAM: free', 'Estimated lower bound. One search of one sieve step.',
+    for (const s of ['QRAM: free', 'Estimated lower bound. One search of one sieve step.',
       'Physical qubits', '4.63 × 10^7', 'Logical qubits', '791,168', 'Time per Grover step', '84.4 s', 'Grover steps per search', '1.13 × 10^14'])
       expect(t).toContain(s)
-    expect(t).toContain('2,930 s')  // M13 ML-KEM-512 ABLR21 time per step, no exponent notation
     expect(t).not.toMatch(/secure for|security level of|Core-SVP bits/i)
   })
 
@@ -74,21 +73,18 @@ describe('Lab quantum lookup page', () => {
     for (const [scheme, level, name] of sets) {
       const o = outsideFold(page({ ...S, scheme, level }))
       expect(o, name).toContain(`Enumeration search · ${name}`)
-      expect(o, name).toContain('Attacker time, estimate, not a bound')
+      expect(o, name).toContain('Estimate, not a bound')
       expect(o, name).not.toMatch(/Not computed|Provenance incomplete|d ≤ 56|Not evidence/)
     }
     const t = outsideFold(page(S))
     const card = t.slice(t.indexOf('Enumeration search · ML-KEM-512'))
-    expect(card).toContain('Enumeration fit')
+    expect(card).not.toContain('Enumeration fit')  // no fit control: ABLR21 only
     // years first, then the machine
     expect(card.indexOf('years')).toBeLessThan(card.indexOf('Physical qubits'))
-    for (const x of ['QRAM: none', '9.50 × 10^25 years', '1.54 × 10^6', '2,930 s', '2^99.7', '2^111.2 s', 'Not a bound']) expect(card).toContain(x)
+    for (const x of ['QRAM: none', '9.50 × 10^25 years', '1.54 × 10^6', '2^99.7', '2^111.2 s', 'a second method', 'fit ABLR21']) expect(card).toContain(x)
   })
-  it('the fit is a control, ABLR21 by default, and it changes the numbers', () => {
-    const a = outsideFold(page(S, 'ABLR21')), b = outsideFold(page(S, 'CheNgu12'))
-    expect(a).not.toEqual(b)
-    expect(b).toContain('fit CheNgu12')
-    expect(a).toContain('fit ABLR21')
+  it('the other enumeration fits are named in the sources', () => {
+    expect(fold(page(S))).toContain('The page uses ABLR21; the other published fits in the data (ABFKSW20, CheNgu12) give other counts.')
   })
   it('fold: w_x x2 sensitivity (runtime about x30), not a bound, no M10 text', () => {
     const f = fold(page(S))

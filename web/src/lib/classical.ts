@@ -20,14 +20,20 @@ export const CURVES: Record<number, { name: string; share: number; id: number; s
 
 export interface ClassicalRef { curve: string; msgs: number[]; total: number; wire: number; tkey: number }
 
-export function classicalRef(level: number, prof: LinkProfile): ClassicalRef | null {
+/** The classical exchange as a protocol row for the link model (the Lab's Link table uses it directly). */
+export function classicalRow(level: number): (ProtocolRow & { curve: string }) | null {
   const c = CURVES[level]
   if (!c) return null
   const msgs = [c.share, c.share + c.id + c.sig, c.id + c.sig]
-  const row: ProtocolRow = {
-    id: `classical-${c.name}`, split: true, n: 3, total: msgs.reduce((a, b) => a + b, 0),
+  return {
+    id: `classical-${c.name}`, curve: c.name, split: true, n: 3, total: msgs.reduce((a, b) => a + b, 0),
     msgs: [{ b: msgs[0], opt: false, conf: null }, { b: msgs[1], opt: false, conf: 'initiator' }, { b: msgs[2], opt: false, conf: 'responder' }],
   }
+}
+
+export function classicalRef(level: number, prof: LinkProfile): ClassicalRef | null {
+  const row = classicalRow(level)
+  if (!row) return null
   const r = forward(row, prof)
-  return { curve: c.name, msgs, total: row.total, wire: r.unpaddedBytes, tkey: r.tKey ?? r.tHs }
+  return { curve: row.curve, msgs: row.msgs.map((m) => m.b), total: row.total, wire: r.unpaddedBytes, tkey: r.tKey ?? r.tHs }
 }

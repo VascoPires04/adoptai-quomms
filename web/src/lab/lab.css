@@ -377,3 +377,15 @@ input.bad{border-color:var(--bad)!important;outline:1px solid var(--bad)}
  .q-card .kp{grid-template-columns:1fr}
  .crumb a,.crumb span{min-height:32px;display:inline-flex;align-items:center}
 }
+
+/* Link tool: full handshake under time to key, classical reference row, time limit above the table, preset line */
+.lk-hs{display:block;font-size:10.5px;color:var(--mu);white-space:nowrap}
+.lk-cl{color:var(--mu)}
+.lk-tmax{max-width:340px;margin:0 0 6px}
+.lk-pre{margin:0 0 12px}.lk-pre a{color:var(--ac);cursor:pointer;text-decoration:underline}
+/* Quantum: toy run inputs inside its section, enumeration fold */
+.q-toyin{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 22px;margin:12px 0 0}
+.q-toyadv{margin-top:6px}
+.q-enum{margin-top:16px}.q-enum .q-keys{margin-top:10px}
+.q-toyset{align-self:end;margin:0 0 14px}.q-toyset a{color:var(--ac);cursor:pointer;text-decoration:underline}
+.q-dt>.q-toyin{margin:0;padding:12px 14px 14px}.q-dt>.q-toyin>.note{margin-bottom:6px!important}

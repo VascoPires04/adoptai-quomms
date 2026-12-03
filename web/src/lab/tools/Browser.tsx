@@ -2,10 +2,11 @@
 // protocol), Link (link model v1, src/lib/linkModel.ts) and Mosca.
 import { useEffect, useMemo, useState } from 'react'
 import { hybrid } from '../../lib/hybrid'
-import { confirmsOnlyInOptional, forward, minBitrate, withOptional, type LinkProfile, type Part, type ProtocolRow } from '../../lib/linkModel'
+import { classicalRow } from '../../lib/classical'
+import { confirmsOnlyInOptional, forward, minBitrate, withOptional, type LinkProfile, type LinkResult, type MinBitrate, type Part, type ProtocolRow } from '../../lib/linkModel'
 import { useApi } from '../api'
 import { Field, fB, fR, fT, Kpis, Num, Range, Seg, Select, Table } from '../ui'
-import { LinkSim } from './LinkSim'
+import { isFight, LinkSim, SCENE_LINK, type Base, type Scene } from './LinkSim'
 
 export interface Row extends ProtocolRow {
   protocol: string; setting: string; auth: string; level: number; params: string; fail: number; fail_label: string
@@ -104,7 +105,7 @@ export function Handshake() {
     <Kpis items={[{ cap: 'Total payload', value: fB(d.total), unit: 'B', label: d.labels.total as any, sub: kx === 'hyb' ? `${fB(d0!.total)} B without X25519` : undefined }, { cap: 'Messages', value: d.n, label: 'sourced', sub: d.msgs.some((m) => m.opt) ? `${d.msgs.filter((m) => m.opt).length} optional, not in the total` : undefined },
       { cap: 'Failure rate', value: <>2<sup style={{ fontSize: 13 }}>{d.fail}</sup></>, label: d.fail_label as any,
         sub: d.fail_caveat ? <span style={{ color: 'var(--bad)' }}>Static keys: failure-boosting risk not quantified at this rate (ePrint 2021/193)</span> : undefined }]} />
-    {d.split ? <Table head={['Message', 'Bytes', 'Share']} rows={d.msgs.map((m, i) => [`Msg ${i + 1}${m.opt ? ' (optional, not counted)' : ''}${kx === 'hyb' && i < 2 && !m.opt ? ' · with X25519 key' : ''}${m.conf ? ' · confirms key' : ''}`, fB(m.b), m.opt ? '—' : (m.b / d.total * 100).toFixed(0) + ' %'])} />
+    {d.split ? <Table head={['Message', 'Bytes', 'Share']} rows={d.msgs.map((m, i) => [`Msg ${i + 1}${m.opt ? ' (optional, not counted)' : ''}${kx === 'hyb' && i < 2 && !m.opt ? ' · with X25519 key' : ''}${m.conf ? ` · confirms key to ${m.conf}` : ''}`, fB(m.b), m.opt ? '—' : (m.b / d.total * 100).toFixed(0) + ' %'])} />
       : <p className="note" style={{ marginTop: 0 }}>{d.n} messages, {fB(d.total)} B in total; {d.protocol.startsWith('FRODO')
         ? 'no paper prints a FrodoKEM AKE, so this is the ML-KEM AKE flow with FrodoKEM sizes (our composition). The split per message is not given.'
         : 'the paper gives no split per message.'}</p>}
@@ -117,15 +118,21 @@ export function Handshake() {
 // ---------------------------------------------------------------- Link
 const rOf = (v: number) => Math.round(Math.pow(10, 2.4 + v / 1000 * 2.7) / 10) * 10, vOf = (r: number) => (Math.log10(r) - 2.4) / 2.7 * 1000
 
+// Each scene loads its rate and delay from SCENE_LINK (LinkSim.tsx): assumed starting values, the sliders change them after.
+const SCENE_NAME: Record<Base | 'fight', string> = { geo: 'GEO satellite', leo: 'LEO satellite', air: 'aircraft and satellite', drone: 'drone', hf: 'HF radio', fight: 'fighter, wingman and swarm' }
+
 export function Link() {
   const { data, error } = useApi<{ rows: Row[] }>('/api/protocols')
   const [c] = useCustom()
-  const [prof, setProf] = useState<LinkProfile>({ R: 2400, t_p: 0.27, P: 1000, h: 28, p: 0, r: 24, resend_unit: 'packet', framing: 'variable' })
+  const [scene, setScene] = useState<Scene>('geo')
+  const [prof, setProf] = useState<LinkProfile>({ ...SCENE_LINK.geo, P: 1000, h: 28, p: 0, r: 24, resend_unit: 'packet', framing: 'variable' })
   const [grp, setGrp] = useState('post-id|mutual')
   const [level, setLevel] = useState(1)
   const [tmax, setTmax] = useState(20)
   const [kx, setKx] = useState<Kx>('pq')
   const set = (q: Partial<LinkProfile>) => setProf({ ...prof, ...q })
+  const pickScene = (s: Scene) => { setScene(s); setProf({ ...prof, ...SCENE_LINK[s] }) }
+  const pre = SCENE_LINK[scene], custom = pre.R !== prof.R || pre.t_p !== prof.t_p
   const [setting, auth] = grp.split('|')
   const rows: { name: string; d: ProtocolRow; mine?: boolean; row?: Row }[] = [
     // the customer's own protocol, once they have entered one in Handshake
@@ -140,7 +147,9 @@ export function Link() {
     <Field label="Setting and authentication"><Select value={grp} onChange={setGrp} options={GROUPS} /></Field>
     <Field label="Level"><Seg value={level} onChange={setLevel} options={[[1, 'L1'], [3, 'L3'], [5, 'L5']]} /></Field>
     <Field label="Key exchange"><Seg value={kx} onChange={setKx} options={KX} /></Field>
-    <div className="hl"><i>·</i>Link</div>
+    <div className="hl"><i>·</i>Your link</div>
+    <p className="note lk-pre">{custom ? <>Your own values. <a onClick={() => pickScene(scene)}>Back to the {SCENE_NAME[isFight(scene) ? 'fight' : scene]} values</a></>
+      : <>Rate and delay are typical values for the {SCENE_NAME[isFight(scene) ? 'fight' : scene]} picked in the animation. Assumed, not measured: change them to match your link.</>}</p>
     <Field label="Net bit rate" value={fR(prof.R)}><Range value={vOf(prof.R)} min={0} max={1000} onChange={(v) => set({ R: rOf(v) })} /></Field>
     <Field label="One-way delay" value={Math.round(prof.t_p * 1000) + ' ms'}><Range value={Math.round(prof.t_p * 1000)} min={0} max={600} onChange={(v) => set({ t_p: v / 1000 })} /></Field>
     <Field label="Packet loss" value={Math.round(prof.p * 100) + ' %'}><Range value={Math.round(prof.p * 100)} min={0} max={30} onChange={(v) => set({ p: v / 100 })} /></Field>
@@ -149,33 +158,48 @@ export function Link() {
     <Field label="Rekeys per day" value={prof.r}><Range value={prof.r} min={1} max={96} onChange={(v) => set({ r: v })} /></Field>
     <Field label="Resend unit"><Seg value={prof.resend_unit} onChange={(v) => set({ resend_unit: v })} options={[['packet', 'Packet'], ['message', 'Message']]} /></Field>
     <Field label="Framing"><Seg value={prof.framing} onChange={(v) => set({ framing: v })} options={[['variable', 'Variable'], ['fixed', 'Fixed']]} /></Field>
-    <div className="hl"><i>·</i>Backwards</div>
-    <Field label="Time to key must be ≤" value={tmax + ' s'}><Range value={tmax} min={1} max={120} onChange={setTmax} /></Field>
   </>
 
   // DUAKE with pre-installed keys confirms the key only in its optional message 3: time to key
   // and the rate needed count that message (link/model.py's "with message 3" variant)
   const res = rows.map((x) => {
-    const o = confirmsOnlyInOptional(x.d), dk = o ? withOptional(x.d) : x.d
-    return { ...x, o, r: forward(dk, prof), tk: forward(dk, prof).tKey, m: minBitrate(dk, prof, tmax, 'key') }
+    const o = confirmsOnlyInOptional(x.d), dk = o ? withOptional(x.d) : x.d, r = forward(dk, prof)
+    return { ...x, o, r, tk: r.tKey, m: minBitrate(dk, prof, tmax, 'key') }
   })
   const sim = useMemo(() => res.map((x) => ({ key: x.mine ? 'mine' : x.d.id, name: x.name + (!x.mine && kx === 'hyb' ? ' + X25519' : ''),
     d: x.o ? withOptional(x.d) : x.d, r: x.r, assumed: !!x.row?.split_assumed, opt: x.o })), [JSON.stringify(res.map((x) => [x.d.id, x.r]))]) // eslint-disable-line react-hooks/exhaustive-deps
   const unsplitMsg = prof.resend_unit === 'message' && prof.p > 0 && res.some((x) => !x.d.split)
+
+  // classical reference: ECDH + ECDSA on the NIST curve of the level, three messages (src/lib/classical.ts)
+  const cl = classicalRow(level), clR = cl && forward(cl, prof), clM = cl && minBitrate(cl, prof, tmax, 'key')
+
+  // one table: payload, bytes on the wire, time to key (full handshake under it when it differs), rate for the time limit
+  const rate = (m: MinBitrate, d: ProtocolRow) => m.rMin != null ? fR(m.rMin) + (m.bound === 'lower bound' ? ' *' : '')
+    : m.reason === 'delay floor' ? <span title="The one-way delays alone take longer than the limit">impossible ‡</span>
+    : <span title={d.id.startsWith('FRODO') ? 'No paper prints a FrodoKEM AKE, so the split per message is unknown' : m.reason === 'no key confirmation' ? 'No message is marked as confirming the key' : 'The paper gives no split per message'}>— †</span>
+  const tkCell = (r: LinkResult, tk: number | null, o: boolean) => <>{tk != null ? ge + fT(tk) + (o ? ' §' : '') : '— †'}
+    {(tk == null || Math.abs(r.tHs - tk) > 1e-9) && <small className="lk-hs">handshake {(r.bound === 'lower bound' || prof.p > 0 ? '≥ ' : '') + fT(r.tHs)}</small>}</>
+  const body = res.map(({ name, mine, r, row, tk, o, m, d }) => [
+    mine ? <b>{name}</b> : <span style={{ whiteSpace: 'nowrap' }}>{name}{row && <Mat d={row} />}</span>,
+    fB(d.split ? d.msgs.filter((x) => !x.opt || o).reduce((a, x) => a + x.b, 0) : d.total), fB(r.unpaddedBytes), r.packets, tkCell(r, tk, o),
+    r.airtimePerDay.toFixed(0) + ' s', (r.duty * 100).toFixed(2) + ' %', rate(m, d)])
+  if (cl && clR && clM) body.push([<span className="lk-cl" title="An estimate of ours: ECDH with ECDSA signatures, no certificates or MAC tags, so a floor. A large enough quantum computer breaks it.">Classical reference · ECDH + ECDSA {cl.curve}<span className="tg t-a" style={{ marginLeft: 8 }}>not post-quantum</span></span>,
+    fB(cl.total), fB(clR.unpaddedBytes), clR.packets, tkCell(clR, clR.tKey, false), clR.airtimePerDay.toFixed(0) + ' s', (clR.duty * 100).toFixed(2) + ' %', rate(clM, cl)]
+    .map((x, i) => i ? <span className="lk-cl">{x}</span> : x))
+
   const main = <>
     {error && <div className="warn hot">The protocol data is not available right now. Try again in a moment.</div>}
     <p className="note" style={{ marginTop: 0, color: 'var(--tx)', fontWeight: 500 }}>{`Level ${level} · ${GROUPS.find(([k]) => k === grp)?.[1] ?? ''}${kx === 'hyb' ? ' · hybrid with X25519' : ''}`}</p>
-    <LinkSim prof={prof} items={sim} onScene={(link) => set(link)} />
+    <LinkSim prof={prof} items={sim} scene={scene} onScene={pickScene} />
     <div className="ls-h">The numbers</div>
-    <Table head={['Protocol', 'Bytes', 'Packets', 'Time to key', 'Handshake', 'Airtime/day', 'Duty']} rows={res.map(({ name, mine, r, row, tk, o }) => [
-      mine ? <b>{name}</b> : <span style={{ whiteSpace: 'nowrap' }}>{name}{row && <Mat d={row} />}</span>, fB(r.unpaddedBytes), r.packets, tk != null ? ge + fT(tk) + (o ? ' *' : '') : '—',
-      (r.bound === 'lower bound' || prof.p > 0 ? '≥ ' : '') + fT(r.tHs), r.airtimePerDay.toFixed(0) + ' s', (r.duty * 100).toFixed(2) + ' %'])} />
-    {res.some((x) => x.o) && <p className="note">* Counts the optional message 3, the only message in that protocol that confirms the key.</p>}
+    <div className="f lk-tmax" id="lk-tmax"><label>Time limit for the last column <b>{tmax} s</b></label><Range value={tmax} min={1} max={120} onChange={setTmax} /></div>
+    <Table head={['Protocol', 'Payload', 'On the wire', 'Packets', 'Time to key', 'Airtime/day', 'Duty', `Rate for key in ${tmax} s`]} rows={body} />
+    <p className="note">Payload is what the protocol sends; on the wire adds a header to every packet. Time to key counts the messages up to the key confirmation; the full handshake is shown under it when it takes longer. The last column is the slowest link rate that still gets the key within the time limit.</p>
+    {res.some((x) => x.o) && <p className="note">§ Counts the optional message 3, the only message in that protocol that confirms the key.</p>}
+    {res.some((x) => x.tk == null || x.m.rMin == null && x.m.reason !== 'delay floor') && <p className="note">† The paper gives no size per message{res.some((x) => !x.d.split && x.d.id.startsWith('FRODO')) ? ' (for FrodoKEM AKE no paper prints the protocol)' : ''}, so the point where the key is confirmed is unknown.</p>}
+    {res.some((x) => x.m.reason === 'delay floor') && <p className="note">‡ The one-way delays alone take longer than the time limit.</p>}
+    {res.some((x) => x.row?.split_assumed) && <p className="note">Where a paper gives only the total, the order of the messages is our assumption, the same as pMAKE (estimated).</p>}
     {unsplitMsg && <p className="note">Protocols whose papers give no size per message keep packet resends even with Message selected: the message formula on their total would overstate the time, so packet resends are their lower bound.</p>}
-    <div className="h4">Minimum rate to reach the key in {tmax} s</div>
-    <Table head={['Protocol', 'Rate needed', 'Note']} rows={res.map(({ name, mine, m, o, d, row }) => [mine ? <b>{name}</b> : name,
-      m.rMin != null ? fR(m.rMin) : m.reason === 'delay floor' ? 'impossible' : '—',
-      m.reason === 'delay floor' ? 'the one-way delays alone take longer' : m.reason === '' ? (o ? 'messages up to the key confirmation, with the optional message 3' : row?.split_assumed ? 'messages up to the key confirmation (message order assumed)' : 'messages up to the key confirmation') : m.reason === 'no key confirmation' ? 'no message marked as confirming the key' : d.id.startsWith('FRODO') ? 'no paper prints a FrodoKEM AKE, so the split is unknown' : 'the paper gives no split per message'])} />
   </>
   return { side, main }
 }

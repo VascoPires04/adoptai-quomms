@@ -10,10 +10,9 @@ import {
   type Hashing, type M11Data, type M11Sel, type M13Data, type M13Fit, type M13Row, type Qram, type Sieve,
 } from '../data/quantumLookup'
 import { Field, fB, Kpis, Select, Seg, Tag, Table, useBoxWidth, type Kpi } from '../ui'
-import { RoadmapCard, SIEVE, type RoadLine } from './QuantumToy'
+import { SIEVE, type RoadLine } from './QuantumToy'
 
 const ATTACKER = 'Attacker time, estimated lower bound'
-const NOT_A_BOUND = 'Attacker time, estimate, not a bound'
 
 // ---------------------------------------------------------------- small formats
 function Num({ x }: { x: number | null | undefined }) {
@@ -29,8 +28,9 @@ const pow2 = (l2: number) => <>2<sup>{l2.toFixed(1)}</sup></>
 const fmtYears = (l10: number) => { const y = plainYears(l10); return typeof y.big === 'string' ? y.big : `${y.big.m} × 10^${y.big.e}` }
 
 // ---------------------------------------------------------------- the hook the tool uses
-// `extra` lets the Quantum tool put the toy run above the cards and add its point to the roadmap under them.
-export function useLookup(extra?: { top?: ReactNode; toyLine?: RoadLine | null; side?: ReactNode }) {
+// `extra.top` lets the Quantum tool put the toy run on top; it gets the sieve search line for its roadmap chart,
+// the page's only roadmap, so the toy line is drawn where the reader is looking when a run finishes.
+export function useLookup(extra?: { top?: (lines: RoadLine[]) => ReactNode }) {
   const [d, setD] = useState<M11Data | null>(null)
   const [d13, setD13] = useState<M13Data | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -40,28 +40,30 @@ export function useLookup(extra?: { top?: ReactNode; toyLine?: RoadLine | null; 
     return () => { on = false }
   }, [])
   const [s, setS] = useState<M11Sel>({ scheme: 'ML-KEM', level: 1, sieve: 'NV', hashing: 'plain', qram: 'unit' })
-  const [fit, setFit] = useState<M13Fit>('ABLR21')
   const set = (q: Partial<M11Sel>) => setS({ ...s, ...q })
 
-  const side = extra?.side ?? <div className="q-side">
-    <p>What one quantum search inside the best known attacks would cost an attacker, on a cat-qubit machine as modelled by Alice &amp; Bob's estimator. Two searches are shown: the sieve search and the enumeration search.</p>
-    <p>Choose the scheme and level in the card.</p>
-    <p>Sieve search years are a lower bound under its model. Enumeration search years are an estimate, not a bound. Neither is a security level or a date.</p>
-  </div>
+  // all inputs on the left, as in the other Lab tools; the toy run keeps its own inputs in its section
+  const side = <>
+    <Field label="Scheme"><Select value={s.scheme} onChange={(x) => set({ scheme: x })} options={SCHEMES} /></Field>
+    <Field label="Level"><Seg value={s.level} onChange={(x) => set({ level: x })} options={LEVELS.map((l) => [l, String(l)] as [number, string])} /></Field>
+    <div className="hl"><i>·</i>Sieve search</div>
+    <Field label="Sieve"><Seg<Sieve> value={s.sieve} onChange={(x) => set({ sieve: x })} options={[['NV', 'NV'], ['Gauss', 'Gauss']]} /></Field>
+    <Field label="Hashing"><Select<Hashing> value={s.hashing} onChange={(x) => set({ hashing: x })} options={HASHINGS} /></Field>
+    <Field label="Quantum memory"><Seg<Qram> value={s.qram} onChange={(x) => set({ qram: x })} options={[['unit', 'Free'], ['priced', 'Priced']]} /></Field>
+  </>
 
   const sieve = d ? cxView(pickM11(d, s), 'base').phys.physical_qubits : null
   const sieveLine: RoadLine | null = d && sieve != null && s.qram === 'unit'
     ? { value: sieve, name: `${pickM11(d, s).param_set} sieve search`, sub: 'QRAM free', color: SIEVE } : null
   const main = <>
-    {extra?.top}
+    {extra?.top?.(sieveLine ? [sieveLine] : [])}
     {err && <div className="warn hot">The data did not load: {err}</div>}
     {!(d && d13) && !err && <div className="note">Loading…</div>}
     {d && d13 && <>
       <Summary d={d} s={s} />
-      <M11Card d={d} s={s} set={set} />
-      <M13Card d={d} d13={d13} s={s} fit={fit} setFit={setFit} />
-      <Assumptions d={d} d13={d13} s={s} fit={fit} />
-      {extra && <RoadmapCard lines={[extra.toyLine, sieveLine].filter((l): l is RoadLine => l != null)} />}
+      <M11Card d={d} s={s} />
+      <M13Fold d={d} d13={d13} s={s} />
+      <Assumptions d={d} d13={d13} s={s} />
     </>}
   </>
   return { side, main }
@@ -81,40 +83,35 @@ export function Summary({ d, s }: { d: M11Data; s: M11Sel }) {
 }
 
 // ---------------------------------------------------------------- (b) to (d) the sieving card
-export function M11Card({ d, s, set }: { d: M11Data; s: M11Sel; set: (q: Partial<M11Sel>) => void }) {
+export function M11Card({ d, s }: { d: M11Data; s: M11Sel }) {
   const r = pickM11(d, s)
   const v = cxView(r, 'base')
   const unit = r.qram_mode === 'unit'
   return <section className="q-card" id="q-m11">
     <div className="q-hd"><div><h3>Sieve search · {r.param_set}</h3><p>Estimated lower bound. One search of one sieve step.</p></div>
       <span className={`q-qram ${unit ? '' : 'pr'}`}>{unit ? d.notes.qram_unit_header : 'QRAM: priced'}</span></div>
-    <div className="q-ctl">
-      <Field label="Scheme"><Select value={s.scheme} onChange={(x) => set({ scheme: x })} options={SCHEMES} /></Field>
-      <Field label="Level"><Seg value={s.level} onChange={(x) => set({ level: x })} options={LEVELS.map((l) => [l, String(l)] as [number, string])} /></Field>
-      <Field label="Sieve"><Seg<Sieve> value={s.sieve} onChange={(x) => set({ sieve: x })} options={[['NV', 'NV'], ['Gauss', 'Gauss']]} /></Field>
-      <Field label="Hashing"><Select<Hashing> value={s.hashing} onChange={(x) => set({ hashing: x })} options={HASHINGS} /></Field>
-      <Field label="Quantum memory"><Seg<Qram> value={s.qram} onChange={(x) => set({ qram: x })} options={[['unit', 'Free'], ['priced', 'Priced']]} /></Field>
-    </div>
     {r.derived.scheme_display_note && <div className="note q-sm">FrodoKEM {r.derived.scheme_display_note}.</div>}
-    <KeyNumbers tag={ATTACKER} years={v.perSearch} reason={v.phys.unknown_reason} items={[
-      { cap: 'Physical qubits', value: v.phys.physical_qubits == null ? 'Unknown' : <Num x={v.phys.physical_qubits} />, label: v.phys.label,
+    <KeyNumbers years={v.perSearch} reason={v.phys.unknown_reason} items={[
+      { cap: 'Physical qubits', value: v.phys.physical_qubits == null ? 'Unknown' : <Num x={v.phys.physical_qubits} />,
         sub: v.phys.unknown_reason ? plainReason(v.phys.unknown_reason) : `about ${plainCount(v.phys.physical_qubits!)} cat qubits` },
-      { cap: 'Logical qubits', value: <Num x={r.logical_qubits_prelayout} />, label: 'estimated', sub: 'before layout' },
-      { cap: 'Time per Grover step', value: v.phys.serial_runtime_s_per_iteration == null ? 'Unknown' : <><Num x={v.phys.serial_runtime_s_per_iteration} /> s</>,
-        label: v.phys.label, sub: v.phys.unknown_reason ? plainReason(v.phys.unknown_reason) : 'gates one after another' },
-      { cap: 'Grover steps per search', value: <Num x={r.grover_iterations_per_search} />, label: 'estimated' },
     ]} />
     {d.notes.roadmap.text && <div className="q-road">{d.notes.roadmap.text} <span className="tg t-e">{d.notes.roadmap.tag}</span></div>}
+    <details className="q-dt"><summary>Machine details</summary><Kpis items={[
+      { cap: 'Logical qubits', value: <Num x={r.logical_qubits_prelayout} />, sub: 'before layout' },
+      { cap: 'Time per Grover step', value: v.phys.serial_runtime_s_per_iteration == null ? 'Unknown' : <><Num x={v.phys.serial_runtime_s_per_iteration} /> s</>,
+        sub: v.phys.unknown_reason ? plainReason(v.phys.unknown_reason) : 'gates one after another' },
+      { cap: 'Grover steps per search', value: <Num x={r.grover_iterations_per_search} /> },
+    ]} /></details>
     <details className="q-dt"><summary>Attacker years for one search, per scheme and level</summary><YearsChart d={d} s={s} bare /></details>
     <details className="q-dt"><summary>Hashing: fewer Grover steps, same cost per step</summary><HashBars d={d} s={s} bare /></details>
   </section>
 }
 
-function KeyNumbers({ tag, years, reason, items, small }: { tag: string; years: number | null; reason: string | null; items: Kpi[]; small?: boolean }) {
+function KeyNumbers({ years, reason, items, small }: { years: number | null; reason: string | null; items: Kpi[]; small?: boolean }) {
   const y = years == null ? null : plainYears(log10YearsFromLog2Seconds(years))
   return <div className={`q-keys ${small ? 'sm' : ''}`}>
     <div className="q-big">
-      <div className="cap"><span>Attacker years, one search</span>{y ? <span className="tg t-e">{tag}</span> : <Tag label="unknown" />}</div>
+      <div className="cap"><span>Attacker years, one search</span>{!y && <Tag label="unknown" />}</div>
       {y ? <><div className="q-yv"><Big v={y.big} /> <small>years</small></div>
         <div className="q-ys">{y.words && <>{y.words} · </>}{pow2(years!)} s</div></>
         : <><div className="q-yv">Unknown</div><div className="q-ys">{plainReason(reason)}</div></>}
@@ -199,35 +196,32 @@ function HashBars({ d, s, bare }: { d: M11Data; s: M11Sel; bare?: boolean }) {
   </div>
 }
 
-// ---------------------------------------------------------------- (e) the enumeration search card: below, smaller
-// All 12 parameter sets (M13). Scheme and level follow the sieve search card; the fit is its own control.
-export function M13Card({ d, d13, s, fit, setFit }: { d: M11Data; d13: M13Data; s: M11Sel; fit: M13Fit; setFit: (f: M13Fit) => void }) {
-  const r = pickM13(d13, paramSetOf(d, s.scheme, s.level), fit)
+// ---------------------------------------------------------------- (e) the enumeration search: a second method, folded
+// All 12 parameter sets (M13), with the default fit ABLR21 only (the other two fits are named in the sources).
+// Scheme and level follow the inputs on the left.
+export const M13_FIT: M13Fit = 'ABLR21'
+export function M13Fold({ d, d13, s }: { d: M11Data; d13: M13Data; s: M11Sel }) {
+  const r = pickM13(d13, paramSetOf(d, s.scheme, s.level), M13_FIT)
   const years = r.log2_physical_serial_runtime_anb_s_per_search_scaled
   const status = String(cell(d13, r, 'physical_status'))
-  return <section className="q-card sm" id="q-m13">
-    <div className="q-hd"><div><h3>Enumeration search · {r.param_set}</h3>
-      <p>A second attack method and a separate model. Never compare it on one scale with the sieve search card. It follows the scheme and level chosen above.</p></div>
-      <span className="q-tags"><span className="q-qram">QRAM: {String(cell(d13, r, 'qram_mode'))}</span> <span className="tg t-b">Not a bound</span></span></div>
-    <div className="note q-sm">Estimated. The number of Grover steps comes from a published enumeration fit, used beyond the range of its data. The time is anb's serial schedule: it is not a bound.</div>
-    <div className="q-ctl"><Field label="Enumeration fit"><Seg<M13Fit> value={fit} onChange={setFit} options={M13_FITS.map((f) => [f, f] as [M13Fit, string])} /></Field></div>
-    <KeyNumbers small tag={NOT_A_BOUND} years={years} reason={status === 'ok' ? null : status} items={[
-      { cap: 'Physical qubits', value: r.physical_qubits == null ? 'Unknown' : <Num x={r.physical_qubits} />, label: 'estimated', sub: r.physical_qubits == null ? '' : `about ${plainCount(r.physical_qubits)} cat qubits` },
-      { cap: 'Logical qubits', value: <Num x={r.logical_qubits_prelayout} />, label: 'estimated', sub: 'before layout' },
-      { cap: 'Time per Grover step', value: r.physical_serial_runtime_anb_s_per_iteration == null ? 'Unknown' : <><Num x={r.physical_serial_runtime_anb_s_per_iteration} /> s</>, label: 'estimated', sub: 'gates one after another' },
-      { cap: 'Grover steps per search', value: pow2(r.log2_grover_iterations_per_search), label: 'estimated', sub: `fit ${r.enumeration_fit}` },
+  return <details className="q-src q-enum" id="q-m13"><summary>Enumeration search · {r.param_set}: a second method</summary>
+    <p className="note q-sm">A second way to use Grover: search an enumeration tree, with no quantum memory (QRAM: {String(cell(d13, r, 'qram_mode'))}). Its runtime is far beyond any practical attack.
+      A separate model: never compare it on one scale with the sieve search. <b>Estimate, not a bound</b>: the number of Grover steps comes from a published enumeration fit ({r.enumeration_fit}), used beyond the range of its data.</p>
+    <KeyNumbers small years={years} reason={status === 'ok' ? null : status} items={[
+      { cap: 'Physical qubits', value: r.physical_qubits == null ? 'Unknown' : <Num x={r.physical_qubits} />, sub: r.physical_qubits == null ? '' : `about ${plainCount(r.physical_qubits)} cat qubits` },
+      { cap: 'Grover steps per search', value: pow2(r.log2_grover_iterations_per_search), sub: `fit ${r.enumeration_fit}` },
     ]} />
-  </section>
+  </details>
 }
 
 // ---------------------------------------------------------------- (f) everything else, folded
-export function Assumptions({ d, d13, s, fit }: { d: M11Data; d13: M13Data; s: M11Sel; fit: M13Fit }) {
+export function Assumptions({ d, d13, s }: { d: M11Data; d13: M13Data; s: M11Sel }) {
   const r = pickM11(d, s)
   const b = betaInput(d, r.param_set)
   const base = cxView(r, 'base'), h = cxView(r, 'x0.5'), x2 = cxView(r, 'x2'), nm = cxView(r, 'no_mult_adders')
   const q = (v: typeof base) => v.phys.physical_qubits == null ? 'unknown' : plainCount(v.phys.physical_qubits)
   const t = (v: typeof base) => v.phys.serial_runtime_s_per_iteration == null ? 'unknown' : `${v.phys.serial_runtime_s_per_iteration.toPrecision(3)} s`
-  const m = pickM13(d13, r.param_set, fit)
+  const m = pickM13(d13, r.param_set, M13_FIT)
   const grid = yearsGrid(d, s.sieve, s.hashing, s.qram)
   const lab = (x: string): Label => (x.split(/[ ,(]/)[0] as Label)
   return <details className="q-src" id="q-fold"><summary>Assumptions and sources</summary>
@@ -284,7 +278,7 @@ function M13Sources({ d, r }: { d: M13Data; r: M13Row }) {
       <dt>Not a bound</dt><dd>Estimate, not a bound. {text(d, r, 'physical_scaled_label')}.</dd>
       <dt>Precision sensitivity</dt><dd>Doubling the precision w<sub>x</sub> from {r.wx} to {2 * r.wx} (assumed: set on circuits with d ≤ 56, not validated at d = β): runtime per Grover step {ratio(r.precision_x2_wx_ratio_runtime_per_iteration)} (about × 30; {range.min.toPrecision(3)} to {range.max.toPrecision(3)} over the 12 parameter sets), physical qubits {ratio(r.precision_x2_wx_ratio_physical_qubits)}. Years scale with the runtime per step by the same factor. The ratios are <Tag label="estimated" />; the choice of w<sub>x</sub> is assumed.</dd>
       <dt>Precision label</dt><dd>{text(d, r, 'precision_label')}</dd>
-      <dt>Iteration count</dt><dd>{text(d, r, 'enumeration_fit_label')}. {text(d, r, 'enumeration_fit_source')}. Label of the count: {text(d, r, 'grover_iterations_label')}.</dd>
+      <dt>Iteration count</dt><dd>{text(d, r, 'enumeration_fit_label')}. {text(d, r, 'enumeration_fit_source')}. Label of the count: {text(d, r, 'grover_iterations_label')}. The page uses {M13_FIT}; the other published fits in the data ({M13_FITS.filter((f) => f !== M13_FIT).join(', ')}) give other counts.</dd>
       <dt>Per iteration</dt><dd>Toffoli <Num x={r.logical_toffoli_per_iteration} />; CX <Num x={r.logical_cx_per_iteration} />; code distance {r.physical_code_distance ?? 'unknown'}; d = β = {r.d}. Toffoli count: the exact tag oracle formula, not a fit from small d. CX count and code distance come from the CX routine and anb.</dd>
       <dt>Seed spread</dt><dd>Time per step varies by at most {r.seed_spread_rel_runtime_per_iteration == null ? 'unknown' : `${(100 * r.seed_spread_rel_runtime_per_iteration).toPrecision(2)} %`} over three instances (seeds 0 to 2). {text(d, r, 'seed_spread_label')}</dd>
       <dt>Memory</dt><dd>{n.no_qram}</dd>
