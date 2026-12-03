@@ -1,6 +1,7 @@
 // Lab Quantum, toy run: build and simulate the Grover search circuit on a toy sieve setting (server job `quantum`),
 // then show its Alice & Bob estimate (precomputed M12 row, same circuit) and where it sits on the Alice & Bob roadmap.
-// It sits on top, above the lookup, with its own inputs: the setting and Run in view, the rest under Advanced.
+// It sits on top, above the lookup, with its own inputs: one default setting, the bucket size N and Run in view (every N
+// shown has a saved Alice & Bob estimate), the rest under Custom settings.
 // Before a run the flow shows empty, so the Alice & Bob estimator step is visible from the start.
 import { useEffect, useRef, useState } from 'react'
 import { useJob } from '../api'
@@ -17,10 +18,8 @@ interface Result {
 type Phase = 'idle' | 'preview' | 'play' | 'done'
 export interface RoadLine { value: number; name: string; sub?: string; color: string; anim?: boolean } // anim: drawn in when `reveal` turns on
 
-const PRESETS: Record<string, Partial<P>> = {
-  'Setting A (d 8, N 8)': { d: 8, q: 31, b: 5, N: 8 },
-  'Setting B (d 12, N 16)': { d: 12, q: 61, b: 5, N: 16 },
-}
+// The default setting; the saved Alice & Bob estimates (M12) cover d = 8, b = 5 with N = 8, 16 and 32
+const DEFAULT: P = { d: 8, q: 31, b: 5, N: 8, seed: 0, simulate: true, extra_iterations: 2 }
 const ROAD = '#7FA7B0', TOY = '#9BB27C', SIEVE = '#C4705F', MU = '#98A39E', GRID = '#26303A'
 
 export function useToyData(): ToyData | null {
@@ -30,20 +29,23 @@ export function useToyData(): ToyData | null {
 }
 
 export function useToy() {
-  const [p, setP] = useState<P>({ d: 8, q: 31, b: 5, N: 8, seed: 0, simulate: true, extra_iterations: 2 })
+  const [p, setP] = useState<P>(DEFAULT)
   const set = (q: Partial<P>) => setP({ ...p, ...q })
   const { job, error, submit, cancel, busy } = useJob<Result>('quantum')
   const toy = useToyData()
 
+  const custom = (Object.keys(DEFAULT) as (keyof P)[]).some((k) => k !== 'N' && p[k] !== DEFAULT[k])
+  const estimated = !!toy?.rows.some((x) => x.d === p.d && x.b === p.b && x.N === p.N)
   const inputs = <>
-    <Field label="Start from"><Seg value={Object.keys(PRESETS).find((k) => Object.entries(PRESETS[k]).every(([a, v]) => (p as any)[a] === v)) ?? ''}
-      onChange={(k) => set(PRESETS[k])} options={Object.keys(PRESETS).map((k) => [k, k.split(' (')[0]] as [string, string])} /></Field>
+    <Field label="Bucket size N (searched by Grover)"><Seg value={p.N} onChange={(v) => set({ N: v })} options={[[8, '8'], [16, '16'], [32, '32']]} /></Field>
+    <p className="note q-sm q-toyset">{custom ? <>Custom setting. <a onClick={() => setP({ ...DEFAULT, N: p.N })}>Reset to default</a>.</> : <>Default setting: d = 8, q = 31, b = 5.</>}
+      {!estimated && ' No Alice & Bob estimate is saved for this setting: a run shows the measured counts only.'}</p>
   </>
   const advanced = <>
+    <p className="note q-sm" style={{ gridColumn: '1 / -1', margin: 0 }}>Alice &amp; Bob estimates are saved for d = 8 and b = 5 only. Other settings show the measured counts.</p>
     <Field label="Lattice dimension d" value={p.d}><Range value={p.d} min={4} max={16} onChange={(v) => set({ d: v })} /></Field>
     <Field label="Modulus q" value={p.q}><Num value={p.q} min={7} max={1021} onChange={(v) => v != null && set({ q: v })} /></Field>
     <Field label="Bits per coordinate b" value={p.b}><Range value={p.b} min={3} max={8} onChange={(v) => set({ b: v })} /></Field>
-    <Field label="Bucket size N (searched by Grover)"><Seg value={p.N} onChange={(v) => set({ N: v })} options={[[4, '4'], [8, '8'], [16, '16'], [32, '32']]} /></Field>
     <Field label="Sieve seed"><Num value={p.seed} min={0} max={1000000} onChange={(v) => v != null && set({ seed: v })} /></Field>
     <Field label="What to run"><Seg value={p.simulate ? 'sim' : 'res'} onChange={(v) => set({ simulate: v === 'sim' })} options={[['sim', 'Simulate'], ['res', 'Count resources only']]} /></Field>
     {p.simulate && <Field label="Iterations past the optimum" value={p.extra_iterations}><Range value={p.extra_iterations} min={0} max={6} onChange={(v) => set({ extra_iterations: v })} /></Field>}
@@ -75,7 +77,7 @@ export function useToy() {
         {busy && <button className="btn o" onClick={cancel}>Cancel</button>}
       </div></div>
     <div className="q-toyin">{inputs}</div>
-    <details className="q-dt q-toyadv"><summary>Advanced settings</summary><div className="q-toyin">{advanced}</div></details>
+    <details className="q-dt q-toyadv"><summary>Custom settings</summary><div className="q-toyin">{advanced}</div></details>
     {p.simulate && (p.N >= 16 || p.d >= 12) && phase === 'idle' && <div className="note q-sm">Larger settings take longer to simulate: d = 12 with N = 16 took about 90 s on our machine.</div>}
     {failed && !busy && phase === 'idle' && <div className="warn hot">The run did not finish. Try smaller parameters, or run it again in a moment.</div>}
     {showFlow && <>
@@ -94,7 +96,7 @@ export function useToy() {
         { cap: 'CX per oracle call', value: fB(r.resources.oracle_cx), label: 'measured' },
         { cap: 'Grover iterations', value: r.grover.k_optimal, label: 'measured', sub: 'at the optimum' },
       ]} />
-      <div className="note q-sm">There is no Alice &amp; Bob estimate for this setting yet. Setting A has one.</div>
+      <div className="note q-sm">There is no Alice &amp; Bob estimate for this setting yet. The default setting has one, for N = 8, 16 and 32.</div>
     </>}
   </section>
   return { top }
