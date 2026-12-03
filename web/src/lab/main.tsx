@@ -81,7 +81,7 @@ const TOOL_TOURS: Record<string, TourStep[]> = {
     out('#tool-res .q-sum', 'The answer in one line', 'What one quantum search (the sieve search) would cost, for the scheme and level you chose. A lower bound on attacker time, not a security level.'),
     out('#q-m11 .q-ctl', 'Choose', 'Scheme and level, the sieve, the hashing trick, and whether quantum memory is free or priced.'),
     out('#q-m11 .q-keys', 'Key numbers', 'Attacker years first, then the machine: physical and logical qubits, time per Grover step and the number of steps.'),
-    out('#q-m11 .q-chart', 'All schemes', 'Attacker years for every scheme at levels 1, 3 and 5, on a log scale. Your choice is in green.'),
+    out('#q-m11 .q-dt', 'All schemes', 'Attacker years for every scheme at levels 1, 3 and 5, on a log scale. Your choice is in green.'),
     out('#q-m13', 'Enumeration search', 'A second attack method, for all 12 parameter sets. An estimate, not a bound.'),
     out('#q-fold', 'Assumptions and sources', 'Every caveat, the gate-count range, the error budgets and the sources for each number.'),
   ],
