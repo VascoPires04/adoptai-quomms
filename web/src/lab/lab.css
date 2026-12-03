@@ -377,3 +377,9 @@ input.bad{border-color:var(--bad)!important;outline:1px solid var(--bad)}
  .q-card .kp{grid-template-columns:1fr}
  .crumb a,.crumb span{min-height:32px;display:inline-flex;align-items:center}
 }
+
+/* Link tool: full handshake under time to key, classical reference row, time limit above the table, preset line */
+.lk-hs{display:block;font-size:10.5px;color:var(--mu);white-space:nowrap}
+.lk-cl{color:var(--mu)}
+.lk-tmax{max-width:340px;margin:0 0 6px}
+.lk-pre{margin:0 0 12px}.lk-pre a{color:var(--ac);cursor:pointer;text-decoration:underline}
