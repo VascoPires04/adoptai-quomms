@@ -73,6 +73,10 @@ Three more pieces work at ML-KEM sizes, from published models rather than our ci
 The hardware experiments (M10, M11, M12) are on one page, [docs/hardware.md](docs/hardware.md), because they
 answer one question: could a machine on Alice & Bob's roadmap run this?
 
+**M13** prices one Grover iteration of the enumeration search at the block sizes of the 12 scheme
+parameter sets, from the circuit's gate formulas and published node-count fits (estimated):
+[docs/enumeration-search.md](docs/enumeration-search.md#m13-the-enumeration-search-at-scheme-block-sizes-estimated).
+
 ## Beyond our circuits (sourced)
 
 Detail and sources: [docs/mlkem.md](docs/mlkem.md).
