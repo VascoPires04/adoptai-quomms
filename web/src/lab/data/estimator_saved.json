@@ -1,0 +1,3181 @@
+{
+ "label": "estimated",
+ "presets": {
+  "ML-KEM-512": {
+   "source": "results/estimates.csv",
+   "estimator_commit": "7d59f866655362ea8eab803dbc833710c2bc362a",
+   "rows": [
+    {
+     "model": "MATZOV",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bkw",
+     "log2_rop": 178.8,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "usvp",
+     "log2_rop": 143.8,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd",
+     "log2_rop": 140.2,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_hybrid",
+     "log2_rop": 140.2,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 262.1,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual",
+     "log2_rop": 149.9,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual_hybrid",
+     "log2_rop": 139.7,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bkw",
+     "log2_rop": 178.8,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "usvp",
+     "log2_rop": 118.6,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd",
+     "log2_rop": 119.4,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 119.4,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 262.1,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual",
+     "log2_rop": 123.8,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual_hybrid",
+     "log2_rop": 115.5,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bkw",
+     "log2_rop": 178.8,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "usvp",
+     "log2_rop": 147.9,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd",
+     "log2_rop": 142.6,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 142.6,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 262.1,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual",
+     "log2_rop": 153.2,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual_hybrid",
+     "log2_rop": 142.2,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "bkw",
+     "log2_rop": 178.8,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "usvp",
+     "log2_rop": 150.4,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "bdd",
+     "log2_rop": 146.8,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "bdd_hybrid",
+     "log2_rop": 146.8,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 262.2,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "dual",
+     "log2_rop": 157.4,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bkw",
+     "log2_rop": 178.8,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "usvp",
+     "log2_rop": 150.4,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd",
+     "log2_rop": 146.8,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_hybrid",
+     "log2_rop": 146.8,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 262.2,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual",
+     "log2_rop": 156.4,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual_hybrid",
+     "log2_rop": 145.2,
+     "beta": null
+    }
+   ],
+   "reference": {
+    "core_svp": 117,
+    "core_svp_primal": 118,
+    "core_svp_dual": 117,
+    "adps16_min": 115.5
+   }
+  },
+  "ML-KEM-768": {
+   "source": "results/estimates.csv",
+   "estimator_commit": "7d59f866655362ea8eab803dbc833710c2bc362a",
+   "rows": [
+    {
+     "model": "MATZOV",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bkw",
+     "log2_rop": 238.3,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "usvp",
+     "log2_rop": 204.9,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd",
+     "log2_rop": 201,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_hybrid",
+     "log2_rop": 201,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 358.2,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual",
+     "log2_rop": 214.3,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual_hybrid",
+     "log2_rop": 196.4,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bkw",
+     "log2_rop": 238.3,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "usvp",
+     "log2_rop": 182.2,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd",
+     "log2_rop": 183.1,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 183.1,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 358.2,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual",
+     "log2_rop": 189.2,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual_hybrid",
+     "log2_rop": 174.3,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bkw",
+     "log2_rop": 238.3,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "usvp",
+     "log2_rop": 212.1,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd",
+     "log2_rop": 206.2,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 206.2,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 358.2,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual",
+     "log2_rop": 219.2,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual_hybrid",
+     "log2_rop": 201.5,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "bkw",
+     "log2_rop": 238.3,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "usvp",
+     "log2_rop": 212,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "bdd",
+     "log2_rop": 208.1,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "bdd_hybrid",
+     "log2_rop": 208.1,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 358.2,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "dual",
+     "log2_rop": 220.8,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bkw",
+     "log2_rop": 238.3,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "usvp",
+     "log2_rop": 212,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd",
+     "log2_rop": 208.1,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_hybrid",
+     "log2_rop": 208.1,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 358.2,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual",
+     "log2_rop": 221.6,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual_hybrid",
+     "log2_rop": 202.9,
+     "beta": null
+    }
+   ],
+   "reference": {
+    "core_svp": 181,
+    "core_svp_primal": 183,
+    "core_svp_dual": 181,
+    "adps16_min": 174.3
+   }
+  },
+  "ML-KEM-1024": {
+   "source": "results/estimates.csv",
+   "estimator_commit": "7d59f866655362ea8eab803dbc833710c2bc362a",
+   "rows": [
+    {
+     "model": "MATZOV",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bkw",
+     "log2_rop": 315,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "usvp",
+     "log2_rop": 275.1,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd",
+     "log2_rop": 270.7,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_hybrid",
+     "log2_rop": 270.7,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 495.9,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual",
+     "log2_rop": 288.5,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual_hybrid",
+     "log2_rop": 262.3,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bkw",
+     "log2_rop": 315,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "usvp",
+     "log2_rop": 255.2,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd",
+     "log2_rop": 256.1,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 256.1,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 495.9,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual",
+     "log2_rop": 264,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual_hybrid",
+     "log2_rop": 241.8,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bkw",
+     "log2_rop": 315,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "usvp",
+     "log2_rop": 285.5,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd",
+     "log2_rop": 279,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 279,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 495.9,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual",
+     "log2_rop": 294.3,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual_hybrid",
+     "log2_rop": 268.7,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "bkw",
+     "log2_rop": 315,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "usvp",
+     "log2_rop": 282.9,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "bdd",
+     "log2_rop": 278.5,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "bdd_hybrid",
+     "log2_rop": 278.5,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 496.1,
+     "beta": null
+    },
+    {
+     "model": "Kyber",
+     "attack": "dual",
+     "log2_rop": 294.2,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bkw",
+     "log2_rop": 315,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "usvp",
+     "log2_rop": 282.9,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd",
+     "log2_rop": 278.5,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_hybrid",
+     "log2_rop": 278.5,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 496.1,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual",
+     "log2_rop": 296.3,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual_hybrid",
+     "log2_rop": 268.6,
+     "beta": null
+    }
+   ],
+   "reference": {
+    "core_svp": 253,
+    "core_svp_primal": 256,
+    "core_svp_dual": 253,
+    "adps16_min": 241.8
+   }
+  },
+  "FrodoKEM-640": {
+   "source": "results/frodo_security.csv",
+   "estimator_commit": "7d59f866655362ea8eab803dbc833710c2bc362a",
+   "rows": [
+    {
+     "model": "ADPS16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bkw",
+     "log2_rop": 241.1,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "usvp",
+     "log2_rop": 141.9,
+     "beta": 486
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd",
+     "log2_rop": 142.9,
+     "beta": 486
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 142.9,
+     "beta": 486
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 326.1,
+     "beta": 487
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual",
+     "log2_rop": 147.8,
+     "beta": 506
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual_hybrid",
+     "log2_rop": 146.6,
+     "beta": 502
+    },
+    {
+     "model": "MATZOV",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bkw",
+     "log2_rop": 241.1,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "usvp",
+     "log2_rop": 166.4,
+     "beta": 486
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd",
+     "log2_rop": 163,
+     "beta": 471
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_hybrid",
+     "log2_rop": 163,
+     "beta": 471
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 350.7,
+     "beta": 487
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual",
+     "log2_rop": 173.2,
+     "beta": 507
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual_hybrid",
+     "log2_rop": 170.1,
+     "beta": 496
+    },
+    {
+     "model": "BDGL16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bkw",
+     "log2_rop": 241.1,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "usvp",
+     "log2_rop": 171.6,
+     "beta": 486
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd",
+     "log2_rop": 166.5,
+     "beta": 466
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 166.5,
+     "beta": 466
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 355.9,
+     "beta": 487
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual",
+     "log2_rop": 177.5,
+     "beta": 506
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual_hybrid",
+     "log2_rop": 174.5,
+     "beta": 496
+    },
+    {
+     "model": "GJ21",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bkw",
+     "log2_rop": 241.1,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "usvp",
+     "log2_rop": 173.2,
+     "beta": 486
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd",
+     "log2_rop": 169.7,
+     "beta": 471
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_hybrid",
+     "log2_rop": 169.7,
+     "beta": 471
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 357.4,
+     "beta": 487
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual",
+     "log2_rop": 180.1,
+     "beta": 507
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual_hybrid",
+     "log2_rop": 177,
+     "beta": 496
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bkw",
+     "log2_rop": 241.1,
+     "beta": null
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "usvp",
+     "log2_rop": 128.8,
+     "beta": 486
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd",
+     "log2_rop": 129.8,
+     "beta": 486
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd_hybrid",
+     "log2_rop": 129.8,
+     "beta": 486
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 313,
+     "beta": 487
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "dual",
+     "log2_rop": 134.1,
+     "beta": 506
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "dual_hybrid",
+     "log2_rop": 133,
+     "beta": 502
+    }
+   ],
+   "reference": {
+    "core_svp": 141,
+    "core_svp_primal": 142,
+    "core_svp_dual": 141,
+    "adps16_min": 141.9
+   }
+  },
+  "FrodoKEM-976": {
+   "source": "results/frodo_security.csv",
+   "estimator_commit": "7d59f866655362ea8eab803dbc833710c2bc362a",
+   "rows": [
+    {
+     "model": "ADPS16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bkw",
+     "log2_rop": 331.2,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "usvp",
+     "log2_rop": 206.4,
+     "beta": 707
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd",
+     "log2_rop": 207.3,
+     "beta": 707
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 207.3,
+     "beta": 707
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 513.6,
+     "beta": 707
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual",
+     "log2_rop": 212.9,
+     "beta": 729
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual_hybrid",
+     "log2_rop": 210.2,
+     "beta": 720
+    },
+    {
+     "model": "MATZOV",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bkw",
+     "log2_rop": 331.2,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "usvp",
+     "log2_rop": 228.7,
+     "beta": 707
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd",
+     "log2_rop": 225.2,
+     "beta": 691
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_hybrid",
+     "log2_rop": 225.2,
+     "beta": 691
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 535.9,
+     "beta": 707
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual",
+     "log2_rop": 237.7,
+     "beta": 736
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual_hybrid",
+     "log2_rop": 231.5,
+     "beta": 713
+    },
+    {
+     "model": "BDGL16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bkw",
+     "log2_rop": 331.2,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "usvp",
+     "log2_rop": 236.8,
+     "beta": 707
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd",
+     "log2_rop": 231.7,
+     "beta": 686
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 231.7,
+     "beta": 686
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 543.9,
+     "beta": 707
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual",
+     "log2_rop": 243.2,
+     "beta": 729
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual_hybrid",
+     "log2_rop": 237.9,
+     "beta": 711
+    },
+    {
+     "model": "GJ21",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bkw",
+     "log2_rop": 331.2,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "usvp",
+     "log2_rop": 236.1,
+     "beta": 707
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd",
+     "log2_rop": 232.5,
+     "beta": 691
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_hybrid",
+     "log2_rop": 232.5,
+     "beta": 691
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 543.2,
+     "beta": 707
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual",
+     "log2_rop": 245.2,
+     "beta": 736
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual_hybrid",
+     "log2_rop": 238.8,
+     "beta": 713
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bkw",
+     "log2_rop": 331.2,
+     "beta": null
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "usvp",
+     "log2_rop": 187.4,
+     "beta": 707
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd",
+     "log2_rop": 188.2,
+     "beta": 707
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd_hybrid",
+     "log2_rop": 188.2,
+     "beta": 707
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 494.5,
+     "beta": 707
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "dual",
+     "log2_rop": 193.2,
+     "beta": 729
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "dual_hybrid",
+     "log2_rop": 192.3,
+     "beta": 725
+    }
+   ],
+   "reference": {
+    "core_svp": 205,
+    "core_svp_primal": 206,
+    "core_svp_dual": 205,
+    "adps16_min": 206.4
+   }
+  },
+  "FrodoKEM-1344": {
+   "source": "results/frodo_security.csv",
+   "estimator_commit": "7d59f866655362ea8eab803dbc833710c2bc362a",
+   "rows": [
+    {
+     "model": "ADPS16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bkw",
+     "log2_rop": 385.5,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "usvp",
+     "log2_rop": 271.6,
+     "beta": 930
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd",
+     "log2_rop": 272.4,
+     "beta": 930
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 272.4,
+     "beta": 930
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 711.8,
+     "beta": 931
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual",
+     "log2_rop": 278.9,
+     "beta": 955
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual_hybrid",
+     "log2_rop": 261,
+     "beta": 893
+    },
+    {
+     "model": "MATZOV",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bkw",
+     "log2_rop": 385.5,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "usvp",
+     "log2_rop": 291.5,
+     "beta": 930
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd",
+     "log2_rop": 287.9,
+     "beta": 914
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_hybrid",
+     "log2_rop": 287.9,
+     "beta": 914
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 731.8,
+     "beta": 931
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual",
+     "log2_rop": 302.7,
+     "beta": 966
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual_hybrid",
+     "log2_rop": 281.7,
+     "beta": 891
+    },
+    {
+     "model": "BDGL16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bkw",
+     "log2_rop": 385.5,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "usvp",
+     "log2_rop": 302.3,
+     "beta": 930
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd",
+     "log2_rop": 297.1,
+     "beta": 909
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 297.2,
+     "beta": 909
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 742.6,
+     "beta": 931
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual",
+     "log2_rop": 309.6,
+     "beta": 955
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual_hybrid",
+     "log2_rop": 289.3,
+     "beta": 885
+    },
+    {
+     "model": "GJ21",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bkw",
+     "log2_rop": 385.5,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "usvp",
+     "log2_rop": 299.4,
+     "beta": 930
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd",
+     "log2_rop": 295.8,
+     "beta": 914
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_hybrid",
+     "log2_rop": 295.8,
+     "beta": 914
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 739.7,
+     "beta": 931
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual",
+     "log2_rop": 310.8,
+     "beta": 966
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual_hybrid",
+     "log2_rop": 288.7,
+     "beta": 887
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bkw",
+     "log2_rop": 385.5,
+     "beta": null
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "usvp",
+     "log2_rop": 246.5,
+     "beta": 930
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd",
+     "log2_rop": 247.3,
+     "beta": 930
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd_hybrid",
+     "log2_rop": 247.3,
+     "beta": 930
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 686.7,
+     "beta": 931
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "dual",
+     "log2_rop": 253.1,
+     "beta": 955
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "dual_hybrid",
+     "log2_rop": 238.4,
+     "beta": 899
+    }
+   ],
+   "reference": {
+    "core_svp": 270,
+    "core_svp_primal": 272,
+    "core_svp_dual": 270,
+    "adps16_min": 261
+   }
+  },
+  "AFS-MLKEM-1": {
+   "source": "results/afs_security.csv",
+   "estimator_commit": "7d59f866655362ea8eab803dbc833710c2bc362a",
+   "rows": [
+    {
+     "model": "ADPS16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bkw",
+     "log2_rop": 183,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "usvp",
+     "log2_rop": 113,
+     "beta": 387
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd",
+     "log2_rop": 113.9,
+     "beta": 387
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 113.9,
+     "beta": 387
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 247.6,
+     "beta": 387
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual",
+     "log2_rop": 118,
+     "beta": 404
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual_hybrid",
+     "log2_rop": 116.8,
+     "beta": 400
+    },
+    {
+     "model": "MATZOV",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bkw",
+     "log2_rop": 183,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "usvp",
+     "log2_rop": 138.6,
+     "beta": 387
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd",
+     "log2_rop": 135.1,
+     "beta": 371
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_hybrid",
+     "log2_rop": 135.1,
+     "beta": 371
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 273.2,
+     "beta": 387
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual",
+     "log2_rop": 144,
+     "beta": 403
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual_hybrid",
+     "log2_rop": 141.2,
+     "beta": 393
+    },
+    {
+     "model": "BDGL16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bkw",
+     "log2_rop": 183,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "usvp",
+     "log2_rop": 142.4,
+     "beta": 387
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd",
+     "log2_rop": 137.2,
+     "beta": 366
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 137.2,
+     "beta": 366
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 276,
+     "beta": 387
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual",
+     "log2_rop": 147.4,
+     "beta": 404
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual_hybrid",
+     "log2_rop": 144.4,
+     "beta": 394
+    },
+    {
+     "model": "GJ21",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bkw",
+     "log2_rop": 183,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "usvp",
+     "log2_rop": 145.1,
+     "beta": 387
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd",
+     "log2_rop": 141.6,
+     "beta": 371
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_hybrid",
+     "log2_rop": 141.6,
+     "beta": 371
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 276,
+     "beta": 387
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual",
+     "log2_rop": 150.7,
+     "beta": 403
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual_hybrid",
+     "log2_rop": 147.4,
+     "beta": 390
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bkw",
+     "log2_rop": 183,
+     "beta": null
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "usvp",
+     "log2_rop": 102.6,
+     "beta": 387
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd",
+     "log2_rop": 103.4,
+     "beta": 387
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd_hybrid",
+     "log2_rop": 103.4,
+     "beta": 387
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 237.1,
+     "beta": 387
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "dual",
+     "log2_rop": 107.1,
+     "beta": 404
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "dual_hybrid",
+     "log2_rop": 106,
+     "beta": 400
+    }
+   ],
+   "reference": {
+    "core_svp": 112,
+    "core_svp_primal": 112,
+    "core_svp_dual": 112,
+    "adps16_min": 113
+   }
+  },
+  "AFS-MLKEM-3": {
+   "source": "results/afs_security.csv",
+   "estimator_commit": "7d59f866655362ea8eab803dbc833710c2bc362a",
+   "rows": [
+    {
+     "model": "ADPS16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bkw",
+     "log2_rop": 260.9,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "usvp",
+     "log2_rop": 179.3,
+     "beta": 614
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd",
+     "log2_rop": 180.1,
+     "beta": 614
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 180.1,
+     "beta": 614
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 417,
+     "beta": 615
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual",
+     "log2_rop": 185.7,
+     "beta": 636
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual_hybrid",
+     "log2_rop": 173.2,
+     "beta": 593
+    },
+    {
+     "model": "MATZOV",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bkw",
+     "log2_rop": 260.9,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "usvp",
+     "log2_rop": 202.2,
+     "beta": 614
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd",
+     "log2_rop": 198.4,
+     "beta": 596
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_hybrid",
+     "log2_rop": 198.4,
+     "beta": 596
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 417,
+     "beta": 615
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual",
+     "log2_rop": 210.9,
+     "beta": 641
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual_hybrid",
+     "log2_rop": 195.5,
+     "beta": 585
+    },
+    {
+     "model": "BDGL16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bkw",
+     "log2_rop": 260.9,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "usvp",
+     "log2_rop": 209.2,
+     "beta": 614
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd",
+     "log2_rop": 203.5,
+     "beta": 591
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 203.5,
+     "beta": 591
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 417,
+     "beta": 615
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual",
+     "log2_rop": 215.7,
+     "beta": 636
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual_hybrid",
+     "log2_rop": 200.5,
+     "beta": 584
+    },
+    {
+     "model": "GJ21",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bkw",
+     "log2_rop": 260.9,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "usvp",
+     "log2_rop": 209.3,
+     "beta": 614
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd",
+     "log2_rop": 205.5,
+     "beta": 597
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_hybrid",
+     "log2_rop": 205.5,
+     "beta": 597
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 417,
+     "beta": 615
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual",
+     "log2_rop": 218.3,
+     "beta": 642
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual_hybrid",
+     "log2_rop": 202.2,
+     "beta": 585
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bkw",
+     "log2_rop": 260.9,
+     "beta": null
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "usvp",
+     "log2_rop": 162.7,
+     "beta": 614
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd",
+     "log2_rop": 163.6,
+     "beta": 614
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd_hybrid",
+     "log2_rop": 163.6,
+     "beta": 614
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 415,
+     "beta": 615
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "dual",
+     "log2_rop": 168.5,
+     "beta": 636
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "dual_hybrid",
+     "log2_rop": 158.5,
+     "beta": 598
+    }
+   ],
+   "reference": {
+    "core_svp": 178,
+    "core_svp_primal": 179,
+    "core_svp_dual": 178,
+    "adps16_min": 173.2
+   }
+  },
+  "AFS-MLKEM-5": {
+   "source": "results/afs_security.csv",
+   "estimator_commit": "7d59f866655362ea8eab803dbc833710c2bc362a",
+   "rows": [
+    {
+     "model": "ADPS16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bkw",
+     "log2_rop": 326,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "usvp",
+     "log2_rop": 242.7,
+     "beta": 831
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd",
+     "log2_rop": 243.5,
+     "beta": 831
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 243.5,
+     "beta": 831
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 528.1,
+     "beta": 831
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual",
+     "log2_rop": 250.5,
+     "beta": 858
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual_hybrid",
+     "log2_rop": 231.7,
+     "beta": 793
+    },
+    {
+     "model": "MATZOV",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bkw",
+     "log2_rop": 326,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "usvp",
+     "log2_rop": 263.2,
+     "beta": 831
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd",
+     "log2_rop": 259.2,
+     "beta": 813
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_hybrid",
+     "log2_rop": 259.2,
+     "beta": 813
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 528.1,
+     "beta": 831
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual",
+     "log2_rop": 275.2,
+     "beta": 870
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual_hybrid",
+     "log2_rop": 253.4,
+     "beta": 792
+    },
+    {
+     "model": "BDGL16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bkw",
+     "log2_rop": 326,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "usvp",
+     "log2_rop": 273,
+     "beta": 831
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd",
+     "log2_rop": 267,
+     "beta": 807
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 267,
+     "beta": 807
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 528.1,
+     "beta": 831
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual",
+     "log2_rop": 280.9,
+     "beta": 858
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual_hybrid",
+     "log2_rop": 259.3,
+     "beta": 784
+    },
+    {
+     "model": "GJ21",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bkw",
+     "log2_rop": 326,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "usvp",
+     "log2_rop": 270.9,
+     "beta": 831
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd",
+     "log2_rop": 266.8,
+     "beta": 813
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_hybrid",
+     "log2_rop": 266.8,
+     "beta": 813
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 528.1,
+     "beta": 831
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual",
+     "log2_rop": 283,
+     "beta": 870
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual_hybrid",
+     "log2_rop": 259.3,
+     "beta": 786
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bkw",
+     "log2_rop": 326,
+     "beta": null
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "usvp",
+     "log2_rop": 220.2,
+     "beta": 831
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd",
+     "log2_rop": 221.1,
+     "beta": 831
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd_hybrid",
+     "log2_rop": 221.1,
+     "beta": 831
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 528.1,
+     "beta": 831
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "dual",
+     "log2_rop": 227.4,
+     "beta": 858
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "dual_hybrid",
+     "log2_rop": 211.7,
+     "beta": 798
+    }
+   ],
+   "reference": {
+    "core_svp": 241,
+    "core_svp_primal": 243,
+    "core_svp_dual": 241,
+    "adps16_min": 231.7
+   }
+  },
+  "Maul512": {
+   "source": "results/maul_security.csv",
+   "estimator_commit": "7d59f866655362ea8eab803dbc833710c2bc362a",
+   "rows": [
+    {
+     "model": "ADPS16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bkw",
+     "log2_rop": 158.3,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "usvp",
+     "log2_rop": 99,
+     "beta": 339
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd",
+     "log2_rop": 99.8,
+     "beta": 339
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 99.8,
+     "beta": 339
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 210.9,
+     "beta": 339
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual",
+     "log2_rop": 103.4,
+     "beta": 354
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual_hybrid",
+     "log2_rop": 97.2,
+     "beta": 333
+    },
+    {
+     "model": "MATZOV",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bkw",
+     "log2_rop": 158.3,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "usvp",
+     "log2_rop": 125.3,
+     "beta": 339
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd",
+     "log2_rop": 122.2,
+     "beta": 324
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_hybrid",
+     "log2_rop": 122.2,
+     "beta": 324
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 237.3,
+     "beta": 339
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual",
+     "log2_rop": 129.6,
+     "beta": 351
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual_hybrid",
+     "log2_rop": 121.9,
+     "beta": 323
+    },
+    {
+     "model": "BDGL16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bkw",
+     "log2_rop": 158.3,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "usvp",
+     "log2_rop": 128.3,
+     "beta": 339
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd",
+     "log2_rop": 123.6,
+     "beta": 320
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 123.6,
+     "beta": 320
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 240.3,
+     "beta": 339
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual",
+     "log2_rop": 132.8,
+     "beta": 354
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual_hybrid",
+     "log2_rop": 123.8,
+     "beta": 322
+    },
+    {
+     "model": "GJ21",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bkw",
+     "log2_rop": 158.3,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "usvp",
+     "log2_rop": 131.7,
+     "beta": 339
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd",
+     "log2_rop": 128.6,
+     "beta": 326
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_hybrid",
+     "log2_rop": 128.7,
+     "beta": 326
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 243.7,
+     "beta": 339
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual",
+     "log2_rop": 136.1,
+     "beta": 351
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual_hybrid",
+     "log2_rop": 127.3,
+     "beta": 318
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bkw",
+     "log2_rop": 158.3,
+     "beta": null
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "usvp",
+     "log2_rop": 89.8,
+     "beta": 339
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd",
+     "log2_rop": 90.7,
+     "beta": 339
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd_hybrid",
+     "log2_rop": 90.7,
+     "beta": 339
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 201.8,
+     "beta": 339
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "dual",
+     "log2_rop": 93.8,
+     "beta": 354
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "dual_hybrid",
+     "log2_rop": 88.8,
+     "beta": 335
+    }
+   ],
+   "reference": {
+    "core_svp": 98,
+    "core_svp_primal": 99,
+    "core_svp_dual": 98,
+    "adps16_min": 97.2
+   }
+  },
+  "Maul768": {
+   "source": "results/maul_security.csv",
+   "estimator_commit": "7d59f866655362ea8eab803dbc833710c2bc362a",
+   "rows": [
+    {
+     "model": "ADPS16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bkw",
+     "log2_rop": 235.3,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "usvp",
+     "log2_rop": 163.5,
+     "beta": 560
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd",
+     "log2_rop": 164.4,
+     "beta": 561
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 164.4,
+     "beta": 561
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 386.9,
+     "beta": 561
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual",
+     "log2_rop": 169.4,
+     "beta": 580
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual_hybrid",
+     "log2_rop": 157.7,
+     "beta": 540
+    },
+    {
+     "model": "MATZOV",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bkw",
+     "log2_rop": 235.3,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "usvp",
+     "log2_rop": 187.2,
+     "beta": 560
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd",
+     "log2_rop": 183.6,
+     "beta": 544
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_hybrid",
+     "log2_rop": 183.6,
+     "beta": 544
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 410.6,
+     "beta": 561
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual",
+     "log2_rop": 195,
+     "beta": 584
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual_hybrid",
+     "log2_rop": 180.8,
+     "beta": 530
+    },
+    {
+     "model": "BDGL16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bkw",
+     "log2_rop": 235.3,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "usvp",
+     "log2_rop": 193.4,
+     "beta": 560
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd",
+     "log2_rop": 188.1,
+     "beta": 538
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 188.1,
+     "beta": 538
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 416.8,
+     "beta": 561
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual",
+     "log2_rop": 199.3,
+     "beta": 580
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual_hybrid",
+     "log2_rop": 184.4,
+     "beta": 527
+    },
+    {
+     "model": "GJ21",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bkw",
+     "log2_rop": 235.3,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "usvp",
+     "log2_rop": 194.2,
+     "beta": 560
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd",
+     "log2_rop": 190.6,
+     "beta": 544
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_hybrid",
+     "log2_rop": 190.6,
+     "beta": 544
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 417.6,
+     "beta": 561
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual",
+     "log2_rop": 202.1,
+     "beta": 584
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual_hybrid",
+     "log2_rop": 186.3,
+     "beta": 528
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bkw",
+     "log2_rop": 235.3,
+     "beta": null
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "usvp",
+     "log2_rop": 148.4,
+     "beta": 560
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd",
+     "log2_rop": 149.3,
+     "beta": 561
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd_hybrid",
+     "log2_rop": 149.3,
+     "beta": 561
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 371.7,
+     "beta": 561
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "dual",
+     "log2_rop": 153.7,
+     "beta": 580
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "dual_hybrid",
+     "log2_rop": 143.7,
+     "beta": 542
+    }
+   ],
+   "reference": {
+    "core_svp": 162,
+    "core_svp_primal": 164,
+    "core_svp_dual": 162,
+    "adps16_min": 157.7
+   }
+  },
+  "Maul1024": {
+   "source": "results/maul_security.csv",
+   "estimator_commit": "7d59f866655362ea8eab803dbc833710c2bc362a",
+   "rows": [
+    {
+     "model": "ADPS16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bkw",
+     "log2_rop": 296,
+     "beta": null
+    },
+    {
+     "model": "ADPS16",
+     "attack": "usvp",
+     "log2_rop": 225.1,
+     "beta": 771
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd",
+     "log2_rop": 225.8,
+     "beta": 770
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 225.8,
+     "beta": 770
+    },
+    {
+     "model": "ADPS16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 569,
+     "beta": 771
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual",
+     "log2_rop": 232.4,
+     "beta": 796
+    },
+    {
+     "model": "ADPS16",
+     "attack": "dual_hybrid",
+     "log2_rop": 214.1,
+     "beta": 733
+    },
+    {
+     "model": "MATZOV",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bkw",
+     "log2_rop": 296,
+     "beta": null
+    },
+    {
+     "model": "MATZOV",
+     "attack": "usvp",
+     "log2_rop": 246.4,
+     "beta": 771
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd",
+     "log2_rop": 242.5,
+     "beta": 754
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_hybrid",
+     "log2_rop": 242.5,
+     "beta": 754
+    },
+    {
+     "model": "MATZOV",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 590.4,
+     "beta": 771
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual",
+     "log2_rop": 257,
+     "beta": 805
+    },
+    {
+     "model": "MATZOV",
+     "attack": "dual_hybrid",
+     "log2_rop": 235.3,
+     "beta": 727
+    },
+    {
+     "model": "BDGL16",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bkw",
+     "log2_rop": 296,
+     "beta": null
+    },
+    {
+     "model": "BDGL16",
+     "attack": "usvp",
+     "log2_rop": 255.4,
+     "beta": 771
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd",
+     "log2_rop": 249.6,
+     "beta": 748
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_hybrid",
+     "log2_rop": 249.6,
+     "beta": 748
+    },
+    {
+     "model": "BDGL16",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 599.3,
+     "beta": 771
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual",
+     "log2_rop": 262.8,
+     "beta": 796
+    },
+    {
+     "model": "BDGL16",
+     "attack": "dual_hybrid",
+     "log2_rop": 242.4,
+     "beta": 725
+    },
+    {
+     "model": "GJ21",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "bkw",
+     "log2_rop": 296,
+     "beta": null
+    },
+    {
+     "model": "GJ21",
+     "attack": "usvp",
+     "log2_rop": 253.9,
+     "beta": 771
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd",
+     "log2_rop": 250,
+     "beta": 754
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_hybrid",
+     "log2_rop": 250,
+     "beta": 754
+    },
+    {
+     "model": "GJ21",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 597.9,
+     "beta": 771
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual",
+     "log2_rop": 264.6,
+     "beta": 805
+    },
+    {
+     "model": "GJ21",
+     "attack": "dual_hybrid",
+     "log2_rop": 242.9,
+     "beta": 727
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "arora-gb",
+     "log2_rop": null,
+     "beta": null
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bkw",
+     "log2_rop": 296,
+     "beta": null
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "usvp",
+     "log2_rop": 204.3,
+     "beta": 771
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd",
+     "log2_rop": 205.1,
+     "beta": 770
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd_hybrid",
+     "log2_rop": 205.1,
+     "beta": 770
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "bdd_mitm_hybrid",
+     "log2_rop": 548.2,
+     "beta": 771
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "dual",
+     "log2_rop": 210.9,
+     "beta": 796
+    },
+    {
+     "model": "ADPS16-quantum",
+     "attack": "dual_hybrid",
+     "log2_rop": 196.6,
+     "beta": 742
+    }
+   ],
+   "reference": {
+    "core_svp": 224,
+    "core_svp_primal": 226,
+    "core_svp_dual": 224,
+    "adps16_min": 214.1
+   }
+  }
+ },
+ "g6k": {
+  "source_predicted": "results/predict_kyberlike.txt (estimator/predict_kyberlike.sage: LWE.primal_usvp, q = 3329, CBD(3), m = n; ADPS16 and MATZOV give the same beta)",
+  "source_measured": "results/g6k_kyberlike_summary.csv (kyberlike/g6k_kyberlike.py, extra_dim4free 12)",
+  "q": 3329,
+  "eta": 3,
+  "predicted": [
+   {
+    "n": 90,
+    "beta": 40
+   },
+   {
+    "n": 100,
+    "beta": 40
+   },
+   {
+    "n": 110,
+    "beta": 40
+   },
+   {
+    "n": 120,
+    "beta": 42
+   },
+   {
+    "n": 130,
+    "beta": 53
+   },
+   {
+    "n": 140,
+    "beta": 63
+   },
+   {
+    "n": 150,
+    "beta": 72
+   },
+   {
+    "n": 160,
+    "beta": 81
+   },
+   {
+    "n": 170,
+    "beta": 90
+   },
+   {
+    "n": 180,
+    "beta": 98
+   },
+   {
+    "n": 190,
+    "beta": 107
+   },
+   {
+    "n": 200,
+    "beta": 116
+   },
+   {
+    "n": 210,
+    "beta": 125
+   },
+   {
+    "n": 220,
+    "beta": 134
+   }
+  ],
+  "measured": [
+   {
+    "n": 50,
+    "seed": 1,
+    "threads": 4,
+    "beta": 10,
+    "time_s": 0.2,
+    "recovered": true
+   },
+   {
+    "n": 120,
+    "seed": 1,
+    "threads": 16,
+    "beta": 48,
+    "time_s": 283.4,
+    "recovered": true
+   },
+   {
+    "n": 120,
+    "seed": 2,
+    "threads": 16,
+    "beta": 50,
+    "time_s": 416.9,
+    "recovered": true
+   },
+   {
+    "n": 120,
+    "seed": 3,
+    "threads": 16,
+    "beta": 49,
+    "time_s": 354.7,
+    "recovered": true
+   },
+   {
+    "n": 130,
+    "seed": 1,
+    "threads": 16,
+    "beta": 53,
+    "time_s": 1252.4,
+    "recovered": true
+   },
+   {
+    "n": 130,
+    "seed": 2,
+    "threads": 16,
+    "beta": 53,
+    "time_s": 1328.6,
+    "recovered": true
+   },
+   {
+    "n": 130,
+    "seed": 3,
+    "threads": 16,
+    "beta": 53,
+    "time_s": 1255.0,
+    "recovered": true
+   },
+   {
+    "n": 140,
+    "seed": 1,
+    "threads": 16,
+    "beta": 57,
+    "time_s": 3278.5,
+    "recovered": true
+   },
+   {
+    "n": 140,
+    "seed": 2,
+    "threads": 16,
+    "beta": 54,
+    "time_s": 2027.5,
+    "recovered": true
+   },
+   {
+    "n": 140,
+    "seed": 3,
+    "threads": 16,
+    "beta": 57,
+    "time_s": 3226.2,
+    "recovered": true
+   },
+   {
+    "n": 150,
+    "seed": 1,
+    "threads": 16,
+    "beta": 66,
+    "time_s": 10324.9,
+    "recovered": true
+   },
+   {
+    "n": 150,
+    "seed": 2,
+    "threads": 16,
+    "beta": 61,
+    "time_s": 6519.0,
+    "recovered": true
+   },
+   {
+    "n": 150,
+    "seed": 3,
+    "threads": 16,
+    "beta": 70,
+    "time_s": 14856.9,
+    "recovered": true
+   }
+  ]
+ }
+}
