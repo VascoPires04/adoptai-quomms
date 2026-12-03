@@ -181,3 +181,10 @@ td .tg.mat{color:var(--mu);font-weight:400}
  .inf{margin-left:2px}.inf button{width:15px;height:15px;position:relative;overflow:visible}.inf button::after{content:"";position:absolute;inset:-12px}
  .intog{min-height:48px}
 }
+
+/* phones: several points under one tap */
+.cands{display:flex;flex-direction:column;gap:6px;padding:10px 4px 2px}
+.cands span{font-size:12px;color:var(--mu)}
+.cands button{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;background:var(--bg);border:1px solid var(--ln2);color:var(--tx);font:500 13.5px "IBM Plex Sans",system-ui,sans-serif;text-align:left;cursor:pointer;border-radius:4px}
+.cands button i{width:10px;height:10px;border-radius:50%;flex:none}
+.cands button:active{background:var(--fill-ghost-hover,#1c242a)}

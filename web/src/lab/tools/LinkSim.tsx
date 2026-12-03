@@ -245,11 +245,19 @@ function Picker({ anim, still, sel, toggle }: { anim: SimItem[]; still: SimItem[
   </details>
 }
 
-export function LinkSim({ items, prof }: { items: SimItem[]; prof: LinkProfile }) {
+/** Starting link for each scene. GEO and LEO are the Calculator's presets (2.4 kbps, 270 ms and 20 ms); the others are our own
+ *  starting values, not measurements: line-of-sight links 5 ms, a small HF modem 2.4 kbps, 10 ms. Every slider stays free. */
+export const SCENE_LINK: Record<Scene, { R: number; t_p: number }> = {
+  geo: { R: 2400, t_p: 0.27 }, leo: { R: 2400, t_p: 0.02 }, air: { R: 2400, t_p: 0.27 }, drone: { R: 9600, t_p: 0.005 }, hf: { R: 2400, t_p: 0.01 },
+  fa: { R: 9600, t_p: 0.005 }, fw: { R: 9600, t_p: 0.005 }, fs: { R: 9600, t_p: 0.005 },
+}
+
+export function LinkSim({ items, prof, onScene }: { items: SimItem[]; prof: LinkProfile; onScene?: (link: { R: number; t_p: number }) => void }) {
   const box = useRef<HTMLDivElement>(null)
   const wide = useWide(box), narrow = wide < 520
   const [mode, setMode] = useState<'cmp' | 'one'>('cmp')
-  const [scene, setScene] = useState<Scene>('geo')
+  const [scene, setSceneRaw] = useState<Scene>('geo')
+  const setScene = (sc: Scene) => { setSceneRaw(sc); onScene?.(SCENE_LINK[sc]) }
   const [speed, setSpeed] = useState('auto')
   const plans = useMemo(() => new Map(items.map((it) => [it.key, plan(it)])), [items])
   const anim = items.filter((it) => plans.get(it.key))
