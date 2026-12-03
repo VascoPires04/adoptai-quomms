@@ -129,6 +129,27 @@ export function loadM13(): Promise<M13Data> {
   return m13Promise
 }
 
+// ---------------------------------------------------------------- toy run, Alice & Bob step (M12 rows, built by api/build_toy_roadmap.py)
+export interface ToyRow {
+  d: number; b: number; log2_N: number; N: number; grover_iterations: number; logical_qubits_prelayout: number
+  toffoli_per_iteration: number; cx_per_iteration: number; physical_qubits: number; runtime_hours: number; code_distance: number
+  anb_status: string; first_generation: string | null; counts_label: string; physical_label: string; roadmap_label: string
+}
+export interface Generation { generation: string; year: number; physical_qubits: number; logical_qubits: number | null }
+export interface ToyData {
+  source: string; memory_model: string; error_budget: number; estimator: string; roadmap: { source: string; accessed: string }
+  roadmap_label: string; generations: Generation[]; rows: ToyRow[]
+}
+let toyPromise: Promise<ToyData> | null = null
+export function loadToy(): Promise<ToyData> {
+  toyPromise ??= import('./quantum_toy.json').then((m) => m.default as unknown as ToyData)
+  return toyPromise
+}
+/** The precomputed Alice & Bob row for a toy run, only when it is the same circuit (same d, b, N and logical qubits). */
+export function pickToy(t: ToyData, d: number, b: number, N: number, logicalQubits: number): ToyRow | null {
+  return t.rows.find((r) => r.d === d && r.b === b && r.N === N && r.logical_qubits_prelayout === logicalQubits) ?? null
+}
+
 // ---------------------------------------------------------------- choices
 export const SCHEMES: [string, string][] = [
   ['ML-KEM', 'ML-KEM'], ['AFS-MLKEM', 'AFS-MLKEM'], ['Maul', 'Maul (DAKE)'], ['FrodoKEM', 'FrodoKEM'],
