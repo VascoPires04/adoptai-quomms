@@ -5,6 +5,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { confirmsOnlyInOptional, forward, withOptional, type ProtocolRow } from '../../lib/linkModel'
 import { hybrid } from '../../lib/hybrid'
+import { classicalRef } from '../../lib/classical'
 import { Nav } from '../../shared/Nav'
 import { Hint, Tour, tourSeen, type TourStep } from '../../shared/Tour'
 
@@ -292,8 +293,8 @@ export function Calculator() {
   const levelNote = lower ? <span className="lvn">{`ML-KEM at the same level: ${ybits(mlkem!.d, S).toFixed(S.met === 'svp' ? 0 : 1)} bits`}</span> : null
   // one or two sentences behind the ⓘ of each number
   const INFO: Record<string, string> = {
-    'Handshake': 'All the bytes the key exchange sends, before packet headers. The line below adds the headers.',
-    'Time to key': "How long until both sides share the key: every message up to the one that confirms it, at your link's rate and delay.",
+    'Handshake': 'All the bytes the key exchange sends, before packet headers. The line below adds the headers. Classical: an ECDH exchange with ECDSA signatures on the NIST curve of the same level (P-256, P-384 or P-521), three messages, no pre-shared key, no certificates. An estimate of ours; a quantum computer large enough breaks it.',
+    'Time to key': "How long until both sides share the key: every message up to the one that confirms it, at your link's rate and delay. Classical: the same exchange as in Handshake, on the same link.",
     'Security': S.met === 'svp' ? 'Core-SVP: the cost, in bits, of one shortest-vector search at the block size the cheapest attack needs. A standard figure for comparing parameter sets, not the full attack cost. Higher is harder to break.'
       : S.met === 'adps' ? 'Cost of the cheapest attack from the lattice-estimator (ADPS16 model), in bits. Higher is harder to break.'
         : "Lower end of the lattice-estimator's cost-model band, in bits. Higher is harder to break.",
@@ -303,11 +304,12 @@ export function Calculator() {
   const Info = ({ k }: { k: string }) => <span className={info === k ? 'inf on' : 'inf'}>
     <button type="button" aria-label={`About ${k}`} onClick={(e) => { e.stopPropagation(); setInfo(info === k ? null : k) }}>i</button>
     <span className="pop" role="tooltip">{INFO[k]}</span></span>
+  const cls = classicalRef(D.level, { R: S.R, t_p: S.T, P: S.P, h: S.h, p: S.p, r: S.r, resend_unit: S.unit, framing: S.framing })
   const kv: [string, ReactNode, string, ReactNode, string][] = [
-    ['Handshake', fB(D.total), 'B', `${fB(R.bytes)} B on the wire with headers` + (base ? (D.id === base.d.id ? ' · the baseline' : ` · baseline ${fB(base.d.total)} B`) : '')
+    ['Handshake', fB(D.total), 'B', `${fB(R.bytes)} B on the wire with headers`
       + (salted ? ` · all-salted variant +${fB(salted.total - D.total)} B` : '') + (D.viaOpt ? ' · includes the optional message 3' : '') + (S.kx === 'hyb' ? ' · includes 2 × 32 B X25519' : ''), LT[D.labels?.total] || 's'],
     ['Time to key', ge + fT(R.tkey ?? R.tkeyOpt ?? R.ths).replace(' s', ''), 's',
-      R.tkey != null ? (D.viaOpt ? 'counts the optional message 3, the only one that confirms the key' : base && D.id === base.d.id ? (D.split_assumed ? 'message order assumed, as in pMAKE' : '') : base && base.r.tkey == null ? `baseline ≥ ${fT(base.r.ths)} (full handshake)` : base ? `baseline ${ge}${fT(base.r.tkey)}` : 'until the key is confirmed')
+      R.tkey != null ? (D.viaOpt ? 'counts the optional message 3, the only one that confirms the key' : base && D.id === base.d.id ? (D.split_assumed ? 'message order assumed, as in pMAKE' : '') : 'until the key is confirmed')
         : D.viaOpt ? 'counts the optional message 3, the only one that confirms the key'
         : (isFrodo(D) ? 'no paper prints a FrodoKEM AKE' : 'the paper gives no split per message') + ': full handshake, lower bound' + (S.unit === 'message' && S.p > 0 ? ', packet resends' : ''), 'e'],
     ['Security', ybits(D, S).toFixed(D.lo && S.met !== 'svp' ? 1 : 0), 'bits', <><span title={S.met === 'svp' ? 'Core-SVP: the cost of one shortest-vector search at the block size the cheapest attack needs. A conservative figure used to compare parameter sets, not a full attack cost.' : 'Full attack cost from the lattice-estimator, in log2 of operations.'}>{(S.met === 'svp' ? 'Core-SVP, classical' : S.met === 'adps' ? 'ADPS16, cheapest attack' : 'lower end of the MATZOV/BDGL16/GJ21 band') + (S.shrink ? ` · −${S.shrink} margin` : '')}</span>{levelNote}{paperNote}{S.kx === 'hyb' && <span className="lvn">X25519 adds a classical fallback</span>}</>, 'e'],
@@ -422,7 +424,8 @@ export function Calculator() {
           ? kv.map((k, i) => <div className="k" key={k[0]}><div className="cap"><span>{k[0]}<Info k={k[0]} /></span>{i === 0 || i === 4 ? null : <Tag k="e" />}</div>
             <div className="kv" style={{ color: 'var(--mu)', opacity: 0.45 }}>—<small>{k[2]}</small></div><div className="ks">{i === 0 && ran ? `${TAP} a point in the chart to see its numbers` : ''}</div></div>)
           : kv.map((k, i) => <div className={i === 1 ? 'k sel' : 'k'} key={k[0]}><div className="cap"><span>{k[0]}<Info k={k[0]} /></span><Tag k={k[4]} /></div>
-            <div className="kv">{k[1]}<small>{k[2]}</small></div><div className="ks">{k[3]}</div></div>)}</div>
+            <div className="kv">{k[1]}<small>{k[2]}</small></div><div className="ks">{k[3]}</div>
+            <div className={i < 2 && cls ? 'kf' : 'kf no'}><span>Classical</span><b>{i === 0 && cls ? <>{fB(cls.total)} B</> : i === 1 && cls ? <>{ge}{fT(cls.tkey)}</> : '-'}</b></div></div>)}</div>
         <div className="grid">
           <div className="pn" id="tz-chart"><div className="ph" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 14, flexWrap: 'wrap' }}>
             <div style={{ minWidth: 0 }}><h3 id="ctit">{chartTitle}</h3><p id="csub" hidden /></div>
