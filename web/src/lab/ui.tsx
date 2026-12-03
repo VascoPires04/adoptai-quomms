@@ -52,10 +52,10 @@ export function Select<T extends string>({ value, options, onChange }:
     {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
 }
 
-export interface Kpi { cap: string; value: ReactNode; unit?: string; label: Label; sub?: ReactNode; tag?: string }
+export interface Kpi { cap: string; value: ReactNode; unit?: string; label?: Label; sub?: ReactNode; tag?: string }
 export function Kpis({ items }: { items: Kpi[] }) {
   return <div className="kp">{items.map((k) =>
-    <div className="k" key={k.cap}><div className="cap"><span>{k.cap}</span><Tag label={k.label} text={k.tag} /></div>
+    <div className="k" key={k.cap}><div className="cap"><span>{k.cap}</span>{k.label && <Tag label={k.label} text={k.tag} />}</div>
       <div className="kv">{k.value}<small>{k.unit}</small></div><div className="ks">{k.sub}</div></div>)}</div>
 }
 
