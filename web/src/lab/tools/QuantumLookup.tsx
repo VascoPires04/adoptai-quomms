@@ -242,7 +242,9 @@ export function Assumptions({ d, d13, s }: { d: M11Data; d13: M13Data; s: M11Sel
     <p>Enumeration search: the circuit is our own enumeration oracle (quantum/tag_oracle.py), with counts from its closed form, costed by the same estimator for one Grover step. The number of steps comes from a published enumeration fit.</p>
     <p>Years are that time per step times the number of Grover steps, divided by 3.156 × 10<sup>7</sup> seconds; every row was computed beforehand, so nothing runs when you change a control.</p>
     <h4>Gate count (sieve search)</h4>
-    <p>One CX count is used: the base count, with Gidney's adder rule. Sensitivity (assumed): all CX × 0.5 to × 2 gives {q(h) === q(x2) ? `about ${q(h)}` : `${q(h)} to ${q(x2)}`} physical qubits and {t(h)} to {t(x2)} per Grover step; without the multipliers' inner adders, {q(nm)} qubits and {t(nm)} per step. Years are given for the base count only.</p>
+    <p>One CX count is used: the base count, with Gidney's adder rule. {[h, x2, nm].every((v) => v.phys.physical_qubits == null && v.phys.serial_runtime_s_per_iteration == null)
+      ? <>Sensitivity (assumed): with all CX × 0.5 to × 2, or without the multipliers' inner adders, the estimator still gives no number for this row.</>
+      : <>Sensitivity (assumed): all CX × 0.5 to × 2 gives {q(h) === q(x2) ? `about ${q(h)}` : `${q(h)} to ${q(x2)}`} physical qubits and {t(h)} to {t(x2)} per Grover step; without the multipliers' inner adders, {q(nm)} qubits and {t(nm)} per step. Years are given for the base count only.</>}</p>
     <h4>Other outputs for this row (sieve search)</h4>
     <p>Toffoli gates per Grover step: <Num x={r.logical_toffoli_per_iteration} />. CX gates per Grover step: <Num x={r.logical_cx_per_iteration} />. Code distance: {base.codeDistance ?? 'unknown'}. List searched |C| = <Num x={r.candidate_list_size} />. Labels: <Tag label="estimated" />{base.phys.unknown_reason ? <> Physical numbers <Tag label={lab(base.phys.label)} />: {base.phys.unknown_reason}.</> : null}</p>
     <h4>Block size</h4>
