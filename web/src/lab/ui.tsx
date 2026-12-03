@@ -173,3 +173,17 @@ export function Legend({ items }: { items: [string, string, boolean?][] }) {
   return <div className="row" style={{ fontSize: 11, color: 'var(--mu)', gap: 18 }}>
     {items.map(([c, l, o]) => <span key={l}><span style={{ color: c }}>{o ? '○' : '●'}</span> {l}</span>)}</div>
 }
+
+/** Width of a box in CSS pixels (0 until measured, or while it is hidden). Charts use it to draw at the size they are shown. */
+export function useBoxWidth(): [React.RefObject<HTMLDivElement | null>, number] {
+  const ref = useRef<HTMLDivElement>(null)
+  const [w, setW] = useState(0)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(([e]) => setW(Math.round(e.contentRect.width)))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return [ref, w]
+}

@@ -170,3 +170,14 @@ td .tg.mat{color:var(--mu);font-weight:400}
 .kf span{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ac2)}
 .kf b{font-size:14px;font-weight:600;color:color-mix(in srgb,var(--ac2) 75%,var(--tx));font-variant-numeric:tabular-nums;white-space:nowrap}
 .kf.no b{color:var(--mu);font-weight:400;opacity:.6}
+
+/* phones: finger-sized targets */
+@media(max-width:700px){
+ .seg button{min-height:40px}
+ .lim{gap:10px;margin-bottom:6px}.lim>label,.lim>span:first-of-type{min-height:36px;display:flex;align-items:center}
+ .lim input[type=checkbox]{width:22px;height:22px}
+ .lim input[type=number]{min-height:36px;width:72px;font-size:16px}
+ select,input[type=text]{min-height:40px;font-size:16px}
+ .inf{margin-left:2px}.inf button{width:15px;height:15px;position:relative;overflow:visible}.inf button::after{content:"";position:absolute;inset:-12px}
+ .intog{min-height:48px}
+}

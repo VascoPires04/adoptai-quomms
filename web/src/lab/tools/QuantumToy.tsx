@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useJob } from '../api'
 import { loadToy, pickToy, type ToyData, type ToyRow } from '../data/quantumLookup'
-import { Field, fB, fT, Kpis, Legend, Num, Range, Seg, Tag } from '../ui'
+import { Field, fB, fT, Kpis, Legend, Num, Range, Seg, Tag, useBoxWidth } from '../ui'
 
 interface P { d: number; q: number; b: number; N: 4 | 8 | 16 | 32; seed: number; simulate: boolean; extra_iterations: number }
 interface Result {
@@ -176,14 +176,18 @@ function ToyFlow({ phase, ins, outs, sub, onDone }: { phase: Phase; ins: string[
 
 /** Physical qubits needed against the Alice & Bob roadmap, log scale. Horizontal lines run across from the left. */
 export function RoadmapChart({ toy, lines, height = 280, reveal = true }: { toy: ToyData; lines: RoadLine[]; height?: number; reveal?: boolean }) {
-  const W = 640, pl = 54, pr = 150, pt = 12, pb = 30, H = height
+  // on a phone the drawing is made at the width it is shown, so the axis text stays at its real size,
+  // and the line names (already in the legend underneath) leave the right margin
+  const [box, cw] = useBoxWidth()
+  const narrow = cw > 0 && cw < 520
+  const W = narrow ? Math.max(300, cw) : 640, pl = 54, pr = narrow ? 16 : 150, pt = 12, pb = 30, H = height
   const gens = toy.generations
   const hiV = Math.max(...gens.map((g) => g.physical_qubits), ...lines.map((l) => l.value))
   const hi = Math.max(5, Math.ceil(Math.log10(hiV))), lo = 1
   const X = (y: number) => pl + 14 + ((y - 2026) / 8) * (W - pl - pr - 28)
   const Y = (v: number) => pt + (1 - (Math.log10(v) - lo) / (hi - lo)) * (H - pt - pb)
   const ticks: number[] = []; for (let e = lo; e <= hi; e++) ticks.push(e)
-  return <div className="q-chart" style={{ marginTop: 14 }}>
+  return <div className="q-chart" style={{ marginTop: 14 }} ref={box}>
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Physical qubits on a log scale for each Alice and Bob machine from 2026 to 2034, with the estimate for the toy run as a horizontal line">
       {ticks.map((e) => <g key={e}><line x1={pl} x2={W - pr + 8} y1={Y(10 ** e)} y2={Y(10 ** e)} stroke={GRID} />
         <text x={pl - 8} y={Y(10 ** e) + 4} textAnchor="end" fill={MU} fontSize="10.5">10<tspan dy="-5" fontSize="8">{e}</tspan></text></g>)}
@@ -192,8 +196,8 @@ export function RoadmapChart({ toy, lines, height = 280, reveal = true }: { toy:
       <clipPath id={`rm-${height}`}><rect x={pl} y={0} height={H} style={{ width: reveal ? W : 0, transition: 'width .7s ease' }} /></clipPath>
       {lines.map((l) => <g key={l.name} clipPath={`url(#rm-${height})`}>
         <line x1={pl} x2={W - pr + 8} y1={Y(l.value)} y2={Y(l.value)} stroke={l.color} strokeWidth="2" strokeDasharray="6 4" />
-        <text x={W - pr + 14} y={Y(l.value) + (l.sub ? -1 : 4)} fill={l.color} fontSize="11" fontWeight="600">{l.name}</text>
-        {l.sub && <text x={W - pr + 14} y={Y(l.value) + 12} fill={l.color} fontSize="10.5">{l.sub}</text>}
+        {!narrow && <text x={W - pr + 14} y={Y(l.value) + (l.sub ? -1 : 4)} fill={l.color} fontSize="11" fontWeight="600">{l.name}</text>}
+        {!narrow && l.sub && <text x={W - pr + 14} y={Y(l.value) + 12} fill={l.color} fontSize="10.5">{l.sub}</text>}
       </g>)}
       <polyline fill="none" stroke={ROAD} strokeWidth="2.2" points={gens.map((g) => `${X(g.year)},${Y(g.physical_qubits)}`).join(' ')} />
       {gens.map((g) => <g key={g.generation}>

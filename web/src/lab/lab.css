@@ -369,3 +369,11 @@ input.bad{border-color:var(--bad)!important;outline:1px solid var(--bad)}
  .fl-h.in{order:1}.fl-c.in{order:2}.fl-ab{order:3}.fl-h.out{order:4}.fl-c.out{order:5}
  .fl-c.out .fl-n:last-child{grid-column:1/-1}
 }
+
+/* phones: finger-sized targets, and the small KPI grids stack so labels do not break into four lines */
+@media(max-width:560px){
+ .seg button{min-height:40px}
+ select,input[type=number],input[type=text]{min-height:40px;font-size:16px}
+ .q-card .kp{grid-template-columns:1fr}
+ .crumb a,.crumb span{min-height:32px;display:inline-flex;align-items:center}
+}

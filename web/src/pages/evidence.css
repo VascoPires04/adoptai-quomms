@@ -99,3 +99,5 @@ footer{border-top:1px solid var(--ln);margin-top:84px;padding-top:26px;padding-b
 /* logo files: original colours, on the same dark tile as the monograms */
 .mk img{position:absolute;inset:9px;width:calc(100% - 18px);height:calc(100% - 18px);object-fit:contain}
 .mk.has-img span{visibility:hidden}
+
+@media(max-width:640px){main a{padding-top:3px;padding-bottom:3px}p a,li a{display:inline-block;min-height:24px}}
