@@ -9,7 +9,7 @@ import {
   plainCount, plainReason, plainYears, SCHEMES, sci, text, wxRatioRange, yearsGrid,
   type Hashing, type M11Data, type M11Sel, type M13Data, type M13Fit, type M13Row, type Qram, type Sieve,
 } from '../data/quantumLookup'
-import { Field, fB, Kpis, Select, Seg, Tag, Table, type Kpi } from '../ui'
+import { Field, fB, Kpis, Select, Seg, Tag, Table, useBoxWidth, type Kpi } from '../ui'
 import { RoadmapCard, SIEVE, type RoadLine } from './QuantumToy'
 
 const ATTACKER = 'Attacker time, estimated lower bound'
@@ -136,11 +136,13 @@ function Marker({ shape, x, y, r, fill }: { shape: typeof SHAPES[number]; x: num
 }
 
 export function YearsChart({ d, s, bare }: { d: M11Data; s: M11Sel; bare?: boolean }) {
+  const [box, cw] = useBoxWidth()
+  const narrow = cw > 0 && cw < 520
   const grid = yearsGrid(d, s.sieve, s.hashing, s.qram)
   const vals = grid.flatMap((g) => g.points.map((p) => p.log10Years)).filter((v): v is number => v != null)
   const title = bare ? null : <div className="h4">Attacker years for one search, per scheme and level <span className="q-h4s">({s.sieve} sieve, {HASHINGS.find((h) => h[0] === s.hashing)![1]}{s.qram === 'priced' ? ', priced memory' : ''})</span></div>
-  if (!vals.length) return <div className="q-chart">{title}<div className="note q-sm">With priced quantum memory the estimator gives no number for any scheme here: the counts are beyond what it can handle.</div></div>
-  const W = 600, H = 250, pl = 54, pr = 112, pt = 12, pb = 34
+  if (!vals.length) return <div className="q-chart" ref={box}>{title}<div className="note q-sm">With priced quantum memory the estimator gives no number for any scheme here: the counts are beyond what it can handle.</div></div>
+  const W = narrow ? Math.max(300, cw) : 600, H = 250, pl = 54, pr = narrow ? 16 : 112, pt = 12, pb = 34
   const lo = Math.floor(Math.min(...vals)), hi = Math.ceil(Math.max(...vals))
   const span = Math.max(hi - lo, 1), step = span > 20 ? 5 : span > 8 ? 2 : 1
   const y0 = Math.floor(lo / step) * step, y1 = Math.ceil(hi / step) * step
@@ -153,7 +155,7 @@ export function YearsChart({ d, s, bare }: { d: M11Data; s: M11Sel; bare?: boole
   for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13
   // draw the chosen scheme last, on top
   const order = grid.map((_, k) => k).sort((a, b) => (grid[a].scheme === s.scheme ? 1 : 0) - (grid[b].scheme === s.scheme ? 1 : 0))
-  return <div className="q-chart">
+  return <div className="q-chart" ref={box}>
     {title}
     <div className="q-leg">{grid.map((g, k) => <span key={g.scheme} className={g.scheme === s.scheme ? 'on' : ''}>
       <svg width="12" height="12" aria-hidden="true"><Marker shape={SHAPES[k]} x={6} y={6} r={4} fill={g.scheme === s.scheme ? FOCUS : CONTEXT} /></svg>{g.name}</span>)}
@@ -177,7 +179,7 @@ export function YearsChart({ d, s, bare }: { d: M11Data; s: M11Sel; bare?: boole
           </g> })}
         </g>
       })}
-      {ends.map((e) => { const on = grid[e.k].scheme === s.scheme; return <text key={e.k} x={W - pr + 14} y={e.y + 4} fill={on ? TXT : MU} fontSize="11" fontWeight={on ? 600 : 400}>{grid[e.k].name}</text> })}
+      {!narrow && ends.map((e) => { const on = grid[e.k].scheme === s.scheme; return <text key={e.k} x={W - pr + 14} y={e.y + 4} fill={on ? TXT : MU} fontSize="11" fontWeight={on ? 600 : 400}>{grid[e.k].name}</text> })}
     </svg>
   </div>
 }
