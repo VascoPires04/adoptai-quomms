@@ -60,26 +60,42 @@ export function useToy() {
       </div></div>
     {p.simulate && (p.N >= 16 || p.d >= 12) && !busy && !r && <div className="note q-sm">Larger settings take longer to simulate: d = 12 with N = 16 took about 90 s on our machine.</div>}
     {failed && !busy && <div className="warn hot">The run did not finish. Try smaller parameters, or run it again in a moment.</div>}
-    {r && <>
+    {r && (row ? <>
+      <ToyFlow
+        ins={[['Logical qubits', fB(r.resources.qubits)], ['Toffolis per oracle call', fB(r.resources.oracle_toffoli)],
+          ['CX per oracle call', fB(r.resources.oracle_cx)], ['Grover iterations', String(r.grover.k_optimal)]]}
+        outs={[['Physical qubits', fB(row.physical_qubits), `code distance ${row.code_distance}`], ['Time for the search', fT(row.runtime_hours * 3600)],
+          ['First roadmap machine that fits', row.first_generation ? `${row.first_generation} · ${toy?.generations.find((g) => g.generation === row.first_generation)?.year ?? ''}` : 'None up to 2034']]} />
+      {toy && <RoadmapChart toy={toy} lines={line ? [line] : []} height={230} />}
+    </> : <>
       <Kpis items={[
         { cap: 'Logical qubits', value: fB(r.resources.qubits), label: 'measured' },
         { cap: 'Toffolis per oracle call', value: fB(r.resources.oracle_toffoli), label: 'measured' },
         { cap: 'CX per oracle call', value: fB(r.resources.oracle_cx), label: 'measured' },
         { cap: 'Grover iterations', value: r.grover.k_optimal, label: 'measured', sub: 'at the optimum' },
       ]} />
-      {row ? <>
-        <div className="h4">On Alice &amp; Bob's cat-qubit machine</div>
-        <Kpis items={[
-          { cap: 'Physical qubits', value: fB(row.physical_qubits), label: 'estimated', sub: `code distance ${row.code_distance}` },
-          { cap: 'Time for the search', value: fT(row.runtime_hours * 3600), label: 'estimated' },
-          { cap: 'First roadmap machine that fits', value: row.first_generation ?? 'None', label: 'estimated',
-            sub: toy?.generations.find((g) => g.generation === row.first_generation)?.year ?? 'no generation up to 2034' },
-        ]} />
-        {toy && <RoadmapChart toy={toy} lines={line ? [line] : []} height={230} />}
-      </> : <div className="note q-sm">There is no Alice &amp; Bob estimate for this setting yet. Setting A has one.</div>}
-    </>}
+      <div className="note q-sm">There is no Alice &amp; Bob estimate for this setting yet. Setting A has one.</div>
+    </>)}
   </section>
   return { side, top, line }
+}
+
+/** Counts go in on the left, through the Alice & Bob estimator, and the machine comes out on the right. */
+function ToyFlow({ ins, outs }: { ins: [string, string][]; outs: [string, string, string?][] }) {
+  const edges = (rows: number, side: 'in' | 'out') => <svg className={`fl-e ${side}`} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    {Array.from({ length: rows }, (_, i) => {
+      const y = ((i + 0.5) / rows) * 100
+      return <path key={i} d={side === 'in' ? `M0,${y} C55,${y} 45,50 100,50` : `M0,50 C55,50 45,${y} 100,${y}`}
+        fill="none" stroke={side === 'in' ? TOY : ROAD} strokeOpacity=".6" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+    })}</svg>
+  return <div className="fl">
+    <div className="fl-h in"><Tag label="measured" /></div><div className="fl-h out"><Tag label="estimated" /></div>
+    <div className="fl-c in">{ins.map(([c, v]) => <div className="fl-n in" key={c}><span>{c}</span><b>{v}</b></div>)}</div>
+    {edges(ins.length, 'in')}
+    <div className="fl-ab"><img src="/logos/alice-bob.png" alt="Alice &amp; Bob" width="48" height="48" /><b>Alice &amp; Bob</b><span>estimator</span></div>
+    {edges(outs.length, 'out')}
+    <div className="fl-c out">{outs.map(([c, v, sub]) => <div className="fl-n out" key={c}><span>{c}</span><b>{v}</b>{sub && <em>{sub}</em>}</div>)}</div>
+  </div>
 }
 
 /** Physical qubits needed against the Alice & Bob roadmap, log scale. Horizontal lines run across from the left. */

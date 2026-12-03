@@ -345,3 +345,23 @@ input.bad{border-color:var(--bad)!important;outline:1px solid var(--bad)}
 .q-tags{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
 .q-road{margin:10px 0 0;font-size:12.5px;color:var(--tx)}.q-road .tg{margin-left:6px}
 .spn{width:14px;height:14px;border:2px solid var(--ln2);border-top-color:var(--ac);border-radius:50%;animation:spn 1s linear infinite;display:inline-block}@keyframes spn{to{transform:rotate(360deg)}}
+.fl{display:grid;grid-template-columns:minmax(0,1fr) 64px 118px 64px minmax(0,1fr);grid-template-rows:auto 1fr;gap:0 0;margin:6px 0 4px;align-items:stretch}
+.fl-h{font-size:11px;padding-bottom:8px}.fl-h.in{grid-column:1}.fl-h.out{grid-column:5;grid-row:1}
+.fl-c{display:grid;gap:8px;grid-row:2}.fl-c.in{grid-column:1}.fl-c.out{grid-column:5}
+.fl-c.in{grid-template-rows:repeat(4,1fr)}.fl-c.out{grid-template-rows:repeat(3,1fr)}
+.fl-n{border:1px solid var(--ln);border-radius:5px;background:var(--bg);padding:7px 11px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.fl-n span{font-size:11px;color:var(--mu)}.fl-n b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}.fl-n em{font-style:normal;font-size:11px;color:var(--mu)}
+.fl-e{grid-row:2;width:100%;height:100%;display:block}.fl-e.in{grid-column:2}.fl-e.out{grid-column:4}
+.fl-ab{grid-column:3;grid-row:2;align-self:center;border:1px solid var(--ac);border-radius:14px;background:var(--bg2);padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.fl-ab img{display:block}.fl-ab b{font-size:12.5px;font-weight:600}.fl-ab span{font-size:11px;color:var(--mu)}
+.q-dt{border:1px solid var(--ln);border-radius:4px;background:var(--bg);margin-top:12px}
+.q-dt>summary{cursor:pointer;padding:10px 14px;font-weight:600;font-size:12.5px}
+.q-dt[open]>summary{border-bottom:1px solid var(--ln)}.q-dt>.q-chart,.q-dt>.q-hash{margin:0;padding:10px 14px 14px}
+@media (max-width:760px){
+ .fl{grid-template-columns:1fr;grid-template-rows:none}
+ .fl-h.in,.fl-h.out,.fl-c.in,.fl-c.out,.fl-ab{grid-column:1;grid-row:auto}
+ .fl-e{display:none}.fl-c.in,.fl-c.out{grid-template-rows:none;grid-template-columns:1fr 1fr}
+ .fl-ab{margin:12px auto;width:140px}
+ .fl-h.in{order:1}.fl-c.in{order:2}.fl-ab{order:3}.fl-h.out{order:4}.fl-c.out{order:5}
+ .fl-c.out .fl-n:last-child{grid-column:1/-1}
+}

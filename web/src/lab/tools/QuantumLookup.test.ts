@@ -16,8 +16,8 @@ const page = (s: M11Sel, fit: M13Fit = 'ABLR21') => renderToStaticMarkup(createE
   createElement(M13Card, { d, d13, s, fit, setFit: noop }), createElement(Assumptions, { d, d13, s, fit })))
 const plain = (h: string) => h.replace(/<sup>(.*?)<\/sup>/g, '^$1').replace(/<tspan[^>]*>(.*?)<\/tspan>/g, '^$1').replace(/<[^>]+>/g, ' ')
   .replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&gt;/g, '>').replace(/\s+/g, ' ').replace(/ ([,.])/g, '$1')
-const outsideFold = (h: string) => plain(h.slice(0, h.indexOf('<details')))
-const fold = (h: string) => plain(h.slice(h.indexOf('<details')))
+const outsideFold = (h: string) => plain(h.slice(0, h.indexOf('<details class="q-src"')))
+const fold = (h: string) => plain(h.slice(h.indexOf('<details class="q-src"')))
 const S: M11Sel = { scheme: 'ML-KEM', level: 1, sieve: 'NV', hashing: 'plain', qram: 'unit' }
 
 describe('Lab quantum lookup page', () => {

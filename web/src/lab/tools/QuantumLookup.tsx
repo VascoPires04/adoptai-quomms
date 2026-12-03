@@ -105,8 +105,8 @@ export function M11Card({ d, s, set }: { d: M11Data; s: M11Sel; set: (q: Partial
       { cap: 'Grover steps per search', value: <Num x={r.grover_iterations_per_search} />, label: 'estimated' },
     ]} />
     {d.notes.roadmap.text && <div className="q-road">{d.notes.roadmap.text} <span className="tg t-e">{d.notes.roadmap.tag}</span></div>}
-    <YearsChart d={d} s={s} />
-    <HashBars d={d} s={s} />
+    <details className="q-dt"><summary>Attacker years for one search, per scheme and level</summary><YearsChart d={d} s={s} bare /></details>
+    <details className="q-dt"><summary>Hashing: fewer Grover steps, same cost per step</summary><HashBars d={d} s={s} bare /></details>
   </section>
 }
 
@@ -135,10 +135,10 @@ function Marker({ shape, x, y, r, fill }: { shape: typeof SHAPES[number]; x: num
   return <path d={`M${x},${y - r * 1.2} L${x + r * 1.1},${y} L${x},${y + r * 1.2} L${x - r * 1.1},${y} Z`} fill={fill} />
 }
 
-export function YearsChart({ d, s }: { d: M11Data; s: M11Sel }) {
+export function YearsChart({ d, s, bare }: { d: M11Data; s: M11Sel; bare?: boolean }) {
   const grid = yearsGrid(d, s.sieve, s.hashing, s.qram)
   const vals = grid.flatMap((g) => g.points.map((p) => p.log10Years)).filter((v): v is number => v != null)
-  const title = <div className="h4">Attacker years for one search, per scheme and level <span className="q-h4s">({s.sieve} sieve, {HASHINGS.find((h) => h[0] === s.hashing)![1]}{s.qram === 'priced' ? ', priced memory' : ''})</span></div>
+  const title = bare ? null : <div className="h4">Attacker years for one search, per scheme and level <span className="q-h4s">({s.sieve} sieve, {HASHINGS.find((h) => h[0] === s.hashing)![1]}{s.qram === 'priced' ? ', priced memory' : ''})</span></div>
   if (!vals.length) return <div className="q-chart">{title}<div className="note q-sm">With priced quantum memory the estimator gives no number for any scheme here: the counts are beyond what it can handle.</div></div>
   const W = 600, H = 250, pl = 54, pr = 112, pt = 12, pb = 34
   const lo = Math.floor(Math.min(...vals)), hi = Math.ceil(Math.max(...vals))
@@ -183,11 +183,11 @@ export function YearsChart({ d, s }: { d: M11Data; s: M11Sel }) {
 }
 
 // ---------------------------------------------------------------- (d) hashing bars
-function HashBars({ d, s }: { d: M11Data; s: M11Sel }) {
+function HashBars({ d, s, bare }: { d: M11Data; s: M11Sel; bare?: boolean }) {
   const bars = hashingBars(d, s)
   const max = Math.max(...bars.map((b) => b.log2))
   return <div className="q-hash">
-    <div className="h4">Hashing: fewer Grover steps, same cost per step</div>
+    {!bare && <div className="h4">Hashing: fewer Grover steps, same cost per step</div>}
     <div className="note q-sm">Hashing is a classical trick that shortens the list each search looks through. The cost of one step stays almost unchanged (under 0.02 %).</div>
     <div className="q-bars" role="list">{bars.map((b) => <div role="listitem" key={b.hashing} className={`q-bar ${b.hashing === s.hashing ? 'on' : ''}`}>
       <span className="q-bn">{b.name}</span>
