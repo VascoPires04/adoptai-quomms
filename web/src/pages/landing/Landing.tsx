@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Lattice } from '../../shared/Lattice'
+import { Lattice } from '../../shared/LatticeView'
 import { Nav } from '../../shared/Nav'
 import { TEAM } from './team'
 
