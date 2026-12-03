@@ -227,28 +227,28 @@ export function Assumptions({ d, d13, s }: { d: M11Data; d13: M13Data; s: M11Sel
   return <details className="q-src" id="q-fold"><summary>Assumptions and sources</summary>
     <h4>Read with care</h4>
     <ul className="q-cav">
-      <li>The years are anb's serial runtime times the number of Grover steps. They are not a date and not a security level.</li>
+      <li>The years are the serial runtime per Grover step from Alice &amp; Bob's estimator (anb) times the number of Grover steps. They are not a date and not a security level.</li>
       <li>Sieve search: lower bound under its model (error correction sized per step).</li>
-      <li>Enumeration search: estimate, not a bound. Error correction is sized per step, but the precision was set on small instances and can move the runtime either way (about x30).</li>
+      <li>Enumeration search: estimate, not a bound. Error correction is sized per step, but the precision was set on small instances and can move the runtime either way (about × 30).</li>
       <li>Scope: one Grover search inside one sieve step (sieve search), or one Grover search for one short vector by enumeration (enumeration search). Not the whole sieve, not the whole attack (BKZ).</li>
-      <li>Sieve search: "QRAM: free" means quantum memory queries cost nothing and the memory itself is not counted, in every physical number on the sieve card. With priced memory the estimator gives no number for the main rows.</li>
-      <li>Enumeration search: no quantum memory. The circuit is the tag oracle (counts from its closed form), not a Doriguello design.</li>
+      <li>Sieve search: "QRAM: free" means quantum memory queries cost nothing and the memory itself is not counted, in every physical number on the sieve card. With priced memory the estimator gives no number, except in a few LSF sensitivity cases.</li>
+      <li>Enumeration search: no quantum memory. The circuit is our own enumeration oracle (quantum/tag_oracle.py, counts from its closed form), not a Doriguello design.</li>
       <li>Sieve search: physical qubits are anb's output for Doriguello's parallel design, as published. A narrower machine is possible but slower. Not a minimum.</li>
       <li>Both searches: anb-estimator 0.4.0, cat qubits and repetition code. Default hardware: assumed, unchecked (no source states its values).</li>
       <li>Sieve search: about 65 % of the CX gates (free-memory rows) are the multipliers' inner adders: assumed, counted from Gidney's adder, which 2024/1692 cites.</li>
     </ul>
     <h4>Where the numbers come from</h4>
     <p>Sieve search: the circuits for one Grover search are the published designs of Doriguello et al. (2024/1692, Sec 8.1); their logical qubit and gate counts go into Alice &amp; Bob's estimator (anb-estimator 0.4.0), which returns physical cat qubits, code distance and a serial time per Grover step.</p>
-    <p>Enumeration search: the circuit is the tag oracle (quantum/tag_oracle.py), with counts from its closed form, costed by the same estimator for one Grover step. The number of steps comes from a published enumeration fit.</p>
+    <p>Enumeration search: the circuit is our own enumeration oracle (quantum/tag_oracle.py), with counts from its closed form, costed by the same estimator for one Grover step. The number of steps comes from a published enumeration fit.</p>
     <p>Years are that time per step times the number of Grover steps, divided by 3.156 × 10<sup>7</sup> seconds; every row was computed beforehand, so nothing runs when you change a control.</p>
     <h4>Gate count (sieve search)</h4>
-    <p>One CX count is used: the base count, with Gidney's adder rule. Sensitivity (assumed): all CX × 0.5 to × 2 gives {q(h)} to {q(x2)} physical qubits and {t(h)} to {t(x2)} per Grover step; without the multipliers' inner adders, {q(nm)} qubits and {t(nm)} per step. Years are given for the base count only.</p>
+    <p>One CX count is used: the base count, with Gidney's adder rule. Sensitivity (assumed): all CX × 0.5 to × 2 gives {q(h) === q(x2) ? `about ${q(h)}` : `${q(h)} to ${q(x2)}`} physical qubits and {t(h)} to {t(x2)} per Grover step; without the multipliers' inner adders, {q(nm)} qubits and {t(nm)} per step. Years are given for the base count only.</p>
     <h4>Other outputs for this row (sieve search)</h4>
     <p>Toffoli gates per Grover step: <Num x={r.logical_toffoli_per_iteration} />. CX gates per Grover step: <Num x={r.logical_cx_per_iteration} />. Code distance: {base.codeDistance ?? 'unknown'}. List searched |C| = <Num x={r.candidate_list_size} />. Labels: <Tag label="estimated" />{base.phys.unknown_reason ? <> Physical numbers <Tag label={lab(base.phys.label)} />: {base.phys.unknown_reason}.</> : null}</p>
     <h4>Block size</h4>
     <p>{d.notes.primal_dual} Here: primal β = {r.beta}, sieve dimension D = {r.D}{b ? `, dual β = ${b.beta_dual} (information only)` : ''}.</p>
     <h4>Error budgets</h4>
-    <p>Both cards: 10<sup>−3</sup> per Grover step (assumed).</p>
+    <p>Both searches: 10<sup>−3</sup> per Grover step (assumed).</p>
     <h4>Quantum memory model (sieve search)</h4>
     <p>{text(d, r, 'qram_model')}.</p>
     <h4>Values in the chart</h4>
@@ -278,11 +278,11 @@ function M13Sources({ d, r }: { d: M13Data; r: M13Row }) {
       <dt>Not a bound</dt><dd>Estimate, not a bound. {text(d, r, 'physical_scaled_label')}.</dd>
       <dt>Precision sensitivity</dt><dd>Doubling the precision w<sub>x</sub> from {r.wx} to {2 * r.wx} (assumed: set on circuits with d ≤ 56, not validated at d = β): runtime per Grover step {ratio(r.precision_x2_wx_ratio_runtime_per_iteration)} (about × 30; {range.min.toPrecision(3)} to {range.max.toPrecision(3)} over the 12 parameter sets), physical qubits {ratio(r.precision_x2_wx_ratio_physical_qubits)}. Years scale with the runtime per step by the same factor. The ratios are <Tag label="estimated" />; the choice of w<sub>x</sub> is assumed.</dd>
       <dt>Precision label</dt><dd>{text(d, r, 'precision_label')}</dd>
-      <dt>Iteration count</dt><dd>{text(d, r, 'enumeration_fit_label')}. {text(d, r, 'enumeration_fit_source')}. Label of the count: {text(d, r, 'grover_iterations_label')}. The page uses {M13_FIT}; the other published fits in the data ({M13_FITS.filter((f) => f !== M13_FIT).join(', ')}) give other counts.</dd>
-      <dt>Per iteration</dt><dd>Toffoli <Num x={r.logical_toffoli_per_iteration} />; CX <Num x={r.logical_cx_per_iteration} />; code distance {r.physical_code_distance ?? 'unknown'}; d = β = {r.d}. Toffoli count: the exact tag oracle formula, not a fit from small d. CX count and code distance come from the CX routine and anb.</dd>
+      <dt>Grover steps</dt><dd>{text(d, r, 'enumeration_fit_label')}. {text(d, r, 'enumeration_fit_source')}. Label of the count: {text(d, r, 'grover_iterations_label')}. The page uses {M13_FIT}; the other published fits in the data ({M13_FITS.filter((f) => f !== M13_FIT).join(', ')}) give other counts.</dd>
+      <dt>Per Grover step</dt><dd>Toffoli <Num x={r.logical_toffoli_per_iteration} />; CX <Num x={r.logical_cx_per_iteration} />; code distance {r.physical_code_distance ?? 'unknown'}; d = β = {r.d}. Toffoli count: the exact formula of the oracle circuit, not a fit from small d. CX count: gate by gate on the same circuit; code distance: from anb.</dd>
       <dt>Seed spread</dt><dd>Time per step varies by at most {r.seed_spread_rel_runtime_per_iteration == null ? 'unknown' : `${(100 * r.seed_spread_rel_runtime_per_iteration).toPrecision(2)} %`} over three instances (seeds 0 to 2). {text(d, r, 'seed_spread_label')}</dd>
       <dt>Memory</dt><dd>{n.no_qram}</dd>
-      <dt>Years</dt><dd>{n.years}. The M13 file's own years column uses a Julian year and differs from this page by under 0.02 %.</dd>
+      <dt>Years</dt><dd>{n.years}. The enumeration results file (m13_enum_rows.csv) counts Julian years of 365.25 days; its years differ from this page by under 0.02 %.</dd>
       <dt>Estimator</dt><dd>{text(d, r, 'physical_label')}. {n.anb_hardware}.</dd>
       <dt>Scope</dt><dd>{text(d, r, 'scope')}</dd>
       <dt>Row</dt><dd>results/quantum/m13_enum_rows.csv, row_id {r.row_id}, headline {r.headline}</dd>

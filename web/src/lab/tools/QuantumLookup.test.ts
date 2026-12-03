@@ -56,9 +56,9 @@ describe('Lab quantum lookup page', () => {
   it('caveats, error budgets, primal and dual line are in the fold only', () => {
     const h = page(S)
     for (const s of ['Sieve search: lower bound under its model (error correction sized per step).',
-      'Enumeration search: estimate, not a bound. Error correction is sized per step, but the precision was set on small instances and can move the runtime either way (about x30).',
+      'Enumeration search: estimate, not a bound. Error correction is sized per step, but the precision was set on small instances and can move the runtime either way (about × 30).',
       'Enumeration search: no quantum memory', 'Both searches: anb-estimator 0.4.0', 'not the whole attack', 'as published', 'assumed, unchecked', '65 %',
-      'primal Core-SVP block size', 'dual β = 403', 'Both cards: 10^−3 per Grover step']) {
+      'primal Core-SVP block size', 'dual β = 403', 'Both searches: 10^−3 per Grover step']) {
       expect(fold(h)).toContain(s)
     }
     expect(fold(h)).not.toContain('1/3 in total')
@@ -100,11 +100,11 @@ describe('Lab quantum lookup page', () => {
     expect(fold(h)).toContain('The ratios are Estimated ; the choice of w x is assumed.')  // F3: ratios estimated, only the w_x choice assumed
     expect(fold(h)).toMatch(/Sieve search: physical qubits are anb's output/)               // F4
     expect(fold(h)).toContain('Gate count (sieve search)')
-    expect(fold(h)).toContain('Enumeration search: the circuit is the tag oracle')
+    expect(fold(h)).toContain('Enumeration search: the circuit is our own enumeration oracle')
     // M12 one-liner, on the sieve card (not the enumeration card), with its tag
     const o = outsideFold(h)
     const sieve = o.slice(o.indexOf('Sieve search · ML-KEM-512'), o.indexOf('Enumeration search · ML-KEM-512'))
-    expect(sieve).toContain('No Alice & Bob roadmap machine (2026 to 2034) fits any headline row. estimated, resource comparison, not a date')
+    expect(sieve).toContain('No Alice & Bob roadmap machine (2026 to 2034) is large enough for any of these searches. estimated, resource comparison, not a date')
     expect(o.slice(o.indexOf('Enumeration search · ML-KEM-512'))).not.toContain('roadmap machine')
   })
 

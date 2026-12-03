@@ -19,10 +19,10 @@ const STEPS: Step[] = [
   { at: S[4], caption: 'Finding the partner is a search. Grover does it.', field: 'Grover steps per search' },
   { at: S[5], caption: 'Hashing puts close vectors in the same bucket. Grover searches less.', field: 'the hashing bars' },
   { at: S[6], caption: 'Pass after pass, the list holds shorter vectors.', field: 'the sieve search card' },
-  { at: S[7], caption: 'Enumeration walks a tree instead. It has its own card.', field: 'the enumeration search card' },
+  { at: S[7], caption: 'Enumeration walks a tree instead. It has its own section.', field: 'the enumeration search section' },
 ]
 
-const STILL = 'A sieve finds short vectors by subtracting close pairs, and Grover finds each partner. Hashing shrinks what Grover searches. Enumeration walks a tree and has its own card.'
+const STILL = 'A sieve finds short vectors by subtracting close pairs, and Grover finds each partner. Hashing shrinks what Grover searches. Enumeration walks a tree and has its own section.'
 
 // ---------------------------------------------------------------- fixed geometry
 const TAU = Math.PI * 2
@@ -224,7 +224,7 @@ function render(t: number): ReactNode {
     const grow = phase(t, S[7] + 0.4, END - 0.4)
     out.push(<g key="enum" opacity={0.85 * p8}>
       <rect x={480} y={34} width={136} height={168} fill={COL.scene} fillOpacity={0.85} stroke={COL.mu} strokeWidth={1} />
-      <text x={490} y={52} fontSize={11} fill={COL.mu}>Separate card</text>
+      <text x={490} y={52} fontSize={11} fill={COL.mu}>Separate section</text>
       {TREE.slice(1).map((n, i) => {
         const g = ease(clamp(grow * 3.2 - (n.d - 1)))
         if (g <= 0) return null
