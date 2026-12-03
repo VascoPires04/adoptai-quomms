@@ -22,7 +22,7 @@ const MODS: Mod[] = [
     d: 'Every attack on your parameters, under the cost models you choose, in bits.' },
   { id: 'g6k', n: '02', t: 'Classical attack', speed: 'seconds to hours', server: true, fn: G6K,
     d: 'Breaks a small instance of your parameters with G6K, to check the estimator against a real attack.' },
-  { id: 'quantum', n: '03', t: 'Quantum', speed: 'instant', server: true, fn: Quantum,
+  { id: 'quantum', n: '03', t: 'Quantum', speed: 'instant · toy run: seconds to minutes', server: true, fn: Quantum,
     d: 'What one quantum search inside the attack would cost an attacker on a cat-qubit machine, per scheme and level.' },
   { id: 'handshake', n: '04', t: 'Handshake', speed: 'instant', server: false, fn: Handshake,
     d: 'Bytes per message for the studied protocols or your own, with hybrid X25519 as an option.' },
@@ -70,7 +70,7 @@ const TOOL_TOURS: Record<string, TourStep[]> = {
   ],
   g6k: [
     inp(F('LWE dimension n'), 'LWE dimension n', 'The size of the test instance. Real schemes are far too large to break; small ones show how the attack behaves.'),
-    inp(F('Samples m', 'Modulus q', 'Secret and error: centered binomial η', 'Instance seed'), 'Modulus, noise and seed', 'The same kind of parameters as ML-KEM, scaled down. The seed picks one random instance, so a run can be repeated.'),
+    inp(F('Samples m', 'Modulus q', 'Secret and error: centred binomial η', 'Instance seed'), 'Modulus, noise and seed', 'The same kind of parameters as ML-KEM, scaled down. The seed picks one random instance, so a run can be repeated.'),
     inp(F('Stop after'), 'Stop after', 'A time limit for the run. Bigger instances grow fast.'),
     out('#tool-res .warn', 'Before you run', 'How long this should take, from our own measured runs.'),
     out('#tool-res .btn', 'Run', 'Starts G6K on our server. A live log shows each step; you can stop it at any time.'),

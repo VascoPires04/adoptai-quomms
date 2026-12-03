@@ -61,7 +61,7 @@ const steps: Step[] = [
   { at: S[7], caption: 'Measure: the marked box comes out.', field: 'Grover steps per search' },
 ]
 
-const STILL = 'Grover repeats one step, flag then move weight, until the marked box is likely. The lookup counts these as Grover steps per search.'
+const STILL = 'Grover repeats one step, flag then move weight, until the marked box is likely. This page counts these as Grover steps per search.'
 
 function bar(x: number, h: number, fill: string, key: string, stroke?: string, so = 0): ReactNode {
   const hh = Math.max(Math.abs(h), 0.01)

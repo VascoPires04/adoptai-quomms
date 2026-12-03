@@ -96,7 +96,7 @@ export function useToy() {
         { cap: 'CX per oracle call', value: fB(r.resources.oracle_cx), label: 'measured' },
         { cap: 'Grover iterations', value: r.grover.k_optimal, label: 'measured', sub: 'at the optimum' },
       ]} />
-      <div className="note q-sm">There is no Alice &amp; Bob estimate for this setting yet. The default setting has one, for N = 8, 16 and 32.</div>
+      <div className="note q-sm">There is no Alice &amp; Bob estimate for this setting. The default setting has one, for N = 8, 16 and 32.</div>
     </>}
   </section>
   return { top }
@@ -195,7 +195,7 @@ export function RoadmapChart({ toy, lines, height = 280, reveal = true }: { toy:
   const Y = (v: number) => pt + (1 - (Math.log10(v) - lo) / (hi - lo)) * (H - pt - pb)
   const ticks: number[] = []; for (let e = lo; e <= hi; e++) ticks.push(e)
   return <div className="q-chart" style={{ marginTop: 14 }} ref={box}>
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Physical qubits on a log scale for each Alice and Bob machine from 2026 to 2034, with the estimate for the toy run as a horizontal line">
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Physical qubits on a log scale for each Alice and Bob machine from 2026 to 2034, with the estimates for the sieve search and the toy run as horizontal lines">
       {ticks.map((e) => <g key={e}><line x1={pl} x2={W - pr + 8} y1={Y(10 ** e)} y2={Y(10 ** e)} stroke={GRID} />
         <text x={pl - 8} y={Y(10 ** e) + 4} textAnchor="end" fill={MU} fontSize="10.5">10<tspan dy="-5" fontSize="8">{e}</tspan></text></g>)}
       {[2026, 2028, 2030, 2032, 2034].map((y) => <text key={y} x={X(y)} y={H - pb + 18} textAnchor="middle" fill={MU} fontSize="10.5">{y}</text>)}

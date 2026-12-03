@@ -58,9 +58,7 @@ PER_ITERATION_COLS = (
 
 EFRODO_NOTE = "covers eFrodoKEM (lattice parameters; byte counts differ)"
 CAT_CITATION_NOTE = (
-    "Cat-qubit facts: arXiv:2302.06639 (Gouzien et al., PRL 131, 040602) only. "
-    "arXiv:2311.05801, also named in cost_model, is the Azure Quantum Resource Estimator paper and "
-    "has no cat-qubit content (open item, fix on main)."
+    "Cat-qubit facts: arXiv:2302.06639 (Gouzien et al., PRL 131, 040602) only."
 )
 ANB_HARDWARE = "anb-estimator 0.4.0 default hardware: assumed, unchecked (no source states its values)"
 QRAM_UNIT_HEADER = "QRAM: free"
@@ -234,7 +232,7 @@ def roadmap_note():
         meta = json.load(f)
     ok = n_fit == 0 and len(rows) == 144 and years
     return {
-        "text": ("No Alice & Bob roadmap machine (%d to %d) fits any headline row." % (years[0], years[-1])) if ok else None,
+        "text": ("No Alice & Bob roadmap machine (%d to %d) is large enough for any of these searches." % (years[0], years[-1])) if ok else None,
         "tag": "estimated, resource comparison, not a date",
         "rows": len(rows),
         "rows_fitting": n_fit,
@@ -376,7 +374,7 @@ def build_m13():
             "years": "years = seconds / 3.156e7; estimated, not a bound, attacker cost",
             "cat_citation": CAT_CITATION_NOTE,
             "anb_hardware": ANB_HARDWARE,
-            "no_qram": "No quantum memory: enumeration needs none (qram_mode none).",
+            "no_qram": "No quantum memory: enumeration needs none.",
         },
         "rows": rows,
     }

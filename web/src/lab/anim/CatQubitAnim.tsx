@@ -19,10 +19,10 @@ const STEPS: Step[] = [
   { at: T[4], caption: 'Checks between neighbours catch phase flips.' },
   { at: T[5], caption: 'A longer line protects better, and grows in one direction only.' },
   { at: T[6], caption: 'One line is one logical qubit. Factories feed the Toffoli gates.', field: 'Physical qubits' },
-  { at: T[7], caption: "Every dot is one cat qubit. Their total is the lookup's physical qubits.", field: 'Physical qubits' },
+  { at: T[7], caption: 'Every dot is one cat qubit. Their total is the Physical qubits figure on this page.', field: 'Physical qubits' },
 ]
 
-const STILL = "Cat qubits rarely flip between 0 and 1, so a line of them can fix the other error. One line is one logical qubit. All the cats together are the lookup's physical qubits."
+const STILL = "Cat qubits rarely flip between 0 and 1, so a line of them can fix the other error. One line is one logical qubit. All the cats together are the Physical qubits figure on this page."
 
 const W = 640, H = 300
 const NS = 'non-scaling-stroke' as const
