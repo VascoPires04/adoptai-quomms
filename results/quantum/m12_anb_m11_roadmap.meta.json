@@ -1,0 +1,37 @@
+{
+  "repo_commit": "182370a05e78b6100c66ff46991b82cca30e2981",
+  "repo_dirty": false,
+  "run_command": "python -m quantum.m12_anb_partner_search",
+  "run_utc": "2026-12-02T21:51:23+00:00",
+  "python": "3.11.15",
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "anb_estimator_wheel": "0.4.0",
+  "anb_estimator_submodule": {
+    "path": "external/anb-estimator",
+    "tag": "v0.4.0",
+    "commit": "6aa0608275b90a70ab197dc13526351d06d6521b",
+    "cargo_version": "0.4.0"
+  },
+  "anb_model": "anb-estimator 0.4.0 (Alice & Bob): cat qubits + repetition code, magic-state factories, arXiv:2302.06639; hardware parameters are anb defaults (assumed; anb exposes no hardware knobs, only the error budget and a qubit cap, so the tried range is the error budget)",
+  "roadmap": {
+    "source": "https://alice-bob.com/roadmap/",
+    "accessed": "2026-12-02"
+  },
+  "code_sha256": {
+    "quantum/m12_anb_partner_search.py": "f45acff9b9c791e1afc1002c7f3d71cee0a2abfe1e0ff2926c64875160211e0a",
+    "quantum/oracle_counts.py": "7c6bad7027c78bff3c4144f1b8d5d7d27abc0ca0f7129eb9a5f1b371637e1d81",
+    "quantum/anb_estimate.py": "7fd1a1ba5a502bcd541ff5a2780d1998cd170c0d43c76adc29720b1f51d6c41a",
+    "quantum/m11_anb_sieve.py": "00560eae8b43bf91cd64c89863411a61687aab961797a74c6ed2292961adbc5e"
+  },
+  "input_sha256": {
+    "results/quantum/m11_sieve_rows.csv": "7d7b1084b912d87689732f3683d70343d28f263605edbb31e50fa5a13df9f6d8"
+  },
+  "check_sha256": {
+    "results/quantum/m3_resources.csv": "90574e9b4c2c7e2431bc28a38a4d99c75ffa149dca102e7c4865d1ba66ab5972"
+  },
+  "file": "m12_anb_m11_roadmap.csv",
+  "description": "M11's headline rows (ML-KEM, AFS-MLKEM, Maul, FrodoKEM; NVSieve and GaussSieve; QRAM priced and unit cost) against the Alice & Bob roadmap: pre-layout logical qubits against each generation's logical count, and M11's per-iteration physical qubits (a lower bound) against its physical count. Unit-cost rows also get the anb status of one iteration with a unary QROM in place of the free QRAM (|C| - 1 more Toffolis, data CNOTs not added).",
+  "label": "estimated (M11) against a sourced roadmap",
+  "scope": "M11 headline rows (one Grover iteration of one sieve call) against the roadmap; see M11's own scope",
+  "output_sha256": "22d82c9809e2cd3309b9dfb60944f0d2f38023ea6dc7abe1e286d9a5a381fbc2"
+}
