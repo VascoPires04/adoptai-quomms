@@ -1,0 +1,974 @@
+{
+ "check": "one built Grover iteration vs iteration_cx, formula, logical_qubits",
+ "max_d_per_wx": {
+  "5": 28,
+  "10": 12
+ },
+ "n": 60,
+ "n_ok": 60,
+ "all_ok": true,
+ "command": "scripts/in-docker.sh qpython -m quantum.m13_enum_at_scale --qpython-check",
+ "qiskit_version": "2.6.2",
+ "rows": [
+  {
+   "key": "d8_s0_b20",
+   "d": 8,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    56690,
+    11667,
+    495
+   ],
+   "model_cx_ccx_qubits": [
+    56690,
+    11667,
+    495
+   ],
+   "ok": true
+  },
+  {
+   "key": "d8_s1_b20",
+   "d": 8,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    58156,
+    11853,
+    492
+   ],
+   "model_cx_ccx_qubits": [
+    58156,
+    11853,
+    492
+   ],
+   "ok": true
+  },
+  {
+   "key": "d8_s2_b20",
+   "d": 8,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    56816,
+    11239,
+    477
+   ],
+   "model_cx_ccx_qubits": [
+    56816,
+    11239,
+    477
+   ],
+   "ok": true
+  },
+  {
+   "key": "d8_s3_b20",
+   "d": 8,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    54868,
+    11233,
+    481
+   ],
+   "model_cx_ccx_qubits": [
+    54868,
+    11233,
+    481
+   ],
+   "ok": true
+  },
+  {
+   "key": "d10_s0_b20",
+   "d": 10,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    83522,
+    15811,
+    616
+   ],
+   "model_cx_ccx_qubits": [
+    83522,
+    15811,
+    616
+   ],
+   "ok": true
+  },
+  {
+   "key": "d10_s1_b20",
+   "d": 10,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    85648,
+    15611,
+    612
+   ],
+   "model_cx_ccx_qubits": [
+    85648,
+    15611,
+    612
+   ],
+   "ok": true
+  },
+  {
+   "key": "d10_s2_b20",
+   "d": 10,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    85590,
+    16107,
+    617
+   ],
+   "model_cx_ccx_qubits": [
+    85590,
+    16107,
+    617
+   ],
+   "ok": true
+  },
+  {
+   "key": "d10_s3_b20",
+   "d": 10,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    85686,
+    16115,
+    616
+   ],
+   "model_cx_ccx_qubits": [
+    85686,
+    16115,
+    616
+   ],
+   "ok": true
+  },
+  {
+   "key": "d12_s0_b20",
+   "d": 12,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    114012,
+    18899,
+    734
+   ],
+   "model_cx_ccx_qubits": [
+    114012,
+    18899,
+    734
+   ],
+   "ok": true
+  },
+  {
+   "key": "d12_s1_b20",
+   "d": 12,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    115920,
+    19371,
+    734
+   ],
+   "model_cx_ccx_qubits": [
+    115920,
+    19371,
+    734
+   ],
+   "ok": true
+  },
+  {
+   "key": "d12_s2_b20",
+   "d": 12,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    116012,
+    19615,
+    735
+   ],
+   "model_cx_ccx_qubits": [
+    116012,
+    19615,
+    735
+   ],
+   "ok": true
+  },
+  {
+   "key": "d12_s3_b20",
+   "d": 12,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    115058,
+    19377,
+    732
+   ],
+   "model_cx_ccx_qubits": [
+    115058,
+    19377,
+    732
+   ],
+   "ok": true
+  },
+  {
+   "key": "d14_s0_b20",
+   "d": 14,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    150486,
+    23563,
+    853
+   ],
+   "model_cx_ccx_qubits": [
+    150486,
+    23563,
+    853
+   ],
+   "ok": true
+  },
+  {
+   "key": "d14_s1_b20",
+   "d": 14,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    156488,
+    24089,
+    883
+   ],
+   "model_cx_ccx_qubits": [
+    156488,
+    24089,
+    883
+   ],
+   "ok": true
+  },
+  {
+   "key": "d14_s2_b20",
+   "d": 14,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    151538,
+    24373,
+    855
+   ],
+   "model_cx_ccx_qubits": [
+    151538,
+    24373,
+    855
+   ],
+   "ok": true
+  },
+  {
+   "key": "d14_s3_b20",
+   "d": 14,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    147562,
+    23521,
+    855
+   ],
+   "model_cx_ccx_qubits": [
+    147562,
+    23521,
+    855
+   ],
+   "ok": true
+  },
+  {
+   "key": "d16_s0_b20",
+   "d": 16,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    200926,
+    29363,
+    1009
+   ],
+   "model_cx_ccx_qubits": [
+    200926,
+    29363,
+    1009
+   ],
+   "ok": true
+  },
+  {
+   "key": "d16_s1_b20",
+   "d": 16,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    201454,
+    29537,
+    1007
+   ],
+   "model_cx_ccx_qubits": [
+    201454,
+    29537,
+    1007
+   ],
+   "ok": true
+  },
+  {
+   "key": "d16_s2_b20",
+   "d": 16,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    192158,
+    28913,
+    979
+   ],
+   "model_cx_ccx_qubits": [
+    192158,
+    28913,
+    979
+   ],
+   "ok": true
+  },
+  {
+   "key": "d16_s3_b20",
+   "d": 16,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    201998,
+    29737,
+    1007
+   ],
+   "model_cx_ccx_qubits": [
+    201998,
+    29737,
+    1007
+   ],
+   "ok": true
+  },
+  {
+   "key": "d16_s4_b20",
+   "d": 16,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    202988,
+    29735,
+    1009
+   ],
+   "model_cx_ccx_qubits": [
+    202988,
+    29735,
+    1009
+   ],
+   "ok": true
+  },
+  {
+   "key": "d16_s5_b20",
+   "d": 16,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    203248,
+    30209,
+    1007
+   ],
+   "model_cx_ccx_qubits": [
+    203248,
+    30209,
+    1007
+   ],
+   "ok": true
+  },
+  {
+   "key": "d16_s6_b20",
+   "d": 16,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    203112,
+    30041,
+    1011
+   ],
+   "model_cx_ccx_qubits": [
+    203112,
+    30041,
+    1011
+   ],
+   "ok": true
+  },
+  {
+   "key": "d16_s7_b20",
+   "d": 16,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    203450,
+    29745,
+    1007
+   ],
+   "model_cx_ccx_qubits": [
+    203450,
+    29745,
+    1007
+   ],
+   "ok": true
+  },
+  {
+   "key": "d20_s0_b20",
+   "d": 20,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    302634,
+    40577,
+    1255
+   ],
+   "model_cx_ccx_qubits": [
+    302634,
+    40577,
+    1255
+   ],
+   "ok": true
+  },
+  {
+   "key": "d20_s1_b20",
+   "d": 20,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    303078,
+    40359,
+    1257
+   ],
+   "model_cx_ccx_qubits": [
+    303078,
+    40359,
+    1257
+   ],
+   "ok": true
+  },
+  {
+   "key": "d20_s2_b20",
+   "d": 20,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    299632,
+    40235,
+    1253
+   ],
+   "model_cx_ccx_qubits": [
+    299632,
+    40235,
+    1253
+   ],
+   "ok": true
+  },
+  {
+   "key": "d20_s3_b20",
+   "d": 20,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    301518,
+    40211,
+    1257
+   ],
+   "model_cx_ccx_qubits": [
+    301518,
+    40211,
+    1257
+   ],
+   "ok": true
+  },
+  {
+   "key": "d20_s4_b20",
+   "d": 20,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    302726,
+    39921,
+    1255
+   ],
+   "model_cx_ccx_qubits": [
+    302726,
+    39921,
+    1255
+   ],
+   "ok": true
+  },
+  {
+   "key": "d20_s5_b20",
+   "d": 20,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    300796,
+    40561,
+    1259
+   ],
+   "model_cx_ccx_qubits": [
+    300796,
+    40561,
+    1259
+   ],
+   "ok": true
+  },
+  {
+   "key": "d20_s6_b20",
+   "d": 20,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    301642,
+    40235,
+    1258
+   ],
+   "model_cx_ccx_qubits": [
+    301642,
+    40235,
+    1258
+   ],
+   "ok": true
+  },
+  {
+   "key": "d20_s7_b20",
+   "d": 20,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    301312,
+    40327,
+    1258
+   ],
+   "model_cx_ccx_qubits": [
+    301312,
+    40327,
+    1258
+   ],
+   "ok": true
+  },
+  {
+   "key": "d24_s0_b20",
+   "d": 24,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    420176,
+    51589,
+    1512
+   ],
+   "model_cx_ccx_qubits": [
+    420176,
+    51589,
+    1512
+   ],
+   "ok": true
+  },
+  {
+   "key": "d24_s1_b20",
+   "d": 24,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    422708,
+    52327,
+    1506
+   ],
+   "model_cx_ccx_qubits": [
+    422708,
+    52327,
+    1506
+   ],
+   "ok": true
+  },
+  {
+   "key": "d24_s2_b20",
+   "d": 24,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    421826,
+    51833,
+    1495
+   ],
+   "model_cx_ccx_qubits": [
+    421826,
+    51833,
+    1495
+   ],
+   "ok": true
+  },
+  {
+   "key": "d24_s3_b20",
+   "d": 24,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    423368,
+    52457,
+    1504
+   ],
+   "model_cx_ccx_qubits": [
+    423368,
+    52457,
+    1504
+   ],
+   "ok": true
+  },
+  {
+   "key": "d24_s4_b20",
+   "d": 24,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    417546,
+    50907,
+    1469
+   ],
+   "model_cx_ccx_qubits": [
+    417546,
+    50907,
+    1469
+   ],
+   "ok": true
+  },
+  {
+   "key": "d24_s5_b20",
+   "d": 24,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    422280,
+    51873,
+    1495
+   ],
+   "model_cx_ccx_qubits": [
+    422280,
+    51873,
+    1495
+   ],
+   "ok": true
+  },
+  {
+   "key": "d24_s6_b20",
+   "d": 24,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    419154,
+    51473,
+    1491
+   ],
+   "model_cx_ccx_qubits": [
+    419154,
+    51473,
+    1491
+   ],
+   "ok": true
+  },
+  {
+   "key": "d24_s7_b20",
+   "d": 24,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    417534,
+    52027,
+    1506
+   ],
+   "model_cx_ccx_qubits": [
+    417534,
+    52027,
+    1506
+   ],
+   "ok": true
+  },
+  {
+   "key": "d28_s0_b20",
+   "d": 28,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    551448,
+    62195,
+    1721
+   ],
+   "model_cx_ccx_qubits": [
+    551448,
+    62195,
+    1721
+   ],
+   "ok": true
+  },
+  {
+   "key": "d28_s1_b20",
+   "d": 28,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    553254,
+    63531,
+    1734
+   ],
+   "model_cx_ccx_qubits": [
+    553254,
+    63531,
+    1734
+   ],
+   "ok": true
+  },
+  {
+   "key": "d28_s2_b20",
+   "d": 28,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    549938,
+    62051,
+    1715
+   ],
+   "model_cx_ccx_qubits": [
+    549938,
+    62051,
+    1715
+   ],
+   "ok": true
+  },
+  {
+   "key": "d28_s3_b20",
+   "d": 28,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    552338,
+    62247,
+    1680
+   ],
+   "model_cx_ccx_qubits": [
+    552338,
+    62247,
+    1680
+   ],
+   "ok": true
+  },
+  {
+   "key": "d28_s4_b20",
+   "d": 28,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    547956,
+    62247,
+    1711
+   ],
+   "model_cx_ccx_qubits": [
+    547956,
+    62247,
+    1711
+   ],
+   "ok": true
+  },
+  {
+   "key": "d28_s5_b20",
+   "d": 28,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    553630,
+    62913,
+    1732
+   ],
+   "model_cx_ccx_qubits": [
+    553630,
+    62913,
+    1732
+   ],
+   "ok": true
+  },
+  {
+   "key": "d28_s6_b20",
+   "d": 28,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    549992,
+    61749,
+    1708
+   ],
+   "model_cx_ccx_qubits": [
+    549992,
+    61749,
+    1708
+   ],
+   "ok": true
+  },
+  {
+   "key": "d28_s7_b20",
+   "d": 28,
+   "wx": 5,
+   "built_cx_ccx_qubits": [
+    550228,
+    62417,
+    1723
+   ],
+   "model_cx_ccx_qubits": [
+    550228,
+    62417,
+    1723
+   ],
+   "ok": true
+  },
+  {
+   "key": "d8_s0_b20",
+   "d": 8,
+   "wx": 10,
+   "built_cx_ccx_qubits": [
+    1184154,
+    67779,
+    560
+   ],
+   "model_cx_ccx_qubits": [
+    1184154,
+    67779,
+    560
+   ],
+   "ok": true
+  },
+  {
+   "key": "d8_s1_b20",
+   "d": 8,
+   "wx": 10,
+   "built_cx_ccx_qubits": [
+    1271020,
+    68125,
+    573
+   ],
+   "model_cx_ccx_qubits": [
+    1271020,
+    68125,
+    573
+   ],
+   "ok": true
+  },
+  {
+   "key": "d8_s2_b20",
+   "d": 8,
+   "wx": 10,
+   "built_cx_ccx_qubits": [
+    1273588,
+    67491,
+    558
+   ],
+   "model_cx_ccx_qubits": [
+    1273588,
+    67491,
+    558
+   ],
+   "ok": true
+  },
+  {
+   "key": "d8_s3_b20",
+   "d": 8,
+   "wx": 10,
+   "built_cx_ccx_qubits": [
+    1214164,
+    67505,
+    562
+   ],
+   "model_cx_ccx_qubits": [
+    1214164,
+    67505,
+    562
+   ],
+   "ok": true
+  },
+  {
+   "key": "d10_s0_b20",
+   "d": 10,
+   "wx": 10,
+   "built_cx_ccx_qubits": [
+    1973218,
+    88335,
+    717
+   ],
+   "model_cx_ccx_qubits": [
+    1973218,
+    88335,
+    717
+   ],
+   "ok": true
+  },
+  {
+   "key": "d10_s1_b20",
+   "d": 10,
+   "wx": 10,
+   "built_cx_ccx_qubits": [
+    2056688,
+    88135,
+    713
+   ],
+   "model_cx_ccx_qubits": [
+    2056688,
+    88135,
+    713
+   ],
+   "ok": true
+  },
+  {
+   "key": "d10_s2_b20",
+   "d": 10,
+   "wx": 10,
+   "built_cx_ccx_qubits": [
+    2014966,
+    88631,
+    718
+   ],
+   "model_cx_ccx_qubits": [
+    2014966,
+    88631,
+    718
+   ],
+   "ok": true
+  },
+  {
+   "key": "d10_s3_b20",
+   "d": 10,
+   "wx": 10,
+   "built_cx_ccx_qubits": [
+    2019030,
+    88639,
+    717
+   ],
+   "model_cx_ccx_qubits": [
+    2019030,
+    88639,
+    717
+   ],
+   "ok": true
+  },
+  {
+   "key": "d12_s0_b20",
+   "d": 12,
+   "wx": 10,
+   "built_cx_ccx_qubits": [
+    2953788,
+    107755,
+    855
+   ],
+   "model_cx_ccx_qubits": [
+    2953788,
+    107755,
+    855
+   ],
+   "ok": true
+  },
+  {
+   "key": "d12_s1_b20",
+   "d": 12,
+   "wx": 10,
+   "built_cx_ccx_qubits": [
+    2975536,
+    108227,
+    855
+   ],
+   "model_cx_ccx_qubits": [
+    2975536,
+    108227,
+    855
+   ],
+   "ok": true
+  },
+  {
+   "key": "d12_s2_b20",
+   "d": 12,
+   "wx": 10,
+   "built_cx_ccx_qubits": [
+    2959756,
+    108471,
+    856
+   ],
+   "model_cx_ccx_qubits": [
+    2959756,
+    108471,
+    856
+   ],
+   "ok": true
+  },
+  {
+   "key": "d12_s3_b20",
+   "d": 12,
+   "wx": 10,
+   "built_cx_ccx_qubits": [
+    2944914,
+    108233,
+    853
+   ],
+   "model_cx_ccx_qubits": [
+    2944914,
+    108233,
+    853
+   ],
+   "ok": true
+  }
+ ]
+}

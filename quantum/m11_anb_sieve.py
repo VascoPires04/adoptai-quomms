@@ -113,8 +113,8 @@ DECISIONS = ("docs/anb/sieve-on-cat-qubits-plan.md, section 'Decisions "
              "(2026-12-02)'")
 
 ANB_MODEL = ("anb-estimator 0.4.0 (Alice & Bob): cat qubits + repetition "
-             "code, magic-state factories, arXiv:2302.06639 and "
-             "arXiv:2311.05801; hardware parameters are anb defaults "
+             "code, magic-state factories, arXiv:2302.06639; "
+             "hardware parameters are anb defaults "
              "(assumed; anb exposes no hardware knobs, only the error budget "
              "and a qubit cap, so the tried range is the error budget)")
 # Baseline layout factor of the Sec 8.1 templates (2024/1692 p.36, p.38):

@@ -8,7 +8,7 @@ What is measured and what is estimated
   instances.  The logical counts handed to the estimator are
   ``(qubits, k * cx_per_iteration, k * iteration_toffoli)``.
 * Estimated: the physical resources come from Alice & Bob's ``anb-estimator``
-  (cat qubits + repetition code, arXiv:2302.06639 and arXiv:2311.05801).  The model
+  (cat qubits + repetition code, arXiv:2302.06639).  The model
   expects pre-layout logical counts ``(qubits, cx, ccx)`` and ignores one-qubit gates.
 * Sourced: the roadmap generations (year, logical/physical qubits, clock, LER, QEC code)
   are copied from https://alice-bob.com/roadmap/ (accessed 2026-12-02).

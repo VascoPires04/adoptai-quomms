@@ -134,7 +134,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             "version": estimator_version(),
             "error_total": args.error_total,
             "model": "cat qubits + repetition code, magic-state factories",
-            "papers": ["arXiv:2302.06639", "arXiv:2311.05801"],
+            "papers": ["arXiv:2302.06639"],
             "assumption": ("pre-layout logical counts (qubits, cx, ccx); one-qubit gates "
                            "are free; the tag circuit uses only x, z, h, cx and ccx, all in "
                            "the estimator's supported set; the oneq_as_cx columns price "
