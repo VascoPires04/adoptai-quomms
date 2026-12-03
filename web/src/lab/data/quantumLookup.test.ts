@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import m10json from './quantum_m10.json'
 import m11json from './quantum_m11.json'
+import m13json from './quantum_m13.json'
 import {
-  cxView, hashingBars, log10YearsFromLog2Seconds, log2SecondsFromLog10Years, M10_FITS, M10_VARIANTS, multAdderShare,
-  pickM10, pickM11, plainCount, plainReason, plainYears, sci, sciFromLog10, secondsToYears, text, yearsGrid,
-  type M10Data, type M11Data, type M11Sel,
+  cell, cxView, hashingBars, log10YearsFromLog2Seconds, log2SecondsFromLog10Years, M13_FITS, multAdderShare,
+  paramSetOf, pickM11, pickM13, plainCount, plainReason, plainYears, sci, sciFromLog10, secondsToYears, text, wxRatioRange, yearsGrid,
+  type M11Data, type M11Sel, type M13Data,
 } from './quantumLookup'
 
 const m11 = m11json as unknown as M11Data
-const m10 = m10json as unknown as M10Data
+const m13 = m13json as unknown as M13Data
 const base: M11Sel = { scheme: 'ML-KEM', level: 1, sieve: 'NV', hashing: 'plain', qram: 'unit' }
 
 describe('M11 lookup', () => {
@@ -93,12 +93,37 @@ describe('M11 lookup', () => {
   })
 })
 
-describe('M10 lookup', () => {
-  it('nine rows, provenance incomplete, label text', () => {
-    for (const v of M10_VARIANTS) for (const f of M10_FITS) pickM10(m10, v, f)
-    expect(m10.provenance.status).toBe('incomplete')
-    expect(m10.notes.label).toBe('estimated, extrapolated from d <= 56, not evidence')
-    expect(m10.notes.anb_error_total).toBeCloseTo(1 / 3, 12)
+describe('M13 lookup (enumeration search)', () => {
+  it('all 12 parameter sets by 3 fits, one headline row each; no withdrawn M10 rows', () => {
+    const sets = [...new Set(m13.rows.map((r) => r.param_set))]
+    expect(sets).toHaveLength(12)
+    for (const ps of sets) for (const f of M13_FITS) expect(pickM13(m13, ps, f).param_set).toBe(ps)
+    expect(m13.row_count).toBe(216)
+    expect(m13.headline_count).toBe(36)
+    expect(M13_FITS[0]).toBe('ABLR21') // default fit
+    expect(m13.rows.every((r) => cell(m13, r, 'physical_status') === 'ok')).toBe(true)
+  })
+  it('ML-KEM-512, ABLR21: the numbers of results/quantum/m13_enum_rows.csv', () => {
+    const r = pickM13(m13, 'ML-KEM-512', 'ABLR21')
+    expect(r.physical_qubits).toBe(1542517)
+    expect(r.physical_serial_runtime_anb_s_per_iteration).toBeCloseTo(2927.964, 3)
+    expect(r.log2_grover_iterations_per_search).toBeCloseTo(99.6924, 4)
+    expect(r.log2_physical_serial_runtime_anb_s_per_search_scaled).toBeCloseTo(111.2081, 4)
+    // years on this page: seconds / 3.156e7 (the CSV years column uses a Julian year, under 0.01 % apart)
+    expect(log10YearsFromLog2Seconds(111.2081) / Math.log10(2)).toBeCloseTo(86.2966, 2)
+    expect(text(m13, r, 'physical_scaled_label')).toMatch(/not a bound/)
+  })
+  it('doubling w_x: runtime per step about x30, 28 to 32 over the 12 sets', () => {
+    const r = pickM13(m13, 'ML-KEM-512', 'ABLR21')
+    expect(r.precision_x2_wx_ratio_runtime_per_iteration).toBeCloseTo(31.7464, 3)
+    expect(r.precision_x2_wx_ratio_physical_qubits).toBeCloseTo(1.2706, 3)
+    const { min, max } = wxRatioRange(m13)
+    expect(min).toBeGreaterThan(28); expect(max).toBeLessThan(32)
+  })
+  it('the card follows scheme and level', () => {
+    expect(paramSetOf(m11, 'FrodoKEM', 5)).toBe('FrodoKEM-1344')
+    expect(paramSetOf(m11, 'Maul', 3)).toBe('Maul768')
+    expect(paramSetOf(m11, 'AFS-MLKEM', 1)).toBe('AFS-MLKEM-1')
   })
 })
 

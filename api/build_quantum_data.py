@@ -1,12 +1,16 @@
-"""Build the Lab quantum lookup data (M11 sieving, M10 enumeration) as JSON. Stdlib only.
+"""Build the Lab quantum lookup data (M11 sieve search, M13 enumeration search) as JSON. Stdlib only.
 
-    python3 api/build_quantum_data.py            # writes web/src/lab/data/quantum_m11.json, quantum_m10.json
+    python3 api/build_quantum_data.py            # writes web/src/lab/data/quantum_m11.json, quantum_m13.json
     python3 api/build_quantum_data.py --check    # exit 1 if the committed JSON differs from a rebuild
 
 Inputs (read only):
     results/quantum/m11_sieve_rows.csv, results/quantum/m11_beta_inputs.csv,
-    results/quantum/m11_sieve_rows.meta.json, results/quantum/m10_anb_mlkem.csv,
-    results/quantum/m10_anb_summary.json
+    results/quantum/m11_sieve_rows.meta.json, results/quantum/m13_enum_rows.csv,
+    results/quantum/m13_enum_rows.meta.json, results/quantum/m12_anb_m11_roadmap.csv,
+    results/quantum/m12_anb_m11_roadmap.meta.json, results/quantum/m12_anb_roadmap.csv
+
+The withdrawn M10 ML-KEM rows (m10_anb_mlkem.csv, deleted on main in 1dde966) are not read.
+The enumeration card reads M13 only (docs/context/briefs-2026-12-03-quantum.md, brief Q3).
 
 Rules (docs/context/briefs-2026-12-02.md, brief D2):
   * no row is dropped, no column is dropped; every label, source and unknown reason is kept;
@@ -29,11 +33,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 M11_CSV = "results/quantum/m11_sieve_rows.csv"
 M11_BETA = "results/quantum/m11_beta_inputs.csv"
 M11_META = "results/quantum/m11_sieve_rows.meta.json"
-M10_CSV = "results/quantum/m10_anb_mlkem.csv"
-M10_SUMMARY = "results/quantum/m10_anb_summary.json"
+M12_ROADMAP = "results/quantum/m12_anb_m11_roadmap.csv"
+M12_ROADMAP_META = "results/quantum/m12_anb_m11_roadmap.meta.json"
+M12_YEARS = "results/quantum/m12_anb_roadmap.csv"
+M13_CSV = "results/quantum/m13_enum_rows.csv"
+M13_META = "results/quantum/m13_enum_rows.meta.json"
 OUT_DIR = "web/src/lab/data"
 OUT_M11 = OUT_DIR + "/quantum_m11.json"
-OUT_M10 = OUT_DIR + "/quantum_m10.json"
+OUT_M13 = OUT_DIR + "/quantum_m13.json"
 
 SECONDS_PER_YEAR = 3.156e7  # brief spec "Years"; Julian year 365.25 d = 3.15576e7 s, rounded
 LOG2_SECONDS_PER_YEAR = math.log2(SECONDS_PER_YEAR)
@@ -214,6 +221,31 @@ def hashing_spread(rows):
     return out
 
 
+def roadmap_note():
+    """The M12 one-liner for the sieve card. The sentence is written only if the M12 file backs it:
+    every headline row of M11 is in the file and no row fits any generation. Years from M12's roadmap table."""
+    _, rows = read_csv(M12_ROADMAP)
+    fits = [c for c in rows[0] if c.startswith("fits_")]
+    n_fit = sum(1 for r in rows if any(r[c] == "True" for c in fits))
+    gens = {c[len("fits_"):].capitalize() for c in fits}
+    _, yrows = read_csv(M12_YEARS)
+    years = sorted({int(r["year"]) for r in yrows if r["generation"] in gens})
+    with open(path(M12_ROADMAP_META), encoding="utf-8") as f:
+        meta = json.load(f)
+    ok = n_fit == 0 and len(rows) == 144 and years
+    return {
+        "text": ("No Alice & Bob roadmap machine (%d to %d) fits any headline row." % (years[0], years[-1])) if ok else None,
+        "tag": "estimated, resource comparison, not a date",
+        "rows": len(rows),
+        "rows_fitting": n_fit,
+        "generations": sorted(gens),
+        "year_first": years[0],
+        "year_last": years[-1],
+        "source": meta["roadmap"],
+        "label": meta["label"],
+    }
+
+
 def build_m11():
     fields, raw = read_csv(M11_CSV)
     types = column_types(fields, raw)
@@ -252,7 +284,7 @@ def build_m11():
     return {
         "schema": "quomms-lab-quantum-m11 v1",
         "generated_by": "python3 api/build_quantum_data.py",
-        "inputs": {p: sha256(p) for p in (M11_CSV, M11_BETA, M11_META)},
+        "inputs": {p: sha256(p) for p in (M11_CSV, M11_BETA, M11_META, M12_ROADMAP, M12_ROADMAP_META, M12_YEARS)},
         "source_meta": {k: meta[k] for k in (
             "label", "repo_commit", "repo_dirty", "anb_estimator_version", "error_budget",
             "priced_qram_physical", "scope", "anb_limits", "output_sha256") if k in meta},
@@ -275,6 +307,7 @@ def build_m11():
             "cat_citation": CAT_CITATION_NOTE,
             "anb_hardware": ANB_HARDWARE,
             "years": "years = seconds / 3.156e7; estimated, lower bound, attacker cost",
+            "roadmap": roadmap_note(),
             "hashing": {
                 "text": "almost unchanged (under 0.02 %)",
                 "scope": "per-iteration cost across hashing variants, unit QRAM only; with priced QRAM "
@@ -289,52 +322,61 @@ def build_m11():
     }
 
 
-def build_m10():
-    fields, raw = read_csv(M10_CSV)
+def build_m13():
+    """M13, the enumeration search at the 12 scheme sizes. Same encoding as M11; no row, no column dropped."""
+    fields, raw = read_csv(M13_CSV)
     types = column_types(fields, raw)
-    with open(path(M10_SUMMARY), encoding="utf-8") as f:
-        summary = json.load(f)
-    d_range = summary["headline"]["measured_d_range"]
-    fit_d = summary["mlkem"]["extrapolation_fits"]["d"]
+    typed = [{c: convert(r[c], types[c]) for c in fields} for r in raw]
+    constants = {c: typed[0][c] for c in fields if len({json.dumps(r[c]) for r in typed}) == 1}
+    texts = Interner()
+    interned = [
+        c for c in fields
+        if c not in constants and c != "inputs" and types[c] == "str"
+        and max(len(r[c]) for r in raw) > 40 and len({r[c] for r in raw}) <= 50
+    ]
     rows = []
-    for r in raw:
-        t = {c: convert(r[c], types[c]) for c in fields}
-        conv = "estimated (converted: log2 s = log10 years * log2(10) + log2(3.156e7))"
-        t["derived"] = {
-            "log2_runtime_s_per_search_no_depth":
-                t["log10_years_no_depth"] * math.log2(10) + LOG2_SECONDS_PER_YEAR,
-            "log2_runtime_s_per_search_maxdepth_2^96":
-                t["log10_years_maxdepth_2^96"] * math.log2(10) + LOG2_SECONDS_PER_YEAR,
-            "log2_runtime_label": conv,
-            "runtime_s_per_iteration": t["runtime_hours_per_iteration"] * 3600,
-            "runtime_s_per_iteration_label": "estimated (converted: hours * 3600)",
-            "physical_label": "estimated, lower bound" if t["physical_qubits_is_lower_bound"] else "estimated",
-        }
-        rows.append(t)
+    for r_raw, r in zip(raw, typed):
+        out = {}
+        for c in fields:
+            if c in constants:
+                continue
+            if c == "inputs":
+                out[c] = [texts.add("inputs", p) for p in r_raw[c].split(INPUTS_SEP)]
+            elif c in interned:
+                out[c] = texts.add(c, r_raw[c])
+            else:
+                out[c] = r[c]
+        rows.append(out)
+    with open(path(M13_META), encoding="utf-8") as f:
+        meta = json.load(f)
     return {
-        "schema": "quomms-lab-quantum-m10 v1",
+        "schema": "quomms-lab-quantum-m13 v1",
         "generated_by": "python3 api/build_quantum_data.py",
-        "inputs": {p: sha256(p) for p in (M10_CSV, M10_SUMMARY)},
+        "inputs": {p: sha256(p) for p in (M13_CSV, M13_META)},
+        "source_meta": {k: meta[k] for k in (
+            "label", "repo_commit", "repo_dirty", "anb_estimator_version", "error_budget", "scope",
+            "rule_1", "not_dates", "sensitivity_summary", "output_sha256") if k in meta},
         "row_count": len(rows),
+        "headline_count": sum(1 for r in typed if r["headline"] == "yes"),
         "columns": fields,
         "column_types": types,
-        "provenance": {
-            "status": "incomplete",
-            "reason": "m10_anb_mlkem.csv has no .meta.json and no source column; "
-                      "m10_anb_summary.json records input sha256 but no commit",
+        "encoding": {
+            "constants": "columns with one value in every row; read from `constants`, absent from rows",
+            "interned": interned,
+            "interned_rule": "row value is an index into texts[column]",
+            "inputs": "row value is a list of indices into texts['inputs']; join the parts with '; '",
         },
+        "constants": constants,
+        "texts": texts.dump(),
         "notes": {
-            "label": "estimated, extrapolated from d <= %d, not evidence" % max(d_range),
-            "label_source": "m10_anb_summary.json: headline.measured_d_range = %s; "
-                            "mlkem.extrapolation_fits.d = %d to %d" % (d_range, min(fit_d), max(fit_d)),
-            "scope": "ML-KEM only. Quantum enumeration (Grover tag search). Not for the pitch.",
-            "anb_error_total": summary["estimator"]["error_total"],
-            "anb_version": summary["estimator"]["version"],
-            "anb_assumption": summary["estimator"]["assumption"],
-            "beta_note": "M10 beta 406/624/874 differs from M11 406/626/878; never mix the two cards",
+            "not_a_bound": "Estimate, not a bound: the anb serial schedule overstates, the per-iteration code "
+                           "distance understates (physical_scaled_label).",
+            "fit_extrapolated": "The iteration count comes from published enumeration fits, evaluated beyond their data range.",
+            "wx_x2": "Sensitivity (assumed): doubling the precision w_x. Runtime per iteration about x30 (x28 to x32), qubits x1.15 to x1.27.",
+            "years": "years = seconds / 3.156e7; estimated, not a bound, attacker cost",
             "cat_citation": CAT_CITATION_NOTE,
             "anb_hardware": ANB_HARDWARE,
-            "years": "years = seconds / 3.156e7; estimated, lower bound, attacker cost",
+            "no_qram": "No quantum memory: enumeration needs none (qram_mode none).",
         },
         "rows": rows,
     }
@@ -345,7 +387,7 @@ def dumps(obj):
 
 
 def main(argv):
-    outputs = {OUT_M11: dumps(build_m11()), OUT_M10: dumps(build_m10())}
+    outputs = {OUT_M11: dumps(build_m11()), OUT_M13: dumps(build_m13())}
     if "--check" in argv:
         bad = []
         for rel, text in outputs.items():
