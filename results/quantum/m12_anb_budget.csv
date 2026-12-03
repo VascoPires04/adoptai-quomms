@@ -1,0 +1,181 @@
+d,b,memory_model,error_total,generation,year,n_fitting,largest_log2_N_fitting,stops_because,label
+8,5,qrom_naive,0.3333333333333333,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_naive,0.3333333333333333,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_naive,0.3333333333333333,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_naive,0.3333333333333333,Carbon,2030,8,10,physical,estimated fit against a sourced roadmap
+8,5,qrom_naive,0.3333333333333333,Oxygen,2032,21,23,anb limit,estimated fit against a sourced roadmap
+8,5,qrom_naive,0.3333333333333333,Neon,2034,21,23,anb limit,estimated fit against a sourced roadmap
+8,5,qrom_unary,0.3333333333333333,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_unary,0.3333333333333333,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_unary,0.3333333333333333,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_unary,0.3333333333333333,Carbon,2030,10,12,physical,estimated fit against a sourced roadmap
+8,5,qrom_unary,0.3333333333333333,Oxygen,2032,25,27,anb limit,estimated fit against a sourced roadmap
+8,5,qrom_unary,0.3333333333333333,Neon,2034,25,27,anb limit,estimated fit against a sourced roadmap
+8,5,qrom_select_swap,0.3333333333333333,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_select_swap,0.3333333333333333,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_select_swap,0.3333333333333333,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_select_swap,0.3333333333333333,Carbon,2030,4,6,physical,estimated fit against a sourced roadmap
+8,5,qrom_select_swap,0.3333333333333333,Oxygen,2032,12,14,logical,estimated fit against a sourced roadmap
+8,5,qrom_select_swap,0.3333333333333333,Neon,2034,14,16,logical,estimated fit against a sourced roadmap
+8,5,qram_bucket_brigade,0.3333333333333333,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+8,5,qram_bucket_brigade,0.3333333333333333,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+8,5,qram_bucket_brigade,0.3333333333333333,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+8,5,qram_bucket_brigade,0.3333333333333333,Carbon,2030,2,4,physical,estimated fit against a sourced roadmap
+8,5,qram_bucket_brigade,0.3333333333333333,Oxygen,2032,6,8,logical,estimated fit against a sourced roadmap
+8,5,qram_bucket_brigade,0.3333333333333333,Neon,2034,7,9,logical,estimated fit against a sourced roadmap
+8,5,qram_unit_cost,0.3333333333333333,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+8,5,qram_unit_cost,0.3333333333333333,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+8,5,qram_unit_cost,0.3333333333333333,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+8,5,qram_unit_cost,0.3333333333333333,Carbon,2030,13,15,physical,estimated fit against a sourced roadmap
+8,5,qram_unit_cost,0.3333333333333333,Oxygen,2032,38,40,end of grid (2^40),estimated fit against a sourced roadmap
+8,5,qram_unit_cost,0.3333333333333333,Neon,2034,38,40,end of grid (2^40),estimated fit against a sourced roadmap
+64,8,qrom_naive,0.3333333333333333,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_naive,0.3333333333333333,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_naive,0.3333333333333333,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_naive,0.3333333333333333,Carbon,2030,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_naive,0.3333333333333333,Oxygen,2032,21,23,anb limit,estimated fit against a sourced roadmap
+64,8,qrom_naive,0.3333333333333333,Neon,2034,21,23,anb limit,estimated fit against a sourced roadmap
+64,8,qrom_unary,0.3333333333333333,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_unary,0.3333333333333333,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_unary,0.3333333333333333,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_unary,0.3333333333333333,Carbon,2030,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_unary,0.3333333333333333,Oxygen,2032,25,27,anb limit,estimated fit against a sourced roadmap
+64,8,qrom_unary,0.3333333333333333,Neon,2034,25,27,anb limit,estimated fit against a sourced roadmap
+64,8,qrom_select_swap,0.3333333333333333,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_select_swap,0.3333333333333333,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_select_swap,0.3333333333333333,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_select_swap,0.3333333333333333,Carbon,2030,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_select_swap,0.3333333333333333,Oxygen,2032,8,10,logical,estimated fit against a sourced roadmap
+64,8,qrom_select_swap,0.3333333333333333,Neon,2034,10,12,logical,estimated fit against a sourced roadmap
+64,8,qram_bucket_brigade,0.3333333333333333,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_bucket_brigade,0.3333333333333333,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_bucket_brigade,0.3333333333333333,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_bucket_brigade,0.3333333333333333,Carbon,2030,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_bucket_brigade,0.3333333333333333,Oxygen,2032,5,7,logical,estimated fit against a sourced roadmap
+64,8,qram_bucket_brigade,0.3333333333333333,Neon,2034,7,9,logical,estimated fit against a sourced roadmap
+64,8,qram_unit_cost,0.3333333333333333,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_unit_cost,0.3333333333333333,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_unit_cost,0.3333333333333333,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_unit_cost,0.3333333333333333,Carbon,2030,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_unit_cost,0.3333333333333333,Oxygen,2032,38,40,end of grid (2^40),estimated fit against a sourced roadmap
+64,8,qram_unit_cost,0.3333333333333333,Neon,2034,38,40,end of grid (2^40),estimated fit against a sourced roadmap
+8,5,qrom_naive,0.01,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_naive,0.01,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_naive,0.01,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_naive,0.01,Carbon,2030,6,8,physical,estimated fit against a sourced roadmap
+8,5,qrom_naive,0.01,Oxygen,2032,18,20,anb limit,estimated fit against a sourced roadmap
+8,5,qrom_naive,0.01,Neon,2034,18,20,anb limit,estimated fit against a sourced roadmap
+8,5,qrom_unary,0.01,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_unary,0.01,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_unary,0.01,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_unary,0.01,Carbon,2030,6,8,physical,estimated fit against a sourced roadmap
+8,5,qrom_unary,0.01,Oxygen,2032,22,24,anb limit,estimated fit against a sourced roadmap
+8,5,qrom_unary,0.01,Neon,2034,22,24,anb limit,estimated fit against a sourced roadmap
+8,5,qrom_select_swap,0.01,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_select_swap,0.01,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_select_swap,0.01,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_select_swap,0.01,Carbon,2030,4,6,physical,estimated fit against a sourced roadmap
+8,5,qrom_select_swap,0.01,Oxygen,2032,10,12,physical,estimated fit against a sourced roadmap
+8,5,qrom_select_swap,0.01,Neon,2034,12,14,physical,estimated fit against a sourced roadmap
+8,5,qram_bucket_brigade,0.01,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+8,5,qram_bucket_brigade,0.01,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+8,5,qram_bucket_brigade,0.01,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+8,5,qram_bucket_brigade,0.01,Carbon,2030,1,3,physical,estimated fit against a sourced roadmap
+8,5,qram_bucket_brigade,0.01,Oxygen,2032,6,8,logical,estimated fit against a sourced roadmap
+8,5,qram_bucket_brigade,0.01,Neon,2034,7,9,logical,estimated fit against a sourced roadmap
+8,5,qram_unit_cost,0.01,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+8,5,qram_unit_cost,0.01,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+8,5,qram_unit_cost,0.01,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+8,5,qram_unit_cost,0.01,Carbon,2030,7,9,physical,estimated fit against a sourced roadmap
+8,5,qram_unit_cost,0.01,Oxygen,2032,38,40,end of grid (2^40),estimated fit against a sourced roadmap
+8,5,qram_unit_cost,0.01,Neon,2034,38,40,end of grid (2^40),estimated fit against a sourced roadmap
+64,8,qrom_naive,0.01,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_naive,0.01,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_naive,0.01,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_naive,0.01,Carbon,2030,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_naive,0.01,Oxygen,2032,18,20,anb limit,estimated fit against a sourced roadmap
+64,8,qrom_naive,0.01,Neon,2034,18,20,anb limit,estimated fit against a sourced roadmap
+64,8,qrom_unary,0.01,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_unary,0.01,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_unary,0.01,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_unary,0.01,Carbon,2030,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_unary,0.01,Oxygen,2032,21,23,physical,estimated fit against a sourced roadmap
+64,8,qrom_unary,0.01,Neon,2034,22,24,anb limit,estimated fit against a sourced roadmap
+64,8,qrom_select_swap,0.01,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_select_swap,0.01,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_select_swap,0.01,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_select_swap,0.01,Carbon,2030,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_select_swap,0.01,Oxygen,2032,8,10,logical,estimated fit against a sourced roadmap
+64,8,qrom_select_swap,0.01,Neon,2034,10,12,logical,estimated fit against a sourced roadmap
+64,8,qram_bucket_brigade,0.01,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_bucket_brigade,0.01,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_bucket_brigade,0.01,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_bucket_brigade,0.01,Carbon,2030,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_bucket_brigade,0.01,Oxygen,2032,5,7,logical,estimated fit against a sourced roadmap
+64,8,qram_bucket_brigade,0.01,Neon,2034,7,9,logical,estimated fit against a sourced roadmap
+64,8,qram_unit_cost,0.01,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_unit_cost,0.01,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_unit_cost,0.01,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_unit_cost,0.01,Carbon,2030,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_unit_cost,0.01,Oxygen,2032,33,35,physical,estimated fit against a sourced roadmap
+64,8,qram_unit_cost,0.01,Neon,2034,38,40,end of grid (2^40),estimated fit against a sourced roadmap
+8,5,qrom_naive,0.001,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_naive,0.001,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_naive,0.001,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_naive,0.001,Carbon,2030,5,7,physical,estimated fit against a sourced roadmap
+8,5,qrom_naive,0.001,Oxygen,2032,15,17,anb limit,estimated fit against a sourced roadmap
+8,5,qrom_naive,0.001,Neon,2034,15,17,anb limit,estimated fit against a sourced roadmap
+8,5,qrom_unary,0.001,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_unary,0.001,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_unary,0.001,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_unary,0.001,Carbon,2030,6,8,physical,estimated fit against a sourced roadmap
+8,5,qrom_unary,0.001,Oxygen,2032,19,21,anb limit,estimated fit against a sourced roadmap
+8,5,qrom_unary,0.001,Neon,2034,19,21,anb limit,estimated fit against a sourced roadmap
+8,5,qrom_select_swap,0.001,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_select_swap,0.001,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_select_swap,0.001,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+8,5,qrom_select_swap,0.001,Carbon,2030,3,5,physical,estimated fit against a sourced roadmap
+8,5,qrom_select_swap,0.001,Oxygen,2032,10,12,physical,estimated fit against a sourced roadmap
+8,5,qrom_select_swap,0.001,Neon,2034,12,14,physical,estimated fit against a sourced roadmap
+8,5,qram_bucket_brigade,0.001,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+8,5,qram_bucket_brigade,0.001,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+8,5,qram_bucket_brigade,0.001,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+8,5,qram_bucket_brigade,0.001,Carbon,2030,1,3,physical,estimated fit against a sourced roadmap
+8,5,qram_bucket_brigade,0.001,Oxygen,2032,6,8,logical,estimated fit against a sourced roadmap
+8,5,qram_bucket_brigade,0.001,Neon,2034,7,9,logical,estimated fit against a sourced roadmap
+8,5,qram_unit_cost,0.001,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+8,5,qram_unit_cost,0.001,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+8,5,qram_unit_cost,0.001,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+8,5,qram_unit_cost,0.001,Carbon,2030,6,8,physical,estimated fit against a sourced roadmap
+8,5,qram_unit_cost,0.001,Oxygen,2032,38,40,end of grid (2^40),estimated fit against a sourced roadmap
+8,5,qram_unit_cost,0.001,Neon,2034,38,40,end of grid (2^40),estimated fit against a sourced roadmap
+64,8,qrom_naive,0.001,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_naive,0.001,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_naive,0.001,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_naive,0.001,Carbon,2030,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_naive,0.001,Oxygen,2032,15,17,anb limit,estimated fit against a sourced roadmap
+64,8,qrom_naive,0.001,Neon,2034,15,17,anb limit,estimated fit against a sourced roadmap
+64,8,qrom_unary,0.001,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_unary,0.001,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_unary,0.001,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_unary,0.001,Carbon,2030,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_unary,0.001,Oxygen,2032,19,21,anb limit,estimated fit against a sourced roadmap
+64,8,qrom_unary,0.001,Neon,2034,19,21,anb limit,estimated fit against a sourced roadmap
+64,8,qrom_select_swap,0.001,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_select_swap,0.001,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_select_swap,0.001,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_select_swap,0.001,Carbon,2030,0,,logical,estimated fit against a sourced roadmap
+64,8,qrom_select_swap,0.001,Oxygen,2032,8,10,logical,estimated fit against a sourced roadmap
+64,8,qrom_select_swap,0.001,Neon,2034,10,12,logical,estimated fit against a sourced roadmap
+64,8,qram_bucket_brigade,0.001,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_bucket_brigade,0.001,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_bucket_brigade,0.001,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_bucket_brigade,0.001,Carbon,2030,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_bucket_brigade,0.001,Oxygen,2032,5,7,logical,estimated fit against a sourced roadmap
+64,8,qram_bucket_brigade,0.001,Neon,2034,7,9,logical,estimated fit against a sourced roadmap
+64,8,qram_unit_cost,0.001,Helium,2026,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_unit_cost,0.001,Lithium,2027,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_unit_cost,0.001,Beryllium,2028,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_unit_cost,0.001,Carbon,2030,0,,logical,estimated fit against a sourced roadmap
+64,8,qram_unit_cost,0.001,Oxygen,2032,27,29,physical,estimated fit against a sourced roadmap
+64,8,qram_unit_cost,0.001,Neon,2034,33,35,anb limit,estimated fit against a sourced roadmap
