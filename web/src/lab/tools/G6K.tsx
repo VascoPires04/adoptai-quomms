@@ -72,7 +72,7 @@ export function G6K() {
     <Field label="LWE dimension n" value={p.n}><Range value={p.n} min={10} max={N_MAX} step={5} onChange={(v) => set({ n: v })} /></Field>
     <Field label="Samples m" value={p.m ?? 'auto'}><Num value={p.m} min={10} max={320} placeholder="auto" onChange={(v) => set({ m: v })} /></Field>
     <Field label="Modulus q" value={p.q}><Num value={p.q} min={2} max={65537} onChange={(v) => v != null && set({ q: v })} /></Field>
-    <Field label="Secret and error: centered binomial η" value={p.eta}><Range value={p.eta} min={1} max={8} onChange={(v) => set({ eta: v })} /></Field>
+    <Field label="Secret and error: centred binomial η" value={p.eta}><Range value={p.eta} min={1} max={8} onChange={(v) => set({ eta: v })} /></Field>
     <Field label="Instance seed"><Num value={p.seed} min={1} max={1000000} onChange={(v) => v != null && set({ seed: v })} /></Field>
     <Field label="Stop after" value={`${p.max_minutes} min`}><Range value={p.max_minutes} min={1} max={120} onChange={(v) => set({ max_minutes: v })} /></Field>
   </>
