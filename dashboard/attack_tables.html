@@ -453,7 +453,7 @@ const QDOR = [
   ["ML-KEM-1024", "878", "GaussSieve", "≥ 6.7·10^55", "332.3", "404.8", "72.6"],
   ["ML-KEM-1024", "878", "NVSieve", "≥ 2.9·10^67", "325.7", "418.3", "92.7"]
 ];
-/* Toy Grover circuit for the sieve partner search (quantum/README.md, M1-M3). Small instances; not an attack. */
+/* Toy Grover circuit for the sieve partner search (quantum/docs/sieve-search.md, M1-M3). Small instances; not an attack. */
 const QTOY = [
   ["M1, oracle check", "160 circuits from real sieve searches (d = 8 to 16, N = 4 to 16, b = 3 to 6), all 1664 basis inputs simulated", "0 phase errors, 0 dirty work registers. Rounding to b bits changes the partner answer on 12–15 % of entries at b = 3, 1–7 % at b = 4, 0–2 % at b = 5, ≤ 0.1 % at b = 6"],
   ["M2, Grover runs", "Full Grover circuit, setting A (d = 8, b = 5, N = 8, 74 qubits) and B (d = 12, b = 5, N = 16, 98 qubits), M = 0 to 8, exact MPS simulation", "Success probability equals sin²((2k+1)θ) within 10^-6. No gain at this size: N = 16, M = 1 needs 3 oracle calls for 0.96 against 8.5 expected classical checks"],
