@@ -388,3 +388,4 @@ input.bad{border-color:var(--bad)!important;outline:1px solid var(--bad)}
 .q-toyadv{margin-top:6px}
 .q-enum{margin-top:16px}.q-enum .q-keys{margin-top:10px}
 .q-toyset{align-self:end;margin:0 0 14px}.q-toyset a{color:var(--ac);cursor:pointer;text-decoration:underline}
+.q-dt>.q-toyin{margin:0;padding:12px 14px 14px}.q-dt>.q-toyin>.note{margin-bottom:6px!important}
