@@ -78,11 +78,11 @@ const TOOL_TOURS: Record<string, TourStep[]> = {
   ],
   quantum: [
     out('#q-toy', 'Try it', 'Builds and simulates the search circuit on a small setting, then costs it on the Alice & Bob machine and places it on their roadmap.'),
+    out('#q-road', 'Against the roadmap', 'The qubits a search needs, against the machines Alice & Bob plan to build up to 2034: the sieve search on the scheme you chose, and your toy run once it finishes.'),
     inp(F('Scheme', 'Level'), 'Scheme and level', 'The parameter set to attack: ML-KEM, AFS-MLKEM, Maul or FrodoKEM, at level 1, 3 or 5.'),
     inp(F('Sieve', 'Hashing', 'Quantum memory'), 'Sieve search options', 'The sieve, the hashing trick, and whether quantum memory is free or priced.'),
     out('#tool-res .q-sum', 'The answer in one line', 'What one quantum search (the sieve search) would cost, for the scheme and level you chose. A lower bound on attacker time, not a security level.'),
     out('#q-m11 .q-keys', 'Key numbers', 'Attacker years for one search, and the physical cat qubits it needs. Machine details holds the rest.'),
-    out('#q-road', 'Against the roadmap', 'The qubits one search needs, against the machines Alice & Bob plan to build up to 2034.'),
     out('#q-m13', 'Enumeration search', 'A second method: far beyond any practical attack. An estimate, not a bound.'),
     out('#q-fold', 'Assumptions and sources', 'Every caveat, the gate-count range, the error budgets and the sources for each number.'),
   ],
