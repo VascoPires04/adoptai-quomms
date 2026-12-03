@@ -2,16 +2,17 @@
 // the link and shows what it carries. Two modes: Compare (one small scene per protocol, one
 // shared clock and time scale) and Watch one (a large scene with a caption per message).
 // Times come from forward() in src/lib/linkModel.ts, the same numbers as the Link table.
-// The scene is only a picture: the link itself is set by the sliders on the left.
+// The scene comes from the Link tool, which also loads that scene's preset link values (assumed);
+// the sliders on the left can change them afterwards.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { LinkProfile, LinkResult, Part, ProtocolRow } from '../../lib/linkModel'
 import { Tag, fB, fT } from '../ui'
 
 export interface SimItem { key: string; name: string; d: ProtocolRow; r: LinkResult; assumed?: boolean; opt?: boolean }
 
-type Base = 'geo' | 'leo' | 'air' | 'drone' | 'hf'
-type Fight = 'fa' | 'fw' | 'fs'           // fighter patrol: link to the other fighter, the wingman drone, the swarm
-type Scene = Base | Fight
+export type Base = 'geo' | 'leo' | 'air' | 'drone' | 'hf'
+export type Fight = 'fa' | 'fw' | 'fs'           // fighter patrol: link to the other fighter, the wingman drone, the swarm
+export type Scene = Base | Fight
 type Kind = Part['k'] | 'msg'
 const SCENES: [Base, string][] = [['geo', 'GEO satellite'], ['leo', 'LEO satellite'], ['air', 'Aircraft and satellite'], ['drone', 'Drone'], ['hf', 'HF radio']]
 const FIGHT: [Fight, string, string][] = [
@@ -19,7 +20,7 @@ const FIGHT: [Fight, string, string][] = [
   ['fw', 'Fighter ↔ wingman', 'The wingman drone flies ahead into defended airspace and can be shot down.'],
   ['fs', 'Fighter ↔ swarm', 'The small drones are munitions: they do not come back.'],
 ]
-const isFight = (k: Scene): k is Fight => k === 'fa' || k === 'fw' || k === 'fs'
+export const isFight = (k: Scene): k is Fight => k === 'fa' || k === 'fw' || k === 'fs'
 const SPEEDS: [string, string][] = [['auto', 'Auto'], ['1', 'Real time'], ['10', '10×'], ['100', '100×']]
 const COL: Record<Kind, string> = { pk: '#7FA7B0', ct: '#C9A15B', tag: '#9BB27C', id: '#98A39E', hash: '#6E7F8A', x: '#B9A7D9', msg: '#5E6B75' }
 const WORD: Record<Kind, [string, string]> = {
@@ -252,12 +253,10 @@ export const SCENE_LINK: Record<Scene, { R: number; t_p: number }> = {
   fa: { R: 9600, t_p: 0.005 }, fw: { R: 9600, t_p: 0.005 }, fs: { R: 9600, t_p: 0.005 },
 }
 
-export function LinkSim({ items, prof, onScene }: { items: SimItem[]; prof: LinkProfile; onScene?: (link: { R: number; t_p: number }) => void }) {
+export function LinkSim({ items, prof, scene, onScene: setScene }: { items: SimItem[]; prof: LinkProfile; scene: Scene; onScene: (s: Scene) => void }) {
   const box = useRef<HTMLDivElement>(null)
   const wide = useWide(box), narrow = wide < 520
   const [mode, setMode] = useState<'cmp' | 'one'>('cmp')
-  const [scene, setSceneRaw] = useState<Scene>('geo')
-  const setScene = (sc: Scene) => { setSceneRaw(sc); onScene?.(SCENE_LINK[sc]) }
   const [speed, setSpeed] = useState('auto')
   const plans = useMemo(() => new Map(items.map((it) => [it.key, plan(it)])), [items])
   const anim = items.filter((it) => plans.get(it.key))
