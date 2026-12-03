@@ -6,7 +6,7 @@ import '../shared/nav.css'
 import './lab.css'
 import { Nav } from '../shared/Nav'
 import { Hint, Tour, tourSeen, type TourStep } from '../shared/Tour'
-import { Link } from './tools/Browser'
+import { Handshake, Link, Mosca } from './tools/Browser'
 import { Estimator } from './tools/Estimator'
 import { G6K } from './tools/G6K'
 import { Quantum } from './tools/Quantum'
@@ -24,8 +24,12 @@ const MODS: Mod[] = [
     d: 'Breaks a small instance of your parameters with G6K, to check the estimator against a real attack.' },
   { id: 'quantum', n: '03', t: 'Quantum', speed: 'instant', server: true, fn: Quantum,
     d: 'What one quantum search inside the attack would cost an attacker on a cat-qubit machine, per scheme and level.' },
-  { id: 'link', n: '04', t: 'Link', speed: 'instant', server: false, fn: Link,
+  { id: 'handshake', n: '04', t: 'Handshake', speed: 'instant', server: false, fn: Handshake,
+    d: 'Bytes per message for the studied protocols or your own, with hybrid X25519 as an option.' },
+  { id: 'link', n: '05', t: 'Link', speed: 'instant', server: false, fn: Link,
     d: 'Packets, airtime and time to key on your link, or the minimum rate for a time limit.' },
+  { id: 'mosca', n: '06', t: 'Mosca', speed: 'instant', server: false, fn: Mosca,
+    d: 'Your secrecy lifetime plus migration time against the horizon you set. No verdict.' },
 ]
 
 function Backend() {
@@ -81,23 +85,42 @@ const TOOL_TOURS: Record<string, TourStep[]> = {
     out('#q-m13', 'Enumeration search', 'A second attack method, for all 12 parameter sets. An estimate, not a bound.'),
     out('#q-fold', 'Assumptions and sources', 'Every caveat, the gate-count range, the error budgets and the sources for each number.'),
   ],
+  handshake: [
+    inp('#tool-in .f[data-f="Protocol"]:has(.seg)', 'Studied or yours', 'See the protocols from the papers, or describe your own message by message.'),
+    inp(F('Setting and authentication', 'Level') + ', #tool-in .f[data-f="Protocol"]:has(select)', 'Setting, level and protocol', 'Pick the scenario, the security level and the protocol to inspect.'),
+    inp(F('Key exchange'), 'Key exchange', 'Hybrid adds a classical X25519 key next to the post-quantum one, as many agencies ask. You see the extra bytes.'),
+    out('#tool-res .kp', 'Totals', 'Total bytes, number of messages and failure rate, each with its source.'),
+    out('#tool-res .tw, #tool-res > .note', 'Message by message', 'What each message carries and its share of the total, and which message confirms the key.'),
+  ],
   link: [
-    inp(F('Setting and authentication', 'Level', 'Key exchange'), 'Setting, level and key exchange', 'Which protocols to compare.'),
+    inp(F('Setting and authentication', 'Level', 'Key exchange'), 'Setting, level and key exchange', 'Which protocols to compare, as in Handshake.'),
     inp(F('Net bit rate', 'One-way delay', 'Packet loss', 'Payload per packet', 'Header per packet', 'Rekeys per day'), 'Your link', 'Rate, delay, loss and packet size. These turn bytes into seconds.'),
     inp(F('Resend unit', 'Framing'), 'Resend and framing', 'What happens when a packet is lost, and whether packets are padded to full size.'),
     out('#sim', 'Watch the handshake', 'Each message crosses the link and shows what it carries: public keys, ciphertexts, tags. Compare up to four protocols on one clock, or watch one and read every message.'),
     out('#tool-res .tw:not(.h4 ~ .tw)', 'The results table', 'Packets, time to key, full handshake, and how much of your link rekeying uses every day.'),
     out('#tool-res .h4, #tool-res .h4 ~ .tw', 'Backwards', 'Set a time limit and read the slowest link rate that still meets it, protocol by protocol.'),
   ],
+  mosca: [
+    inp(F('Years the data must stay secret (X)'), 'X, how long data must stay secret', 'How many years what you send today must stay confidential.'),
+    inp(F('Years to migrate (Y)'), 'Y, how long migration takes', 'How many years until every system has switched.'),
+    inp(F('Threat horizon you assume (Z)'), 'Z, the horizon', 'The year you plan against. Your own assumption: we give no date.'),
+    out('#tool-res', 'Read it', 'If X plus Y runs past Z, data sent today could still matter when it can be read. The tool shows the gap, not a verdict.'),
+  ],
 }
+const GROUPS: [string, string, boolean][] = [
+  ['Security analyses', 'Run on the server with the research tools. Seconds to hours.', true],
+  ['Link and planning', 'Computed in your browser, instantly.', false],
+]
+
 function Home({ onTour }: { onTour: () => void }) {
   return <div id="lab-home">
     <div className="top"><div><h1>Lab</h1><p>Run the analyses on your own parameters.</p></div><span className="topr"><button type="button" className="tbtn" onClick={onTour}>Tutorial</button><Backend /></span></div>
-    <section className="grp" id="grp-all">
-      <div className="grid">{MODS.map((m) => <button className="cd" id={`card-${m.id}`} key={m.id} onClick={() => { location.hash = m.id }}>
+    {GROUPS.map(([title, sub, server]) => <section className="grp" id={server ? 'grp-srv' : 'grp-web'} key={title}>
+      <div className="gh"><h2>{title}</h2><p>{sub}</p></div>
+      <div className="grid">{MODS.filter((m) => m.server === server).map((m) => <button className="cd" id={`card-${m.id}`} key={m.id} onClick={() => { location.hash = m.id }}>
         <div className="pv">{PREVIEW[m.id]}</div>
         <div className="tx"><h3>{m.t}</h3><p>{m.d}</p><div className="ft"><span className="tg t-a">{m.speed}</span></div></div></button>)}</div>
-    </section>
+    </section>)}
   </div>
 }
 
@@ -147,11 +170,15 @@ function App() {
   useEffect(() => { setTour((t) => (t === 'tool' ? false : t)) }, [hash])  // leaving a tool ends its tour
   const home = () => { if (location.hash) location.hash = '' }
   const TOUR: TourStep[] = [
-    { sel: '#lab-home', title: 'Welcome to the Lab', text: 'The tools behind every number in the Calculator, open for your own parameters. Four tools.', before: home },
+    { sel: '#lab-home', title: 'Welcome to the Lab', text: 'The tools behind every number in the Calculator, open for your own parameters. Six tools in two groups.', before: home },
+    { sel: '#grp-srv', title: 'Security analyses', text: 'How hard each scheme is to break. These run on our server with the research tools, so they take seconds to hours.', before: home },
     { sel: '#card-estimator', title: 'Lattice estimator', text: 'The standard tool of the field: every known attack on the parameters you give it, in bits of work.', before: home },
     { sel: '#card-g6k', title: 'Classical attack', text: 'A real attack, run on a small version of your parameters. Checks that the estimates match what actually happens.', before: home },
     { sel: '#card-quantum', title: 'Quantum', text: 'What one quantum step of the attack would cost an attacker on a cat-qubit machine, looked up per scheme and level.', before: home },
+    { sel: '#grp-web', title: 'Link and planning', text: 'What the choice costs on your link and in your planning. Computed in your browser, instantly.', before: home },
+    { sel: '#card-handshake', title: 'Handshake', text: 'The bytes of every message, for the protocols we studied or for your own design.', before: home },
     { sel: '#card-link', title: 'Link', text: 'How many packets, how long on air, and how long until both sides share a key.', before: home },
+    { sel: '#card-mosca', title: 'Mosca', text: 'How long your data must stay secret plus how long migration takes, against the horizon you set.', before: home },
   ]
   return <div className={m ? 'wrap' : 'wrap home'}>{m ? <ToolView key={m.id} m={m} onTour={startTool} /> : <Home onTour={start} />}
     {tour === 'tool' && m

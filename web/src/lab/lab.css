@@ -377,25 +377,3 @@ input.bad{border-color:var(--bad)!important;outline:1px solid var(--bad)}
  .q-card .kp{grid-template-columns:1fr}
  .crumb a,.crumb span{min-height:32px;display:inline-flex;align-items:center}
 }
-
-/* Lab home: four tools in one grid. Four across on wide screens, two by two on medium, rows with the drawing on the left on phones. */
-.grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){
-  .grid{grid-template-columns:1fr;gap:10px}
-  .grid .cd{flex-direction:row;min-height:0}
-  .cd .pv{width:112px;height:auto;flex:none;border-bottom:0;border-right:1px solid var(--ln)}
-  .cd .pv svg{width:80%}
-  .cd .tx{padding:12px 14px}
-  .cd .tx h3{font-size:15px;margin-bottom:4px}
-  .cd .tx p{font-size:12px;margin-bottom:8px}
-}
-@media (min-width:901px) and (min-height:600px){
-  #lab-home{height:auto}
-  #lab-home .grp{display:block;margin-top:18px}
-  #lab-home .grid{flex:none;grid-auto-rows:auto}
-  #lab-home .cd .pv{flex:none;height:132px}
-  #lab-home .cd .pv svg{height:auto;width:62%;max-width:210px}
-  #lab-home .cd .tx{flex:1;padding:16px 18px}
-  #lab-home .cd p{flex:1;min-height:4.5em}
-}
