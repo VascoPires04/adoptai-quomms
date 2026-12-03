@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Lattice } from '../../shared/Lattice'
+import { Lattice } from '../../shared/LatticeView'
 import { Nav } from '../../shared/Nav'
 
 type L = 'm' | 's' | 'e' | 'a'
