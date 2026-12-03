@@ -1,0 +1,16 @@
+{
+  "label": "estimated",
+  "description": "Lab quantum lookup data, M13 enumeration search (anb-estimator 0.4.0). Inputs: results/quantum/m13_enum_rows.csv, m13_enum_rows.meta.json (sha256 in the JSON field inputs). Regenerate: python3 api/build_quantum_data.py",
+  "date": "2026-12-03T02:44:44+01:00",
+  "user": "João Martins",
+  "repo_commit": "a0755706d9338c9edfe8e891af956121f1778964",
+  "repo_dirty": true,
+  "lattice_estimator_commit": "7d59f866655362ea8eab803dbc833710c2bc362a",
+  "g6k_submodule_commit": "c71e084dd003e1ffbfe8c91a7211b0ce9da22245",
+  "security_estimates_commit": "75c26949a902ca297b181375bfb7cfaf22cce784",
+  "dake_estimator_commit": "883bf0f0ae7a227d9ed3cd7dd3574411077d1ce1",
+  "leaky_lwe_estimator_commit": "0a9caf8bf0f80097724e0c6147194c52c6b90f86",
+  "image_id": "sha256:e6dc0299f54cb2dc2fd007a5b8a1fa5d45f8f14748219f2d84a7b3402876a042",
+  "cpu": "Intel(R) Core(TM) Ultra 7 165H",
+  "nproc": 22
+}
