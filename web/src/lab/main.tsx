@@ -94,11 +94,12 @@ const TOOL_TOURS: Record<string, TourStep[]> = {
   ],
   link: [
     inp(F('Setting and authentication', 'Level', 'Key exchange'), 'Setting, level and key exchange', 'Which protocols to compare, as in Handshake.'),
-    inp(F('Net bit rate', 'One-way delay', 'Packet loss', 'Payload per packet', 'Header per packet', 'Rekeys per day'), 'Your link', 'Rate, delay, loss and packet size. These turn bytes into seconds.'),
+    out('#sim .ls-scene', 'Pick your link', 'Each picture loads a typical rate and delay for that link. They are assumptions, not measurements.'),
+    inp(F('Net bit rate', 'One-way delay', 'Packet loss', 'Payload per packet', 'Header per packet', 'Rekeys per day'), 'Your link', 'Change any value to match your own link. These turn bytes into seconds.'),
     inp(F('Resend unit', 'Framing'), 'Resend and framing', 'What happens when a packet is lost, and whether packets are padded to full size.'),
     out('#sim', 'Watch the handshake', 'Each message crosses the link and shows what it carries: public keys, ciphertexts, tags. Compare up to four protocols on one clock, or watch one and read every message.'),
-    out('#tool-res .tw:not(.h4 ~ .tw)', 'The results table', 'Packets, time to key, full handshake, and how much of your link rekeying uses every day.'),
-    out('#tool-res .h4, #tool-res .h4 ~ .tw', 'Backwards', 'Set a time limit and read the slowest link rate that still meets it, protocol by protocol.'),
+    out('#tool-res .tw', 'The numbers', 'Payload and bytes on the wire, packets, time to key, and how much of your link rekeying uses every day. The last row is a classical ECDH exchange, for scale.'),
+    out('#lk-tmax', 'Backwards', 'Set a time limit. The last column gives the slowest link rate that still gets the key in time, protocol by protocol.'),
   ],
   mosca: [
     inp(F('Years the data must stay secret (X)'), 'X, how long data must stay secret', 'How many years what you send today must stay confidential.'),
