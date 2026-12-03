@@ -494,6 +494,88 @@ SPEC.qToy = {
   note: "Measured, Qiskit 2.6.2 and Qiskit Aer 0.18.4. Toy LWE instances are not small ML-KEM instances, so nothing here extrapolates to ML-KEM. Details: quantum/README.md."
 };
 
+/* ---------- Paper 1 (QL26): results/quantum_ql26*.csv, results/toy_ql26_slopes.csv; limits: results/quantum_ql26_limits.md ---------- */
+/* Columns: set, Large modulus margin with the printed t0 (bits), largest t0 for which it holds, margin at t0 = 9.48 (bits),
+   J_min / k*_min, J with failure bound < 1, log2 steps lower bound (printed n^(52K^2), chain), quantum Core-SVP. */
+const QL26 = [
+  ["ML-KEM-512", "−13.75", "≤ 6.97", "−1.78", "3 / 5", "5", "2^10400 (chain 2^79309)", "2^106"],
+  ["ML-KEM-768", "−20.37", "≤ 7.17", "−2.42", "3 / 7", "5", "2^20384 (chain 2^258911)", "2^164"],
+  ["ML-KEM-1024", "−27.00", "≤ 7.27", "−3.06", "6 / 11", "14", "2^33696 (chain 2^656062)", "2^230"],
+  ["AFS-MLKEM-1", "−13.04", "≤ 7.87", "−1.07", "2 / 5", "3", "2^10400 (chain 2^79309)", "2^101"],
+  ["AFS-MLKEM-3", "−19.06", "≤ 8.34", "−1.11", "3 / 7", "4", "2^20384 (chain 2^258911)", "2^161"],
+  ["AFS-MLKEM-5", "−25.09", "≤ 8.58", "−1.14", "3 / 9", "4", "2^33696 (chain 2^656062)", "2^218"],
+  ["Maul512", "−16.70", "≤ 7.45", "−1.74", "1 / 6", "1", "2^14976 (chain 2^149044)", "2^89"],
+  ["Maul768", "−22.54", "≤ 8.10", "−1.59", "1 / 8", "1", "2^26624 (chain 2^422637)", "2^147"],
+  ["Maul1024", "−27.28", "≤ 9.23", "−0.35", "1 / 10", "1", "2^41600 (chain 2^977137)", "2^203"]
+];
+const QL26FAM = [
+  ["ML-KEM-512 family", "n = 2^28", "n = 2^16", "n = 2^18", "406"],
+  ["ML-KEM-768 family", "n = 2^28", "n = 2^16", "n = 2^19", "626"],
+  ["ML-KEM-1024 family", "n = 2^28", "n = 2^17", "n = 2^20", "878"]
+];
+const QL26KEYS = [
+  ["ML-KEM-512", "1.40 – 1.54", "100 %", "J=3: 145, J=4: 55", "100 % (mean 0.944)", "100 % (mean 0.911)"],
+  ["ML-KEM-768", "1.41 – 1.54", "100 %", "J=3: 151, J=4: 49", "100 % (mean 0.916)", "100 % (mean 0.873)"],
+  ["ML-KEM-1024", "1.23 – 1.33", "100 %", "J=5: 6, J=6: 131, J=7: 59, J=8: 4", "88 % (mean 0.988)", "100 % (mean 0.938)"],
+  ["AFS-MLKEM-1", "1.61 – 1.82", "100 %", "J=2: 199, J=3: 1", "100 % (mean 0.862)", "100 % (mean 0.825)"],
+  ["AFS-MLKEM-3", "1.52 – 1.67", "100 %", "J=2: 19, J=3: 181", "100 % (mean 0.878)", "100 % (mean 0.828)"],
+  ["AFS-MLKEM-5", "1.51 – 1.66", "100 %", "J=2: 30, J=3: 170", "100 % (mean 0.861)", "100 % (mean 0.807)"],
+  ["Maul512", "5.71 – 6.35", "0 %", "J=1: 200", "100 % (mean 0.592)", "100 % (mean 0.315)"],
+  ["Maul768", "3.74 – 4.11", "0 %", "J=1: 200", "100 % (mean 0.611)", "100 % (mean 0.423)"],
+  ["Maul1024", "3.25 – 3.52", "0 %", "J=1: 200", "100 % (mean 0.622)", "100 % (mean 0.471)"]
+];
+const QL26P1 = [
+  ["2", "71.8", "2^70.8", "2^0.3", "2^0.2"],
+  ["16", "238.3", "2^237.3", "2^2.3", "2^2.0"],
+  ["256", "609.4", "2^608.4", "2^37.4", "2^31.6"],
+  ["1024", "841.1", "2^840.1", "2^149.5", "2^126.5"],
+  ["8795 (crossover)", "1285.1", "2^1284.1", "2^1284.1", "2^1086.2"],
+  ["9000", "1288.3", "2^1287.3", "2^1314.0", "2^1111.5"],
+  ["10856 (crossover)", "1341.6", "2^1340.6", "2^1585.0", "2^1340.7"]
+];
+const QL26TOY = [
+  ["n = 8, q = 107, rank 40, w = 1", "10 / 10 (LLL)", "0.85 – 1.34"],
+  ["n = 8, q = 107, rank 40, w = 5 (λq/2)", "10 / 10 (LLL)", "0.83 – 1.12"],
+  ["n = 16, q = 211, rank 80, w = 1", "10 / 10 (LLL)", "1.03 – 1.24"],
+  ["n = 16, q = 211, rank 80, w = 7 (λq/2)", "10 / 10 (BKZ-15)", "0.90 – 1.04"]
+];
+
+SPEC.qlSets = {
+  title: "Paper 1 Module-LWE algorithm on our parameter sets (key recovery, n = 256)",
+  head: ["Parameter set", "Large modulus, printed t0 (bits)", "t0 it needs", "Margin at t0 = 9.48 (bits)", "J / k*", "J for failure bound < 1", "Steps, at least", "Quantum Core-SVP"],
+  wrapText: true,
+  rows: QL26,
+  note: "Estimated (results/quantum_ql26.csv). Large modulus is the hypothesis (q/ω)^(dm/k) ≥ θq·t0^k of the paper's Theorem C; negative means it fails. The printed t0 = 10(ln n + 2) = 75.45 is a generic constant, and Remark 9.2 allows any t0 that satisfies (12.2): the ring R itself forces t0 ≥ 1.51, and our packing argument proves t0 = 9.48, so whether the hypothesis holds at n = 256 is undecided. J is the list-decoding parameter (v_J < γ0), k* = max{k+1, 2J−1}. Steps, at least: the rank of one lattice the algorithm samples on (Remark 23.9, n^(52K²) with K = d + m + 1; chain = the stronger bound of the same remark). A lower bound, not a cost. Quantum Core-SVP: min of primal and dual, from the security tables. Maul: the repository's σ = 1 MLWE mapping."
+};
+SPEC.qlFam = {
+  title: "ML-KEM families as n grows (q = least prime ≥ 13n): where the lower bound stops ruling the algorithm out",
+  head: ["Family", "Large modulus holds from (printed t0)", "Lower bound ≤ quantum Core-SVP from", "Same, chain bound", "β at n = 256 (check)"],
+  rows: QL26FAM,
+  note: "Estimated (results/quantum_ql26_family.csv, plot results/quantum_ql26_family.png), n = 2^8 to 2^30. Core-SVP: the security-estimates primal attack in closed form, which gives the repository's β = 406 / 626 / 878 at n = 256. Below the crossover the algorithm cannot beat quantum Core-SVP; above it nothing follows, because the paper's running time has an unstated constant."
+};
+SPEC.qlKeys = {
+  title: "Sampled keys (200 per set, n = 256): decoding radius and the key's submodule",
+  head: ["Parameter set", "λq / ‖(s,e)‖", "Outside unique radius", "J needed (number of keys)", "Denser than X, w = λq/2", "Denser than X, decoder w"],
+  wrapText: true,
+  rows: QL26KEYS,
+  note: "Measured (results/quantum_ql26_keys.csv; numpy PCG64, seed 20261201). λq = q^(m/k) = nd(ΛA) ≥ ndmin, so 'outside unique radius' (‖(s,e)‖ ≥ λq/2) is certain and J is a lower bound. 'Denser': nd of the key's rank-one submodule is below nd of the embedding lattice X. This is the module form of the gap that any LWE instance with a unique short solution has; it depends on the embedding factor w and is not a measure of exposure or cost. Maul: the σ = 1 mapping, not real Maul keys."
+};
+SPEC.qlPart1 = {
+  title: "Part 1: copies of the class state per execution of the decoder's circuit (Table 5.1)",
+  fold: true,
+  head: ["Lattice rank m", "log2 N", "Copies per execution (N/2)", "2^(0.146 m)", "2^(0.1235 m)"],
+  rows: QL26P1,
+  note: "Estimated (results/quantum_ql26_part1.csv); reproduces the paper's values at m = 1024 (2^840 copies) and m = 9000 (p.40). The two right columns are the best known algorithms for rotations of Z^m, a lattice isomorphism problem, not attacks on ML-KEM; 8795 and 10856 are the ranks where the copies drop below them. At rank 2 one execution already needs 2^70.8 copies: the algorithm cannot run even at toy size."
+};
+SPEC.qlToy = {
+  title: "Toy: lattice reduction finds the key's submodule (ML-KEM-512 shape, small n), not evidence",
+  fold: true,
+  head: ["Instance", "First vector in the key's submodule", "nd(L) / nd(X)"],
+  wrapText: true,
+  rows: QL26TOY,
+  note: "Measured (results/toy_ql26_slopes.csv, fpylll, toy/ql26_slopes.py). The classical primal attack at toy size, standing in for the paper's quantum step. It finds the submodule even when it is not denser than X (ratio above 1), so the density columns above are not an attack criterion."
+};
+
 const LE = "Obtained with the lattice-estimator (heuristic), commit 7d59f86. Cost models: MATZOV and ADPS16.";
 const LE5 = "Obtained with the lattice-estimator (heuristic), commit 7d59f86. Cost models: MATZOV, ADPS16, BDGL16, Kyber and GJ21. n/a: the estimator returned no value for that attack.";
 const TABS = [
@@ -506,7 +588,8 @@ const TABS = [
   { id: "afs", group: "Optional", name: "AFS-KEM", label: ["sourced", "estimated"], src: LE, link: ["Zhao et al., CRYPTO 2026 (ePrint 2026/1581)", "https://eprint.iacr.org/2026/1581.pdf"], tables: ["p6"] },
   { id: "maul", group: "Optional", name: "Maul", label: "sourced", link: ["Beguinet et al., PKC 2026 (ePrint 2025/1755)", "https://eprint.iacr.org/2025/1755.pdf"], tables: ["p5"] },
   { id: "quantum", group: "Optional", name: "Quantum", label: ["sourced", "estimated", "measured"], src: "Time exponents, memory and resources as stated in each paper (asymptotic, o(d) hidden; no gate counts or depth given by the first three). Speed-up (bits) is our arithmetic: (0.292 − e) × 406, the primal block size of ML-KEM-512, ideal core-SVP counting with no memory, QRAM, depth or error-correction cost. The Doriguello row is their concrete resource estimate for a different family of sieves. Second table (measured): the classical side of the same step. G6K (commit c71e084) plain sieve with the pair-based bgj1 algorithm, 16 threads, one trial per dimension on SVP-challenge lattices (seed 0); list size as printed by G6K, wall and CPU time, and peak resident memory of the process (includes about 100 MB of interpreter and libraries).", link: ["Doriguello et al. (arXiv 2410.13759)", "https://arxiv.org/abs/2410.13759"], tables: ["quantum", "sieve"] },
-  { id: "quantumOurs", group: "Optional", name: "Quantum: our results", label: ["sourced", "estimated", "measured"], src: "Our quantum results, from top to bottom: published quantum cost models run in the lattice-estimator (sourced); the Chailloux–Loyer ceiling (estimated); the toy Grover circuit for one sieve partner search (estimated from measured circuits); our reproduction of Doriguello et al. for plain sieves (estimated); the toy circuit checks (measured). The three kinds of gain (model gains, CL ceiling, Doriguello net bits) are different quantities and are never mixed in a table or on the plot.", tables: ["qM5", "qCeil", "qM4", "qDor", "qToy"] }
+  { id: "quantumOurs", group: "Optional", name: "Quantum: our results", label: ["sourced", "estimated", "measured"], src: "Our quantum results, from top to bottom: published quantum cost models run in the lattice-estimator (sourced); the Chailloux–Loyer ceiling (estimated); the toy Grover circuit for one sieve partner search (estimated from measured circuits); our reproduction of Doriguello et al. for plain sieves (estimated); the toy circuit checks (measured). The three kinds of gain (model gains, CL ceiling, Doriguello net bits) are different quantities and are never mixed in a table or on the plot.", tables: ["qM5", "qCeil", "qM4", "qDor", "qToy"] },
+  { id: "ql26", group: "Optional", name: "Paper 1 (QL26)", label: ["estimated", "measured"], src: "Paper 1 of the Anthropic lattice papers (November 2026) gives a quantum quasi-polynomial algorithm for Module-LWE, which the paper itself calls galactic: not practical for ML-KEM. Tables from top to bottom: its theorem on our nine parameter sets, with a lower bound on its steps (estimated); the ML-KEM families as n grows (estimated); sampled keys (measured); folded, the Part 1 copy counts and a toy run. Lower bounds, not costs: nothing changes at n = 256. Generated in the Docker image (sha256:1ebf387…) at commit a5b5449. Limits and a review of the first assessment: results/quantum_ql26_limits.md.", link: ["Anthropic formal-math, lattices/papers (paper 1)", "https://github.com/anthropics/formal-math/blob/main/lattices/papers/01-quasi-polynomial-quantum-algorithms.pdf"], tables: ["qlSets", "qlFam", "qlKeys", "qlPart1", "qlToy"] }
 ];
 
 TABS.sort((a, b) => (a.group === "Core" ? 0 : 1) - (b.group === "Core" ? 0 : 1));

@@ -1,0 +1,4 @@
+family,first_log2_n_lm_holds,first_log2_n_lm_holds_t0_packing,first_log2_n_lb_printed_not_above_core_q,first_log2_n_lb_chain_not_above_core_q,core_svp_primal_beta_n256,J_min_n256,kstar_min_n256,label,note
+ML-KEM-512,28,,16,18,406,3,5,estimated,"empty = not reached for n <= 2^30. Below first_log2_n_lb_*, the lower bound on steps exceeds quantum Core-SVP; from there on nothing follows (upper bound has an unstated constant)."
+ML-KEM-768,28,,16,19,626,3,7,estimated,"empty = not reached for n <= 2^30. Below first_log2_n_lb_*, the lower bound on steps exceeds quantum Core-SVP; from there on nothing follows (upper bound has an unstated constant)."
+ML-KEM-1024,28,,17,20,878,6,11,estimated,"empty = not reached for n <= 2^30. Below first_log2_n_lb_*, the lower bound on steps exceeds quantum Core-SVP; from there on nothing follows (upper bound has an unstated constant)."

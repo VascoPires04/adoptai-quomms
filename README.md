@@ -91,6 +91,7 @@ Files written under `/work` stay on the host.
   - M11 and M12: Grover sieving on the same estimator. M11 prices Doriguello et al.'s quantum sieves at ML-KEM sizes; M12 tests the sieve search's partner search against the roadmap under five memory models, including QRAM at unit cost, which fits only if the list sits outside the machine
 - `results/`: outputs of the estimator scripts, of the G6K runs and of the quantum toy (`results/quantum/`)
 - `toy/`: small attack implementations written to understand the attacks (not used as evidence)
+- `quantum/model/`: quantum cost models: Chailloux–Loyer ceiling and Doriguello et al. sieves (`results/quantum_band_limits.md`), and paper 1 of the Anthropic lattice papers, `ql26*.py` (`results/quantum_ql26_limits.md`)
 
 Overview of the results: [Classical Attack Tables](https://claude.ai/artifact/Gp1Qrn72aTsfDiuDiW3gH3).
 
