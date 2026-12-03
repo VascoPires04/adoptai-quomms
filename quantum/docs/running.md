@@ -69,6 +69,12 @@ python3.11 -m venv .venv-anb && .venv-anb/bin/pip install -r quantum/requirement
 - **M12** refuses a dirty tree unless `--allow-dirty` is given. Every `.meta.json` records the commit, the dirty
   flag, the wheel and submodule versions, and SHA-256 hashes of its code and inputs.
 
+## QAOA (part 3)
+
+| Experiment | Command | What it does | Output |
+|---|---|---|---|
+| QAOA on SVP | `qpython -m quantum.qaoa_svp` | QAOA (depth 1 to 6, mean-energy and CVaR scores, COBYLA) on 8 non-trivial q-ary lattices, d = 4 to 6, two qubits per coefficient, zero vector penalised; exact statevector simulation, cross-checked against Qiskit, with gate counts; Grover's exact success on the same register for comparison. About 35 minutes. `--figures` redraws the figures from the CSVs. | `qaoa_svp.csv`, `qaoa_svp_summary.csv`, `qaoa_svp.png`, `qaoa_svp_landscape.png` |
+
 ## Cost models (`model/`)
 
 | Model | Command | Label | Output |

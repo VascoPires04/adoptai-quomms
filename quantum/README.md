@@ -77,6 +77,15 @@ answer one question: could a machine on Alice & Bob's roadmap run this?
 parameter sets, from the circuit's gate formulas and published node-count fits (estimated):
 [docs/enumeration-search.md](docs/enumeration-search.md#m13-the-enumeration-search-at-scheme-block-sizes-estimated).
 
+## Part 3: QAOA, and why we use Grover (measured)
+
+SVP written as an energy minimisation and solved with QAOA on toy lattices (d = 4 to 6, 8 to 12 qubits,
+measured). One shot returns the shortest vector 6 to 10 % of the time (median), after 6,000 to 35,000
+training evaluations per lattice. Grover on the same register succeeds with at least 99.5 % in 4 to 12
+iterations, without training. QAOA suits noisy near-term machines; Quomms sizes attacks for error-corrected
+ones, so the attacks here use Grover. This is the brief's third bullet (variational methods); at this size it
+cannot measure the scaling that matters at cryptographic sizes. Write-up: [`QAOA.md`](QAOA.md).
+
 ## Beyond our circuits (sourced)
 
 Detail and sources: [docs/mlkem.md](docs/mlkem.md).
@@ -84,9 +93,6 @@ Detail and sources: [docs/mlkem.md](docs/mlkem.md).
 - **Stronger quantum enumeration.** Bindel, Bonnetain, Tiepelt and Virdia (CRYPTO 2024) find quantum
   backtracking "unlikely to affect larger parameters sets for lattice-based schemes" under a depth limit; for
   smaller sets an effect "cannot be fully excluded".
-- **Variational methods (the brief's third bullet).** Not run: at the size we can simulate, an experiment
-  cannot measure the scaling that matters. The reference study (Albrecht, Prokop, Shen and Wallden, Quantum
-  2023) reaches rank 28 and calls extrapolation to cryptographic sizes "infeasible from our experiments".
 - **Attacks on the algebraic structure (Shor's family).** A different kind of attack, untouched by our
   searches. Anthropic's algorithm for module lattices (30 November 2026, not yet peer-reviewed) is "not
   practical for the parameter sets of ML-KEM and ML-DSA", in its authors' words, and does not treat plain LWE
@@ -111,6 +117,7 @@ Detail and sources: [docs/mlkem.md](docs/mlkem.md).
 | [docs/enumeration-search.md](docs/enumeration-search.md) | the enumeration search: idea, circuit, M6 to M9, prior work, limits |
 | [docs/hardware.md](docs/hardware.md) | M10, M11 and M12 on Alice & Bob's cat-qubit estimator and roadmap |
 | [docs/mlkem.md](docs/mlkem.md) | what is known at ML-KEM sizes: M5, the `model/` cost models, backtracking, variational methods |
+| [QAOA.md](QAOA.md) | part 3: QAOA on SVP at toy sizes, compared with Grover, and why the attacks use Grover |
 | [docs/running.md](docs/running.md) | how to run every experiment, and where each result file comes from |
 | [docs/corrections.md](docs/corrections.md) | results we corrected or withdrew, and why |
 | [`results/quantum_band_limits.md`](../results/quantum_band_limits.md) | full scope and limits of the `model/` cost models |

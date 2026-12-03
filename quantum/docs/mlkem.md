@@ -93,8 +93,9 @@ claims".
 ## Variational methods
 
 The brief's third bullet asks to explore hybrid quantum-classical (variational) approaches on reduced
-instances and measure their scalability. We ran no variational experiment, because one at the size we can
-simulate cannot measure the scaling that matters. The reference study is Albrecht, Prokop, Shen and Wallden
+instances and measure their scalability. We ran one small variational experiment, QAOA on lattices of
+dimension 4 to 6 ([`QAOA.md`](../QAOA.md)). At the size we can simulate, no experiment can measure the scaling
+that matters. The reference study is Albrecht, Prokop, Shen and Wallden
 (Quantum 7, 933, 2023; arXiv 2202.06757).
 - *What they did (sourced).* They encode SVP as an energy-minimisation problem on qubits and solve it with VQE
   in noiseless simulation, up to lattice rank 28 on 28 qubits (p.2, p.9). They extrapolate classical
