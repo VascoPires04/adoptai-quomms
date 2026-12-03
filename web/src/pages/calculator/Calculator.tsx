@@ -182,7 +182,8 @@ export function Calculator() {
   }, [rows, fit])
   const ttl = useRef<HTMLHeadingElement>(null)
   const scrollAfterPick = useRef(false)
-  const set = (p: Partial<State>) => setS((s) => ({ ...s, ...p }))
+  const [cands, setCands] = useState<{ x: number; y: number; ids: string[] } | null>(null)
+  const set = (p: Partial<State>) => { setCands(null); setS((s) => ({ ...s, ...p })) }
 
   useEffect(() => {
     fetch('/api/protocols').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json() })
@@ -340,6 +341,16 @@ export function Calculator() {
   const chartTitle0 = { time: 'Time on the link against estimated security', bytes: 'Handshake size against estimated security', fail: 'Decryption failure against estimated security' }[S.view]
   const chartTitle = chartTitle0 + (S.kx === 'hyb' && S.view !== 'fail' ? ' · hybrid with X25519' : '')
 
+  // a finger covers several neighbouring points: when more than one is under the tap, ask which one
+  const chartTap = (e: React.MouseEvent<SVGGElement>, id: string) => {
+    const svg = e.currentTarget.ownerSVGElement, m = svg?.getScreenCTM()
+    if (!svg || !m) { pick(id, true); return }
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY
+    const q = pt.matrixTransform(m.inverse())
+    const near = vis.map((x) => ({ d: x.d, k: Math.hypot(X(XF(x)) - q.x, Y(ybits(x.d, S)) - q.y) })).filter((c) => c.k < 24).sort((a, b) => a.k - b.k)
+    if (near.length <= 1) { setCands(null); pick(near[0]?.d.id ?? id, true); return }
+    setCands({ x: q.x, y: q.y, ids: near.map((c) => c.d.id) })
+  }
   const chart = <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={chartTitle}>
     {niceTicks(ymin, ymax, 6).map((v) => <Fragment key={'y' + v}><line x1={pl} x2={W - pr} y1={Y(v)} y2={Y(v)} stroke="#26303A" strokeWidth="1" /><text x={pl - 9} y={Y(v) + 3.5} textAnchor="end" fill="#87928D" fontSize="10">{v}</text></Fragment>)}
     {(LOG ? logTicks(xmin, xmax, NARROW) : niceTicks(xmin, xmax, NARROW ? 5 : bz ? 16 : 7)).map((v) => <Fragment key={'x' + v}><line x1={X(v)} x2={X(v)} y1={pt} y2={H - pb} stroke="#26303A" strokeWidth="1" opacity=".45" /><text x={X(v)} y={H - pb + 16} textAnchor="middle" fill="#87928D" fontSize="10">{v < 100 ? +v.toFixed(1) : LOG && v >= 1000 ? v / 1000 + 'k' : v.toLocaleString('en-US')}</text></Fragment>)}
@@ -360,7 +371,7 @@ export function Calculator() {
         {span}
         {S.met === 'svp' && <line x1={px - 9} x2={px + 9} y1={Y(qlow(d) - S.shrink)} y2={Y(qlow(d) - S.shrink)} stroke={c} strokeWidth="2" />}
         {d.id === cur?.d.id && <circle cx={px} cy={py} r="11" fill="none" stroke="#DDE2DE" strokeWidth="1" strokeDasharray="2 3" />}
-        <g className="pt" data-id={d.id} role="button" tabIndex={0} aria-label={`${NAME(d)}, level ${d.level}`} onClick={() => pick(d.id, true)}
+        <g className="pt" data-id={d.id} role="button" tabIndex={0} aria-label={`${NAME(d)}, level ${d.level}`} onClick={(e) => (NARROW ? chartTap(e, d.id) : pick(d.id, true))}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(d.id, true) } }} onMouseLeave={tipOff}
           onMouseMove={(e) => tipOn(e, <><b>{NAME(d)}</b> · level {d.level}<div>{ge}{fT(x.r.ths)} full handshake · {x.r.bound === 'lb' ? 'lower bound, split unknown' : 'exact split'}</div>
             <div>{fB(d.total)} B payload · {fB(x.r.bytes)} B on the wire · {x.r.packets} packets</div>
@@ -370,6 +381,7 @@ export function Calculator() {
         <text x={px + 11} y={py + 3.5} fill="#DDE2DE" fontSize="10" opacity=".85">{`L${d.level}`}</text>
       </Fragment>
     })}
+    {cands && <circle cx={cands.x} cy={cands.y} r={24} fill="#DDE2DE" fillOpacity=".07" stroke="#DDE2DE" strokeWidth=".8" strokeDasharray="2 3" pointerEvents="none" />}
   </svg>
 
   // ---- table
@@ -432,7 +444,7 @@ export function Calculator() {
             <div className="ctl">{S.view !== 'fail' && <Seg id="sgX" value={S.scale} options={[['lin', 'Linear'], ['log', 'Log']]} onPick={(v) => set({ scale: v })} />}
               <Seg id="sgV" value={S.view} options={[['bytes', 'Size'], ['time', 'Time'], ['fail', 'Failure']]} onPick={(v) => set({ view: v })} /></div></div>
             {ran && <div className="leg" id="leg">{fams.map((f) => { const d = rowsAll.find((x) => FAM(x.d) === f)!.d; return <button type="button" key={f} className={S.hide[f] ? 'off' : undefined} data-f={f} aria-pressed={!S.hide[f]} onClick={() => set({ hide: { ...S.hide, [f]: !S.hide[f] } })}><i style={{ background: ckey(d) }} />{f}</button> })}</div>}
-            <div id="chart" ref={chartRef} style={{ padding: '6px 10px 10px 4px' }}>{ran && vis.length ? chart : <div className="cph">
+            <div id="chart" ref={chartRef} style={{ padding: '6px 10px 10px 4px' }}>{ran && vis.length ? <>{chart}{cands && <div className="cands" role="group" aria-label="Points under your tap"><span>Which one?</span>{cands.ids.map((id) => { const x = vis.find((v) => v.d.id === id); return x && <button type="button" key={id} onClick={() => { setCands(null); pick(id, true) }}><i style={{ background: ckey(x.d) }} />{NAME(x.d)} · level {x.d.level}</button> })}</div>}</> : <div className="cph">
               <svg viewBox={`0 0 ${W} ${H}`} width="100%" aria-hidden="true">
                 {[0, 1, 2, 3, 4].map((k) => <line key={k} x1={pl} x2={W - pr} y1={pt + k * (H - pt - pb) / 4} y2={pt + k * (H - pt - pb) / 4} stroke="#26303A" />)}
                 <line x1={pl} x2={pl} y1={pt} y2={H - pb} stroke="#3A4752" /><line x1={pl} x2={W - pr} y1={H - pb} y2={H - pb} stroke="#3A4752" />

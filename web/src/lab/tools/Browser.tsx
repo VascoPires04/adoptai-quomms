@@ -165,7 +165,7 @@ export function Link() {
   const main = <>
     {error && <div className="warn hot">The protocol data is not available right now. Try again in a moment.</div>}
     <p className="note" style={{ marginTop: 0, color: 'var(--tx)', fontWeight: 500 }}>{`Level ${level} · ${GROUPS.find(([k]) => k === grp)?.[1] ?? ''}${kx === 'hyb' ? ' · hybrid with X25519' : ''}`}</p>
-    <LinkSim prof={prof} items={sim} />
+    <LinkSim prof={prof} items={sim} onScene={(link) => set(link)} />
     <div className="ls-h">The numbers</div>
     <Table head={['Protocol', 'Bytes', 'Packets', 'Time to key', 'Handshake', 'Airtime/day', 'Duty']} rows={res.map(({ name, mine, r, row, tk, o }) => [
       mine ? <b>{name}</b> : <span style={{ whiteSpace: 'nowrap' }}>{name}{row && <Mat d={row} />}</span>, fB(r.unpaddedBytes), r.packets, tk != null ? ge + fT(tk) + (o ? ' *' : '') : '—',
