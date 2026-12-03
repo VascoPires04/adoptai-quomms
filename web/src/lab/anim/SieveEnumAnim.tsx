@@ -14,12 +14,12 @@ const END = 28.5
 const STEPS: Step[] = [
   { at: S[0], caption: 'The attack improves the basis one block at a time.' },
   { at: S[1], caption: 'Each block needs one short vector.' },
-  { at: S[2], caption: 'A sieve starts with a long list of vectors.', field: 'the sieving card' },
-  { at: S[3], caption: 'Subtracting two close vectors gives a shorter one.', field: 'the sieving card' },
+  { at: S[2], caption: 'A sieve starts with a long list of vectors.', field: 'the sieve search card' },
+  { at: S[3], caption: 'Subtracting two close vectors gives a shorter one.', field: 'the sieve search card' },
   { at: S[4], caption: 'Finding the partner is a search. Grover does it.', field: 'Grover steps per search' },
   { at: S[5], caption: 'Hashing puts close vectors in the same bucket. Grover searches less.', field: 'the hashing bars' },
-  { at: S[6], caption: 'Pass after pass, the list holds shorter vectors.', field: 'the sieving card' },
-  { at: S[7], caption: 'Enumeration walks a tree instead. It has its own card.', field: 'the enumeration card' },
+  { at: S[6], caption: 'Pass after pass, the list holds shorter vectors.', field: 'the sieve search card' },
+  { at: S[7], caption: 'Enumeration walks a tree instead. It has its own card.', field: 'the enumeration search card' },
 ]
 
 const STILL = 'A sieve finds short vectors by subtracting close pairs, and Grover finds each partner. Hashing shrinks what Grover searches. Enumeration walks a tree and has its own card.'
@@ -78,7 +78,7 @@ function wedge(a0: number, a1: number, r: number) {
   return `M${CX} ${CY} L${x0} ${y0} A${r} ${r} 0 ${large} 0 ${x1} ${y1}Z`
 }
 
-// Pruned tree for the enumeration card (our drawing): binary, some branches cut short.
+// Pruned tree for the enumeration search card (our drawing): binary, some branches cut short.
 const TX = 548, TY0 = 78, TDY = 30
 interface TNode { x: number; y: number; d: number; cut: boolean; px: number; py: number }
 const TREE: TNode[] = (() => {
@@ -218,7 +218,7 @@ function render(t: number): ReactNode {
   }
   if (p3 > 0) out.push(<circle key="o" cx={CX} cy={CY} r={2} fill={COL.tx} />)
 
-  // ---- step 8: the enumeration card, small and muted
+  // ---- step 8: the enumeration search card, small and muted
   const p8 = phase(t, S[7], S[7] + 0.6)
   if (p8 > 0) {
     const grow = phase(t, S[7] + 0.4, END - 0.4)

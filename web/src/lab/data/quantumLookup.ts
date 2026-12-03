@@ -1,5 +1,6 @@
-// Pure helpers for the Lab quantum lookup. Data: quantum_m11.json and quantum_m10.json,
-// built by api/build_quantum_data.py from results/quantum/m11_sieve_rows.csv and m10_anb_mlkem.csv.
+// Pure helpers for the Lab quantum lookup. Data: quantum_m11.json (sieve search) and quantum_m13.json
+// (enumeration search), built by api/build_quantum_data.py from results/quantum/m11_sieve_rows.csv and
+// m13_enum_rows.csv. The withdrawn M10 ML-KEM rows are not used.
 // No number is computed here except unit changes (seconds to years, log scales).
 import type { Label } from '../api'
 
@@ -54,15 +55,20 @@ export interface M11Row {
 
 export interface BetaInput { param_set: string; beta: number; beta_dual: number; D_d4f: number; [col: string]: unknown }
 
-export interface M11Data {
-  row_count: number
-  headline_count: number
+/** The JSON encoding shared by M11 and M13: constants, interned text, split inputs. */
+export interface Encoded {
   columns: string[]
   encoding: { interned: string[] }
   constants: Record<string, unknown>
   texts: Record<string, string[]>
+}
+
+export interface M11Data extends Encoded {
+  row_count: number
+  headline_count: number
   notes: {
     qram_unit_header: string; primal_dual: string; efrodo: string; cat_citation: string; anb_hardware: string; years: string
+    roadmap: { text: string | null; tag: string; rows: number; rows_fitting: number; year_first: number; year_last: number; source: { source: string; accessed: string }; label: string }
     hashing: { text: string; scope: string; tolerance: number; max_relative_spread_unit_qram: Record<string, number> }
   }
   source_meta: Record<string, unknown>
@@ -70,42 +76,57 @@ export interface M11Data {
   rows: M11Row[]
 }
 
-export interface M10Row {
-  variant: string
+/** One row of M13: one Grover iteration of the enumeration search, and the search (k iterations). */
+export interface M13Row {
+  row_id: number
+  headline: 'yes' | 'no'
+  scheme: string
+  param_set: string
+  level: number
   beta: number
-  enumeration_fit: string
-  'log2_iterations_no_depth': number
-  'log2_iterations_maxdepth_2^96': number
-  logical_qubits: number
-  cx_per_iteration: number
-  ccx_per_iteration: number
-  physical_qubits: number
-  runtime_hours_per_iteration: number
-  code_distance: number
-  label: string
-  derived: {
-    'log2_runtime_s_per_search_no_depth': number
-    'log2_runtime_s_per_search_maxdepth_2^96': number
-    log2_runtime_label: string
-    runtime_s_per_iteration: number
-    runtime_s_per_iteration_label: string
-    physical_label: string
-  }
+  d: number
+  seed: number
+  precision: 'base' | 'x2_wx' | 'x2_F' | 'x2_G'
+  wx: number
+  enumeration_fit: M13Fit
+  log2_enum_nodes: number
+  grover_iterations_per_search: number
+  log2_grover_iterations_per_search: number
+  logical_qubits_prelayout: number
+  logical_toffoli_per_iteration: number
+  logical_cx_per_iteration: number
+  physical_status: string
+  physical_qubits: number | null
+  physical_serial_runtime_anb_s_per_iteration: number | null
+  physical_code_distance: number | null
+  log2_physical_serial_runtime_anb_s_per_search_scaled: number | null
+  precision_x2_wx_ratio_physical_qubits: number | null
+  precision_x2_wx_ratio_runtime_per_iteration: number | null
+  precision_x2_wx_ratio_iteration_toffoli: number | null
+  precision_x2_wx_ratio_iteration_cx: number | null
+  seed_spread_rel_runtime_per_iteration: number | null
+  inputs: number[]
   [col: string]: unknown
 }
 
-export interface M10Data {
+export interface M13Data extends Encoded {
   row_count: number
-  provenance: { status: string; reason: string }
-  notes: { label: string; label_source: string; scope: string; anb_error_total: number; anb_version: string; anb_assumption: string; beta_note: string; cat_citation: string; anb_hardware: string; years: string }
-  rows: M10Row[]
+  headline_count: number
+  notes: { not_a_bound: string; fit_extrapolated: string; wx_x2: string; years: string; cat_citation: string; anb_hardware: string; no_qram: string }
+  source_meta: Record<string, unknown>
+  rows: M13Row[]
 }
 
-// ---------------------------------------------------------------- loading (M11 is 3 MB: its own chunk)
+// ---------------------------------------------------------------- loading (M11 is 3 MB, M13 0.5 MB: each its own chunk)
 let m11Promise: Promise<M11Data> | null = null
 export function loadM11(): Promise<M11Data> {
   m11Promise ??= import('./quantum_m11.json').then((m) => m.default as unknown as M11Data)
   return m11Promise
+}
+let m13Promise: Promise<M13Data> | null = null
+export function loadM13(): Promise<M13Data> {
+  m13Promise ??= import('./quantum_m13.json').then((m) => m.default as unknown as M13Data)
+  return m13Promise
 }
 
 // ---------------------------------------------------------------- choices
@@ -118,8 +139,9 @@ export const HASHINGS: [Hashing, string][] = [
 export const CX_VARIANTS: [CxVariant, string][] = [
   ['base', 'Base'], ['x0.5', 'All CX × 0.5'], ['x2', 'All CX × 2'], ['no_mult_adders', 'No multiplier adders'],
 ]
-export const M10_VARIANTS = ['ML-KEM-512', 'ML-KEM-768', 'ML-KEM-1024'] as const
-export const M10_FITS = ['ABLR21', 'ABFKSW20', 'CheNgu12'] as const
+/** Enumeration cost fits for the Grover iteration count; ABLR21 is the default (brief Q3). */
+export const M13_FITS = ['ABLR21', 'ABFKSW20', 'CheNgu12'] as const
+export type M13Fit = typeof M13_FITS[number]
 
 export interface M11Sel { scheme: string; level: number; sieve: Sieve; hashing: Hashing; qram: Qram }
 
@@ -131,14 +153,34 @@ export function pickM11(d: M11Data, s: M11Sel): M11Row {
   return rows[0]
 }
 
-export function pickM10(d: M10Data, variant: string, fit: string): M10Row {
-  const rows = d.rows.filter((r) => r.variant === variant && r.enumeration_fit === fit)
-  if (rows.length !== 1) throw new Error(`expected one M10 row, found ${rows.length}`)
+/** The one headline row (base precision, seed 0) for a parameter set and an enumeration fit. */
+export function pickM13(d: M13Data, paramSet: string, fit: string): M13Row {
+  const rows = d.rows.filter((r) => r.headline === 'yes' && r.param_set === paramSet && r.enumeration_fit === fit)
+  if (rows.length !== 1) throw new Error(`expected one M13 row, found ${rows.length} for ${paramSet} ${fit}`)
   return rows[0]
 }
 
+/** Smallest and largest runtime-per-step ratio of doubling w_x, over the 12 headline rows (the "about x30"). */
+export function wxRatioRange(d: M13Data): { min: number; max: number } {
+  const v = d.rows.filter((r) => r.headline === 'yes' && r.precision_x2_wx_ratio_runtime_per_iteration != null)
+    .map((r) => r.precision_x2_wx_ratio_runtime_per_iteration as number)
+  return { min: Math.min(...v), max: Math.max(...v) }
+}
+
+/** The 12 parameter set names, in the order of the scheme and level choice. */
+export function paramSetOf(d: M11Data, scheme: string, level: number): string {
+  const r = d.rows.find((x) => x.scheme === scheme && x.level === level)
+  if (!r) throw new Error(`no parameter set for ${scheme} level ${level}`)
+  return r.param_set
+}
+
+/** Any column of a row. A column with one value in every row is stored once, under `constants`. */
+export function cell(d: Encoded, row: { [col: string]: unknown }, col: string): unknown {
+  return col in d.constants ? d.constants[col] : row[col]
+}
+
 /** A text column of a row, undoing the JSON encoding (constants, interned text, split inputs). */
-export function text(d: M11Data, row: M11Row, col: string): string {
+export function text(d: Encoded, row: { inputs: number[]; [col: string]: unknown }, col: string): string {
   if (col in d.constants) return String(d.constants[col] ?? '')
   if (col === 'inputs') return row.inputs.map((i) => d.texts.inputs[i]).join('; ')
   const v = row[col]
@@ -181,7 +223,7 @@ export function hashingBars(d: M11Data, s: M11Sel) {
 export const secondsToYears = (s: number) => s / SECONDS_PER_YEAR
 /** log10 of the years in 2^l2 seconds; stays exact for very large l2. */
 export const log10YearsFromLog2Seconds = (l2: number) => l2 * Math.log10(2) - Math.log10(SECONDS_PER_YEAR)
-/** log2 seconds from log10 years (M10 rows give years). */
+/** log2 seconds from log10 years. */
 export const log2SecondsFromLog10Years = (y: number) => (y + Math.log10(SECONDS_PER_YEAR)) / Math.log10(2)
 
 /** Mantissa and exponent for "m × 10^e" with 3 significant digits. */

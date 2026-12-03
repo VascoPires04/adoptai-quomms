@@ -44,7 +44,7 @@ const CASES: [string, () => ReactNode, string, string[], Record<number, string>,
     'Hashing puts close vectors in the same bucket. Grover searches less.',
     'Pass after pass, the list holds shorter vectors.',
     'Enumeration walks a tree instead. It has its own card.',
-  ], { 2: 'the sieving card', 3: 'the sieving card', 4: 'Grover steps per search', 5: 'the hashing bars', 6: 'the sieving card', 7: 'the enumeration card' }, /\d/],
+  ], { 2: 'the sieve search card', 3: 'the sieve search card', 4: 'Grover steps per search', 5: 'the hashing bars', 6: 'the sieve search card', 7: 'the enumeration search card' }, /\d/],
   ['Cat', CatQubitAnim, 'an-cat', [
     'A cat qubit stores 0 and 1 as two opposite states.',
     'A constant drive holds it in these two states.',

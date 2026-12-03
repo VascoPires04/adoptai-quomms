@@ -27,14 +27,14 @@ export function Explainers({ groverMore }: { groverMore?: ReactNode }) {
       {groverMore}
     </Row>
     <Row title="Sieving and enumeration" anim={<SieveEnumAnim />}
-      link={<>In the lookup, the sieve rows are <b>the sieving card</b> (sieve NV or Gauss, hashing plain to LSF). Enumeration is the separate, smaller card: ML-KEM only, extrapolated from small runs, not evidence.</>}>
+      link={<>In the lookup, the sieve rows are <b>the sieve search card</b> (sieve NV or Gauss, hashing plain to LSF). Enumeration is the separate, smaller <b>enumeration search card</b>, for all 12 parameter sets: an estimate, not a bound.</>}>
       <p>The best known attack on these schemes, called BKZ, improves the lattice basis one block at a time. For each block it needs a short vector, and a sieve finds it.</p>
       <p>A sieve keeps a long list of vectors and subtracts pairs that point the same way, which gives shorter vectors. Finding a good partner for one vector is a search, and Grover can do that search.</p>
       <p>Hashing is a classical trick that sorts the vectors into buckets, so Grover searches a much shorter list. Hashing cuts the number of Grover steps and leaves the cost of one step almost unchanged.</p>
-      <p>Enumeration is a different method: it walks a tree of candidates and uses little memory.</p>
+      <p>Enumeration is a different method: it walks a tree of candidates. In this model it needs no quantum memory. The enumeration search card prices one Grover iteration of that search and multiplies it by a published count of steps.</p>
     </Row>
     <Row title="Cat qubits, as modelled in Alice & Bob's estimator" anim={<CatQubitAnim />}
-      link={<>In the lookup, all the cat qubits of such a chip are <b>Physical qubits</b> (Alice &amp; Bob's estimator, anb-estimator 0.4.0, free quantum memory, default hardware assumed).</>}>
+      link={<>In the lookup, all the cat qubits of such a chip are <b>Physical qubits</b> (Alice &amp; Bob's estimator, anb-estimator 0.4.0, free quantum memory on the sieve search card and none on the enumeration search card, default hardware assumed).</>}>
       <p>A cat qubit stores 0 and 1 as two opposite states of a microwave resonator. A constant drive holds the resonator in this pair of states. The bigger the cat, the rarer a flip between 0 and 1 becomes.</p>
       <p>The other kind of error, a phase flip, still happens, so the chip must correct it. A line of cat qubits with checks between neighbours corrects phase flips; this is a repetition code. A longer line protects better, and it grows in one direction only.</p>
       <p>One line is one logical qubit; factories next to the lines make the special states that Toffoli gates need.</p>

@@ -3,6 +3,8 @@
 Published numbers checked (docs/context/key-numbers.md, M11; source-checker D1):
   ML-KEM-512, NV, plain, unit QRAM: 4.63e7 physical qubits, 84.4 s per iteration, log2 53.1.
   FrodoKEM-640, NV, plain, unit QRAM: 55,692,941 physical qubits, log2 62.19.
+Enumeration search (M13, brief Q3), ML-KEM-512, ABLR21, base precision: 1,542,517 physical qubits,
+  2927.964 s per iteration, log2 iterations 99.6924, log2 serial runtime per search 111.2081 s.
 """
 import csv
 import json
@@ -21,8 +23,8 @@ def m11():
 
 
 @pytest.fixture(scope="module")
-def m10():
-    return bq.build_m10()
+def m13():
+    return bq.build_m13()
 
 
 def csv_rows(rel):
@@ -123,7 +125,7 @@ def test_every_unknown_has_a_reason(m11):
 
 
 # done means 5
-def test_no_row_without_label(m11, m10):
+def test_no_row_without_label(m11, m13):
     texts = m11["texts"]
     for r in m11["rows"]:
         for col in ("physical_label", "physical_scaled_label", "D_label", "list_label"):
@@ -132,9 +134,11 @@ def test_no_row_without_label(m11, m10):
             assert v["label"] in LABELS
     for col in ("beta_label", "logical_label", "logical_per_search_label"):
         assert m11["constants"][col] in LABELS
-    for r in m10["rows"]:
-        assert r["label"].split(" ")[0] in LABELS
-        assert r["derived"]["physical_label"].split(",")[0] in LABELS
+    for col in ("physical_label", "physical_scaled_label", "enumeration_fit_label", "precision_label",
+                "logical_label", "grover_iterations_label", "beta_label"):
+        for r in m13["rows"]:
+            v = expand_row(m13, r)[col]
+            assert v.split(" ")[0].strip(",") in LABELS, (r["row_id"], col)
 
 
 def test_rows_by_scheme(m11):
@@ -163,20 +167,47 @@ def test_beta_inputs_kept(m11):
     assert all(b["beta_dual"] is not None for b in m11["beta_inputs"])
 
 
-def test_m10(m10):
-    assert m10["row_count"] == len(m10["rows"]) == 9
-    assert m10["provenance"]["status"] == "incomplete"
-    assert m10["notes"]["label"] == "estimated, extrapolated from d <= 56, not evidence"
-    raw = csv_rows(bq.M10_CSV)
-    for r_csv, r in zip(raw, m10["rows"]):
+def test_m13_counts_and_no_loss(m13):
+    assert m13["row_count"] == len(m13["rows"]) == 216
+    assert m13["headline_count"] == 36
+    assert len({r["param_set"] for r in m13["rows"]}) == 12
+    raw = csv_rows(bq.M13_CSV)
+    for r_csv, r_json in zip(raw, m13["rows"]):
+        full = expand_row(m13, r_json)
+        assert list(full) == list(r_csv)
         for c, cell in r_csv.items():
-            assert same_cell(r[c], cell), c
-    r = m10["rows"][0]
-    assert (r["variant"], r["enumeration_fit"]) == ("ML-KEM-512", "ABLR21")
-    # 10^25.8 years in seconds, log2
-    want = math.log2(10 ** 25.8 * 3.156e7)
-    assert r["derived"]["log2_runtime_s_per_search_no_depth"] == pytest.approx(want, abs=1e-9)
-    assert r["derived"]["runtime_s_per_iteration"] == pytest.approx(r["runtime_hours_per_iteration"] * 3600)
+            assert same_cell(full[c], cell), (r_csv["row_id"], c)
+
+
+def test_m13_mlkem512_published(m13):
+    rows = [expand_row(m13, r) for r in m13["rows"]]
+    r = [x for x in rows if x["param_set"] == "ML-KEM-512" and x["enumeration_fit"] == "ABLR21" and x["headline"] == "yes"]
+    assert len(r) == 1
+    r = r[0]
+    assert r["physical_qubits"] == 1542517
+    assert r["physical_serial_runtime_anb_s_per_iteration"] == pytest.approx(2927.964, abs=1e-3)
+    assert r["log2_grover_iterations_per_search"] == pytest.approx(99.6924, abs=1e-4)
+    assert r["log2_physical_serial_runtime_anb_s_per_search_scaled"] == pytest.approx(111.2081, abs=1e-4)
+    assert r["precision_x2_wx_ratio_runtime_per_iteration"] == pytest.approx(31.7464, abs=1e-4)
+    assert "not a bound" in r["physical_scaled_label"]
+    assert r["qram_mode"] == "none"
+
+
+def test_m10_mlkem_is_not_read():
+    # M10 ML-KEM rows were withdrawn on main (1dde966): neither the builder nor the output may use them.
+    assert not hasattr(bq, "build_m10") and not hasattr(bq, "M10_CSV")
+    assert "m10_anb_mlkem" not in open(bq.path("api/build_quantum_data.py"), encoding="utf-8").read().split('"""', 2)[2]
+
+
+def test_roadmap_line_is_backed_by_m12(m11):
+    # M12: every one of the 144 headline rows against the Alice & Bob roadmap; none fits any generation.
+    road = m11["notes"]["roadmap"]
+    rows = csv_rows(bq.M12_ROADMAP)
+    assert road["rows"] == len(rows) == 144
+    assert all(r[c] == "False" for r in rows for c in r if c.startswith("fits_"))
+    assert road["rows_fitting"] == 0
+    assert road["text"] == "No Alice & Bob roadmap machine (2026 to 2034) fits any headline row."
+    assert road["tag"] == "estimated, resource comparison, not a date"
 
 
 def test_committed_json_is_fresh():
@@ -184,6 +215,6 @@ def test_committed_json_is_fresh():
 
 
 def test_json_is_strict():
-    for rel in (bq.OUT_M11, bq.OUT_M10):
+    for rel in (bq.OUT_M11, bq.OUT_M13):
         with open(bq.path(rel), encoding="utf-8") as f:
             json.loads(f.read(), parse_constant=lambda s: pytest.fail("non-finite " + s))
