@@ -74,7 +74,9 @@ class G6KParams(Params):
     extra_dim4free: Literal[0, 12] = Field(12, description="G6K extra dim4free (12 default, 0 control)")
 
 
-# Measured on 16 threads, q = 3329, eta = 3 (results/g6k_kyberlike_summary.csv, mean of seeds).
+# Measured at q = 3329, eta = 3 (results/g6k_kyberlike_summary.csv, mean of 3 seeds): 16 threads from
+# n = 120 up; the n = 50 point is one run on 4 threads (0.2 s, LLL alone). The Lab shows the seed range,
+# from web/src/lab/data/estimator_saved.json; this mean is the job's progress estimate only.
 _G6K_MEASURED = [(50, 0.2), (120, 351.7), (130, 1278.7), (140, 2844.1), (150, 10566.9)]
 _STEP = re.compile(r"^(fpylll BKZ|pnjBKZ)-(\d+) done, r00 = ([\d.]+) \(target ([\d.]+)\), walltime ([\d.]+) s", re.M)
 _HEAD = re.compile(r"Kyber-like instance: n=(\d+) m=(\d+) d=(\d+) q=(\d+) eta=(\d+) seed=(\d+)")
