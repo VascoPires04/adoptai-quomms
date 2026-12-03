@@ -103,7 +103,7 @@ const TOOL_TOURS: Record<string, TourStep[]> = {
   mosca: [
     inp(F('Years the data must stay secret (X)'), 'X, how long data must stay secret', 'How many years what you send today must stay confidential.'),
     inp(F('Years to migrate (Y)'), 'Y, how long migration takes', 'How many years until every system has switched.'),
-    inp(F('Threat horizon you assume (Z)'), 'Z, the horizon', 'The year you plan against. Your own assumption: we give no date.'),
+    inp(F('Threat horizon you assume (Z)'), 'Z, the horizon', 'How many years from now you assume a quantum computer could break today’s public-key cryptography. Your own assumption: we give no date.'),
     out('#tool-res', 'Read it', 'If X plus Y runs past Z, data sent today could still matter when it can be read. The tool shows the gap, not a verdict.'),
   ],
 }
