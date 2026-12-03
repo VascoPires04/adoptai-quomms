@@ -935,3 +935,41 @@ with a `.meta.json`. These results supersede the M11 results of commit 3e73852.
   for ML-KEM. Nothing in either search bears on it.
 - **Doriguello et al. 2024** (eprint 2024/1692), Fact 7 p.21: 3.1·√(1/P) expected oracle calls when P is
   unknown.
+
+### M13: the enumeration search at scheme block sizes (estimated)
+
+`m13_enum_at_scale.py` costs ONE Grover iteration of the tag search at $d = \beta$ for the 12
+parameter sets of `results/quantum/m11_beta_inputs.csv`. No fit from the toy circuits
+($d \le 56$) is used (rule 1). Output: `results/quantum/m13_enum_rows.csv` and its `.meta.json`.
+
+- **Instance (assumed).** A modelled instance, not a reduced basis: $r_i$ from the GSA at BKZ-$\beta$
+  with the lattice-estimator's $\delta(\beta)$ (`reduction.py` `_delta`, `simulator.py` `GSA`), unit
+  volume; $\mu$ lower triangular, off-diagonal uniform in $[-1/2, 1/2]$ (seeded);
+  $R^2 = (1.05\,\mathrm{GH})^2$. Seeds 0 (headline), 1, 2. Coins: `tags.design_coins` defaults
+  (scale 0.85, m_max 8, loss_bits 0.02), set on $d \le 56$, no range tried (`coin_design_label`).
+- **Logical, per iteration (estimated).** Toffoli from `tag_oracle.formula`. Qubits are the sum of the
+  `Layout` registers. CX comes from `forward_cx`, which mirrors `tag_oracle.forward` gate by gate.
+  `tag_oracle` is imported without Qiskit through a temporary stub.
+- **Coverage of the qubit and CX counts.** Qubits and oracle CX equal the 104 built M8 circuits
+  ($w_x = 5$, $d$ = 8 to 56; pytest). Iteration CX, Toffoli and qubits equal 60 built Grover
+  iterations under `qpython` (48 at $w_x = 5$, $d$ = 8 to 28; 12 at $w_x = 10$, $d$ = 8 to 12):
+  `scripts/in-docker.sh qpython -m quantum.m13_enum_at_scale --qpython-check`, recorded in the
+  meta (`qpython_check`). Nothing is built at $d = \beta$.
+- **Precision (assumed).** `FixedPoint` defaults $F = 10$, $G = 12$, eps_bits $= 8$, Fn_max $= 8$,
+  $w_x = 5$, guard from `tags.guard_bits`. Set on $d \le 56$ circuits, not validated at $d = \beta$.
+  Sensitivities at the headline seed: $w_x$, $F$ and $G$ doubled one at a time.
+- **Iterations (estimated, published fits).** $n(\beta) = \log_2$ nodes from ABLR21, ABFKSW20 and
+  CheNgu12 as coded in lattice-estimator `reduction.py`, cycles-per-node term dropped. The
+  $\beta > 97$ / $> 92$ branch: SVP calls inside BKZ on the scheme lattice ($d \approx 2n > 1.5\beta$);
+  extrapolated beyond the fits' data range. $k = \lceil (\pi/4) \sqrt{2^{n}} \rceil$ (one marked
+  element per $2^{n}$ samples, assumed). $k$ and the logical Toffoli per search are lower bounds
+  for one machine running Grover in sequence.
+- **Physical (estimated).** anb-estimator 0.4.0 (cat qubits, arXiv:2302.06639), error budget
+  $10^{-3}$ per iteration, M11's guards. Runtime per search = anb serial runtime per iteration
+  $\times k$. It is not a bound: the serial schedule charges every fan-out CX (overstates), and the
+  code distance is set for one iteration, not for a $k$-iteration search (understates). QRAM: none.
+- **What drives the cost.** CX outnumber Toffolis about 16 to 1 at $w_x = 5$
+  (`logical_cx_per_iteration` / `logical_toffoli_per_iteration`). Most CX are the fan-out of the
+  centre-table lookups ($2^{w_x}$ entries of $i \cdot W_c$ bits per level). With $w_x$ doubled,
+  `precision_x2_wx_ratio_iteration_cx` is 35.6 to 35.9 and
+  `precision_x2_wx_ratio_runtime_per_iteration` is 28.2 to 31.8 over the 36 headline rows.
