@@ -1,8 +1,8 @@
 """Use-case scenarios: link model on the named use-case profiles, joined with security.
 
 Profiles: every entry of link/profiles.json "profiles" whose name starts with "uc". Each carries
-the extra fields orbit, use_case, key_mode, auth and source_rows (rows of the team's satellite
-link parameter sheet). These fields are reading guides only. Every row of every protocol is
+the extra fields orbit, use_case, key_mode, auth and source_rows (row numbers of the team's
+own notes, kept for reference). These fields are reading guides only. Every row of every protocol is
 written; the reading guides say which setting and auth mode fit the case.
 
 Link columns: link/model.py link_rows (link-model v1), rounded with link/run.py format_value,
@@ -10,7 +10,7 @@ column orbit after t_p_s, as in results/link_model.csv. Security columns: integr
 (same tables, same rules as results/headline.csv). Two columns are added at the end:
 use_case and key_mode (copied from the profile).
 
-Labels. Link inputs: assumed (values taken from the sheet rows, not source-checked by us).
+Labels. Link inputs: assumed (the team's own estimates, not taken from a source).
 Outputs: estimated. The use-case profiles never equal a sweep row of profiles.json, so
 results/link_model.csv is unchanged (tested).
 
