@@ -36,6 +36,7 @@ type Item = { d: Row; r: Res }
 const PROFILES: Record<string, { R: number; T: number }> = {
   '2.4 kbps · GEO': { R: 2400, T: 0.27 }, '9.6 kbps · GEO': { R: 9600, T: 0.27 },
   '2.4 kbps · LEO': { R: 2400, T: 0.02 }, '9.6 kbps · LEO': { R: 9600, T: 0.02 },
+  '22 kbps · 450 ms': { R: 22000, T: 0.45 },
 }
 const INITIAL: State = {
   view: 'bytes', R: 2400, T: 0.27, p: 0, P: 1000, h: 28, r: 24, unit: 'packet', framing: 'variable',
