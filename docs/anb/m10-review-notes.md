@@ -2,6 +2,8 @@
 
 From João, 2026-12-02. Branch `joao/anb-sieve`, cut from `anb-tag-estimator` at 46fcd0d.
 
+> Status on 2026-12-04, added when the branches were merged. These notes were written on 2026-12-02 about M10 and are kept as the record of that review. Since then: the M10 ML-KEM rows (`m10_anb_mlkem.csv`, point 7) were withdrawn, so that file no longer exists; `.meta.json` files now sit next to the M11, M12 and M13 outputs in `results/quantum/` (point 3 is open only for the `m10_anb_*` files); the sieve work proposed at the end was built as M11, M12 and M13 (see `quantum/docs/running.md`). Check each other point against the current code before acting on it.
+
 Status: checked by a results-reviewer pass on 2026-12-02. The reviewer reran `python -m quantum.m10_anb_estimate --no-plot` in a scratch venv (anb-estimator 0.4.0, Python 3.11). The CSVs came out byte-identical. `test_anb_estimate.py`: 9 passed, 1 skipped (Qiskit gate test). The input sha256s match the M8 and M9 files. Only points that the review confirmed are listed. Each point is a request, not a verdict on the whole module. None of your files are edited on this branch.
 
 ## What M10 does well

@@ -43,8 +43,9 @@ pytest is not in the Qiskit environment: `/opt/quantum-env/bin/pip install pytes
 
 ## Alice & Bob estimator (M10, M11, M12)
 
-`anb-estimator` publishes CPython 3.11 wheels and the Docker image uses Python 3.12, so these run from a
-separate environment. The committed outputs come from it.
+`anb-estimator` publishes CPython 3.11 wheels and the Docker image's main Python is 3.12, so these run from a
+separate Python 3.11 environment. The committed outputs come from it. In the Docker image it is already installed
+and `anbpython` runs it (use `anbpython` where the table below says `.venv-anb/bin/python`). Outside Docker:
 
 ```
 git submodule update --init external/anb-estimator

@@ -2,6 +2,8 @@
 
 From João, 2026-12-02. Branch `joao/anb-sieve`, on top of M10.
 
+> Status on 2026-12-04: this plan is implemented. The sieve rows are M11 (`quantum/m11_anb_sieve.py`, `results/quantum/m11_*`), the sieve search on the roadmap is M12 (`quantum/m12_anb_partner_search.py`) and the enumeration search at scheme block sizes is M13 (`quantum/m13_enum_at_scale.py`). How to run them: `quantum/docs/running.md`. The text below is the original plan, kept for the record; its open questions were settled in that code and its meta files.
+
 ## Goal
 
 Price the quantum sieving step of a lattice attack on cat-qubit hardware, for every scheme in the tool.

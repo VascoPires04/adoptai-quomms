@@ -62,5 +62,18 @@ RUN printf '#!/bin/bash\nexec /opt/quantum-env/bin/python "$@"\n' > /usr/local/b
     && chmod +x /usr/local/bin/qpython
 RUN cd / && qpython -c "from qiskit import QuantumCircuit; from qiskit_aer import AerSimulator; qc = QuantumCircuit(2, 2); qc.h(0); qc.cx(0, 1); qc.measure([0, 1], [0, 1]); print(AerSimulator().run(qc, shots=100).result().get_counts())"
 
+# Alice & Bob resource estimator (anb-estimator 0.4.0 ships CPython 3.11 wheels, Ubuntu 24.04 has 3.12),
+# in its own Python 3.11 conda environment so it cannot interfere with the others
+COPY quantum/requirements-anb.txt /tmp/quantum-requirements-anb.txt
+RUN /opt/conda/bin/conda create -y -n anb -c conda-forge python=3.11 \
+    && /opt/conda/bin/conda clean -afy \
+    && /opt/conda/envs/anb/bin/pip install --no-cache-dir -r /tmp/quantum-requirements-anb.txt \
+    && rm /tmp/quantum-requirements-anb.txt
+
+# `anbpython` runs that environment (python stays the G6K one, qpython the Qiskit one)
+RUN printf '#!/bin/bash\nexec /opt/conda/envs/anb/bin/python "$@"\n' > /usr/local/bin/anbpython \
+    && chmod +x /usr/local/bin/anbpython
+RUN cd / && anbpython -c "import anb_estimator; print('anb-estimator importable')"
+
 WORKDIR /work
 CMD ["bash"]

@@ -165,8 +165,8 @@ python3 -m integrate.use_cases                  # writes results/use_cases.csv
 python3 dashboard/build_quantum_page.py         # rebuilds dashboard/quantum_tag_search.html
 ```
 
-The Sage estimator scripts and the quantum experiments run in the Docker image or in
-`.venv-anb`. Commands for each experiment: `quantum/docs/running.md`. Overview of the quantum
+The Sage estimator scripts and the quantum experiments run in the Docker image (`sage`, `python` for G6K, `qpython` for Qiskit and `anbpython` for the Alice & Bob estimator) or, for the estimator, in a Python 3.11 `.venv-anb`.
+Some result files record helper commands `scripts/in-docker.sh` and `scripts/provenance.sh`; those helpers are not part of this repository, and the plain `docker run` and Python commands in the files' `command` fields give the same runs. Commands for each experiment: `quantum/docs/running.md`. Overview of the quantum
 work: [quantum/README.md](quantum/README.md).
 
 ## Branches
