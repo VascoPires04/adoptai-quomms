@@ -3,6 +3,9 @@
 One container serves the site and the API on port 8000 and runs the Lab tools
 (lattice-estimator in Sage, G6K, Qiskit) on this machine. Visitors' runs happen here.
 
+> **To put the site online, use `docker/public.sh` and read [PUBLIC.md](PUBLIC.md).** This page is the
+> manual way to run the container locally, without the public tunnel.
+
 ## 1. Build (WSL, repository root)
 
 ```bash
