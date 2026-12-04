@@ -1,0 +1,274 @@
+{
+ "label": "estimated",
+ "parameters": {
+  "n": 512,
+  "q": 3329,
+  "m": 512,
+  "secret": {
+   "kind": "cbd",
+   "eta": 3
+  },
+  "error": {
+   "kind": "cbd",
+   "eta": 3
+  },
+  "estimator_repr": "LWEParameters(n=512, q=3329, Xs=D(\u03c3=1.22), Xe=D(\u03c3=1.22), m=512, tag=None)"
+ },
+ "mode": "full",
+ "results": [
+  {
+   "model": "MATZOV",
+   "model_kind": "classical",
+   "attack": "usvp",
+   "log2_rop": 143.77,
+   "beta": 406,
+   "d": 998,
+   "extra": {
+    "red": 143.77,
+    "delta": 1.003941190092091,
+    "problem": "LWEParameters(n=512, q=3329, Xs=D(\u03c3=1.22), Xe=D(\u03c3=1.22), m=512, tag=None)"
+   }
+  },
+  {
+   "model": "MATZOV",
+   "model_kind": "classical",
+   "attack": "bdd",
+   "log2_rop": 140.2,
+   "beta": 389,
+   "d": 1005,
+   "extra": {
+    "red": 139.11,
+    "svp": 139.28,
+    "eta": 422,
+    "problem": "LWEParameters(n=512, q=3329, Xs=D(\u03c3=1.22), Xe=D(\u03c3=1.22), m=512, tag=None)"
+   }
+  },
+  {
+   "model": "MATZOV",
+   "model_kind": "classical",
+   "attack": "bdd_hybrid",
+   "log2_rop": 140.21,
+   "beta": 389,
+   "d": 1013,
+   "extra": {
+    "red": 139.13,
+    "svp": 139.28,
+    "eta": 422,
+    "zeta": 0,
+    "|S|": 1,
+    "prob": 1,
+    "repetitions": 1,
+    "problem": "LWEParameters(n=512, q=3329, Xs=D(\u03c3=1.22), Xe=D(\u03c3=1.22), m=512, tag=None)"
+   }
+  },
+  {
+   "model": "MATZOV",
+   "model_kind": "classical",
+   "attack": "dual",
+   "log2_rop": 149.88,
+   "beta": 424,
+   "d": 1024,
+   "extra": {
+    "mem": 97.13,
+    "m": 512,
+    "repetitions": 1
+   }
+  },
+  {
+   "model": "MATZOV",
+   "model_kind": "classical",
+   "attack": "dual_hybrid",
+   "log2_rop": 139.66,
+   "beta": 387,
+   "d": "None",
+   "extra": {
+    "problem": "LWEParameters(n=512, q=3329, Xs=D(\u03c3=1.22), Xe=D(\u03c3=1.22), m=512, tag=None)",
+    "red": 139.55,
+    "guess": 135.88,
+    "p": 5,
+    "zeta": 0,
+    "t": 50,
+    "beta_": 391,
+    "N": 2.5535286888384705e+24,
+    "m": 512
+   }
+  },
+  {
+   "model": "ADPS16",
+   "model_kind": "classical",
+   "attack": "usvp",
+   "log2_rop": 118.55,
+   "beta": 406,
+   "d": 998,
+   "extra": {
+    "red": 118.55,
+    "delta": 1.003941190092091,
+    "problem": "LWEParameters(n=512, q=3329, Xs=D(\u03c3=1.22), Xe=D(\u03c3=1.22), m=512, tag=None)"
+   }
+  },
+  {
+   "model": "ADPS16",
+   "model_kind": "classical",
+   "attack": "bdd",
+   "log2_rop": 119.41,
+   "beta": 406,
+   "d": 1021,
+   "extra": {
+    "red": 118.55,
+    "svp": 118.26,
+    "eta": 404,
+    "problem": "LWEParameters(n=512, q=3329, Xs=D(\u03c3=1.22), Xe=D(\u03c3=1.22), m=512, tag=None)"
+   }
+  },
+  {
+   "model": "ADPS16",
+   "model_kind": "classical",
+   "attack": "bdd_hybrid",
+   "log2_rop": 119.41,
+   "beta": 406,
+   "d": 1024,
+   "extra": {
+    "red": 118.55,
+    "svp": 118.26,
+    "eta": 404,
+    "zeta": 0,
+    "|S|": 1,
+    "prob": 1,
+    "repetitions": 1,
+    "problem": "LWEParameters(n=512, q=3329, Xs=D(\u03c3=1.22), Xe=D(\u03c3=1.22), m=512, tag=None)"
+   }
+  },
+  {
+   "model": "ADPS16",
+   "model_kind": "classical",
+   "attack": "dual",
+   "log2_rop": 123.81,
+   "beta": 424,
+   "d": 1024,
+   "extra": {
+    "mem": 96.71,
+    "m": 512,
+    "repetitions": 1
+   }
+  },
+  {
+   "model": "ADPS16",
+   "model_kind": "classical",
+   "attack": "dual_hybrid",
+   "log2_rop": 115.51,
+   "beta": 395,
+   "d": "None",
+   "extra": {
+    "problem": "LWEParameters(n=512, q=3329, Xs=D(\u03c3=1.22), Xe=D(\u03c3=1.22), m=512, tag=None)",
+    "red": 115.34,
+    "guess": 112.34,
+    "p": 5,
+    "zeta": 0,
+    "t": 40,
+    "beta_": 395,
+    "N": 3.2164946744046104e+24,
+    "m": 512
+   }
+  },
+  {
+   "model": "ChaLoy21",
+   "model_kind": "quantum",
+   "attack": "usvp",
+   "log2_rop": 104.34,
+   "beta": 406,
+   "d": 998,
+   "extra": {
+    "red": 104.34,
+    "delta": 1.003941190092091,
+    "problem": "LWEParameters(n=512, q=3329, Xs=D(\u03c3=1.22), Xe=D(\u03c3=1.22), m=512, tag=None)"
+   }
+  },
+  {
+   "model": "ChaLoy21",
+   "model_kind": "quantum",
+   "attack": "bdd",
+   "log2_rop": 105.22,
+   "beta": 406,
+   "d": 1021,
+   "extra": {
+    "red": 104.34,
+    "svp": 104.09,
+    "eta": 404,
+    "problem": "LWEParameters(n=512, q=3329, Xs=D(\u03c3=1.22), Xe=D(\u03c3=1.22), m=512, tag=None)"
+   }
+  },
+  {
+   "model": "ChaLoy21",
+   "model_kind": "quantum",
+   "attack": "bdd_hybrid",
+   "log2_rop": 105.22,
+   "beta": 406,
+   "d": 1024,
+   "extra": {
+    "red": 104.34,
+    "svp": 104.09,
+    "eta": 404,
+    "zeta": 0,
+    "|S|": 1,
+    "prob": 1,
+    "repetitions": 1,
+    "problem": "LWEParameters(n=512, q=3329, Xs=D(\u03c3=1.22), Xe=D(\u03c3=1.22), m=512, tag=None)"
+   }
+  },
+  {
+   "model": "ChaLoy21",
+   "model_kind": "quantum",
+   "attack": "dual",
+   "log2_rop": 108.97,
+   "beta": 424,
+   "d": 1024,
+   "extra": {
+    "mem": 96.71,
+    "m": 512,
+    "repetitions": 1
+   }
+  },
+  {
+   "model": "ChaLoy21",
+   "model_kind": "quantum",
+   "attack": "dual_hybrid",
+   "log2_rop": 103.15,
+   "beta": 401,
+   "d": "None",
+   "extra": {
+    "problem": "LWEParameters(n=512, q=3329, Xs=D(\u03c3=1.22), Xe=D(\u03c3=1.22), m=512, tag=None)",
+    "red": 103.06,
+    "guess": 99.17,
+    "p": 4,
+    "zeta": 0,
+    "t": 40,
+    "beta_": 401,
+    "N": 7.312945780787e+24,
+    "m": 512
+   }
+  }
+ ],
+ "cheapest": {
+  "MATZOV": {
+   "attack": "dual_hybrid",
+   "log2_rop": 139.66,
+   "beta": 387,
+   "model_kind": "classical"
+  },
+  "ADPS16": {
+   "attack": "dual_hybrid",
+   "log2_rop": 115.51,
+   "beta": 395,
+   "model_kind": "classical"
+  },
+  "ChaLoy21": {
+   "attack": "dual_hybrid",
+   "log2_rop": 103.15,
+   "beta": 401,
+   "model_kind": "quantum"
+  }
+ },
+ "estimator_commit": "7d59f866655362ea8eab803dbc833710c2bc362a",
+ "seconds": 28.9,
+ "caveat": "Estimated with asymptotic cost models (log2 of operations), not a physical attack. Quantum models are idealised logical costs. Cost models disagree by tens of bits; compare parameters under the same model."
+}

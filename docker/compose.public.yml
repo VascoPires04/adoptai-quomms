@@ -1,0 +1,81 @@
+# Public setup: the site on the internet, the runs on this PC.
+#
+#   visitor --https--> Cloudflare --tunnel (outbound from this PC)--> cloudflared --> app
+#
+# * No port is opened on the router or published on this PC: the only way in is the
+#   tunnel, which cloudflared opens outward. The home IP address is never shown.
+# * The app sits on an internal network with no internet access. It cannot download
+#   anything or call out, even if something went wrong inside it.
+# * The app runs as an unprivileged user, with a read-only filesystem (the repository is
+#   mounted read-only; only /runs and a small /tmp are writable), no Linux capabilities,
+#   no privilege escalation, and CPU, memory and process limits.
+#
+# Usage (WSL, repository root; full steps in docker/PUBLIC.md):
+#   docker compose -f docker/compose.public.yml --profile quick up -d
+#   docker compose -f docker/compose.public.yml logs cloudflared-quick | grep trycloudflare
+name: quomms-public
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *hardening
+    image: quomms-dashboard
+    user: "10001:10001"
+    command: ["/opt/api-env/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000",
+              "--no-server-header", "--timeout-keep-alive", "5", "--limit-concurrency", "200"]
+    environment:
+      QUOMMS_PUBLIC: "1"                   # no /api/docs, no API schema
+      QUOMMS_TRUST_PROXY: "1"              # visitor address from the tunnel header
+      QUOMMS_ACCESS_CODE: "${QUOMMS_ACCESS_CODE:-}"   # set it to gate starting runs
+      QUOMMS_MAX_QUEUED: "${QUOMMS_MAX_QUEUED:-10}"
+      QUOMMS_G6K_MAX_MINUTES: "${QUOMMS_G6K_MAX_MINUTES:-30}"
+      HOME: /tmp
+      DOT_SAGE: /tmp/dot_sage
+      MPLCONFIGDIR: /tmp/mpl
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ..:/work:ro
+      - runs:/runs
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+    cpus: "${QUOMMS_CPUS:-4}"
+    mem_limit: "${QUOMMS_MEM:-8g}"
+    memswap_limit: "${QUOMMS_MEM:-8g}"
+    pids_limit: 512
+    networks: [internal]
+
+  # Quick tunnel: random https://<words>.trycloudflare.com address, new on every start,
+  # no Cloudflare account. Fine for a demo; Cloudflare gives it no uptime guarantee.
+  cloudflared-quick:
+    <<: *hardening
+    profiles: [quick]
+    image: "cloudflare/cloudflared:${CLOUDFLARED_TAG:-2026.8.1}"   # pinned release
+    command: ["tunnel", "--no-autoupdate", "--url", "http://app:8000"]
+    depends_on: [app]
+    networks: [internal, egress]
+
+  # Named tunnel: fixed address on a domain you own, set up in the Cloudflare dashboard
+  # (Zero Trust > Networks > Tunnels), public hostname pointing to http://app:8000.
+  cloudflared-named:
+    <<: *hardening
+    profiles: [named]
+    image: "cloudflare/cloudflared:${CLOUDFLARED_TAG:-2026.8.1}"   # pinned release
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: "${TUNNEL_TOKEN:-}"   # from docker/.env
+    depends_on: [app]
+    networks: [internal, egress]
+
+networks:
+  internal:
+    internal: true        # no route to the internet or the home network
+  egress: {}              # cloudflared only
+
+volumes:
+  runs:
+    name: quomms-public-runs

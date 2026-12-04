@@ -26,6 +26,7 @@ structured schemes is unknown (rule 8), so no column quantifies it.
 
 Every input path is a parameter. Defaults point to results/.
 """
+from handshake.messages import _FIPS_FAIL, _FIPS_FAIL_SRC
 import argparse
 import csv
 import os
@@ -67,6 +68,10 @@ FRODO_NOTE = ("note: core_svp_c is plain Core-SVP (security-estimates, same scal
               "log2 beta' term, p.24)")
 LATTICE_STRUCTURE = {"ML-KEM": "module", "AFS-MLKEM": "module", "Maul": "module",
                      "Maul+ML-KEM": "module", "FrodoKEM": "unstructured"}
+
+
+def _fmt_fail(v):
+    return ("%g" % v)
 
 
 def read_csv(path):
@@ -134,9 +139,11 @@ def mlkem_security(mlkem_rows, est_rows):
             "q": _min_str([(_num(q[k]), q[k]) for k in q]),
             "q_mode": qu["primal"]["cost_model"],
             "adps": a, "lo": lo, "hi": hi,
-            "failure_log2": fail_row["failure_log2"], "failure_label": "estimated",
-            "failure_source": fail_row["failure_source"] + " (security-estimates "
-                              + _short(fail_row["tool_commit"]) + ")",
+            # failure rate as printed in FIPS 203 Table 1 (sourced), the same value as
+            # handshake/messages.py and the dashboard; security-estimates' own computation
+            # (fail_row) differs in the first decimal and is not used
+            "failure_log2": _fmt_fail(_FIPS_FAIL[int(lvl)]), "failure_label": "sourced",
+            "failure_source": _FIPS_FAIL_SRC,
             "source": "core_svp_mlkem.csv: security-estimates %s; estimates.csv: lattice-estimator %s"
                       % (_short(fail_row["tool_commit"]), est_commit),
         }

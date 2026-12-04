@@ -33,7 +33,7 @@ def schedule(beta_max, fpylll_max=50):
     return [b for b in list(range(10, 40, 5)) + list(range(40, beta_max + 1)) if b <= beta_max]
 
 
-def run(n, m, seed, threads, beta_max, max_hours, out_csv, verbose, extra_dim4free=12):
+def run(n, m, seed, threads, beta_max, max_hours, out_csv, verbose, extra_dim4free=12, q=3329, eta=3):
     # G6K and fpylll are imported here so that --dry-run works without them.
     from fpylll import IntegerMatrix, BKZ as fplll_bkz
     from fpylll.algorithms.bkz2 import BKZReduction
@@ -42,7 +42,6 @@ def run(n, m, seed, threads, beta_max, max_hours, out_csv, verbose, extra_dim4fr
     from g6k.siever_params import SieverParams
     from g6k.utils.stats import dummy_tracer
 
-    q, eta = 3329, 3
     A, b, s, e = make_instance(n, m, q, eta, seed)
     rows = embedding_rows(A, b, q)
     v = planted_vector(rows, A, s, e, q)
@@ -123,18 +122,20 @@ def main():
     p.add_argument("--beta-max", type=int, default=None, help="default: estimator beta + 25")
     p.add_argument("--max-hours", type=float, default=48.0)
     p.add_argument("--extra-dim4free", type=int, default=12, help="G6K default in lwe_challenge.py is 12; 0 = no extra lift")
+    p.add_argument("--q", type=int, default=3329, help="modulus (ML-KEM: 3329)")
+    p.add_argument("--eta", type=int, default=3, help="centered binomial parameter of secret and error (ML-KEM-512: 3)")
     p.add_argument("--csv", default="results/g6k_kyberlike_summary.csv")
     p.add_argument("--dry-run", action="store_true", help="build the instance and the schedule, no G6K")
     a = p.parse_args()
     m = a.m if a.m is not None else EST.get(a.n, (a.n, None))[0]
     bmax = a.beta_max if a.beta_max is not None else (EST[a.n][1] + 25 if a.n in EST else 60)
     if a.dry_run:
-        A, b, s, e = make_instance(a.n, m, 3329, 3, a.seed)
-        rows = embedding_rows(A, b, 3329)
-        v = planted_vector(rows, A, s, e, 3329)
+        A, b, s, e = make_instance(a.n, m, a.q, a.eta, a.seed)
+        rows = embedding_rows(A, b, a.q)
+        v = planted_vector(rows, A, s, e, a.q)
         print("dry run OK: n=%d m=%d d=%d, |v|^2=%d, schedule=%s" % (a.n, m, a.n + m + 1, sum(x * x for x in v), schedule(bmax)))
         return
-    run(a.n, m, a.seed, a.threads, bmax, a.max_hours, a.csv, True, a.extra_dim4free)
+    run(a.n, m, a.seed, a.threads, bmax, a.max_hours, a.csv, True, a.extra_dim4free, a.q, a.eta)
 
 
 if __name__ == "__main__":

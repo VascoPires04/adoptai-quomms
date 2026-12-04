@@ -1,0 +1,65 @@
+{
+ "label": "measured",
+ "instance": {
+  "d": 8,
+  "q": 31,
+  "b": 5,
+  "N": 8,
+  "sieve_seed": 0,
+  "M": 3,
+  "M_exact": 3
+ },
+ "resources": {
+  "qubits": 74,
+  "oracle_toffoli": 3036,
+  "oracle_cx": 7562,
+  "oracle_depth": 7957,
+  "oracle_toffoli_depth": 3025,
+  "diffusion_toffoli": 1,
+  "iteration_toffoli": 3037,
+  "formula_oracle_toffoli_worst_case": 3456,
+  "formula_qubits": 74,
+  "accumulator_bits": 14
+ },
+ "grover": {
+  "k_optimal": 1,
+  "curve": [
+   {
+    "k": 0,
+    "p_success": 0.375,
+    "p_true": 0.375,
+    "p_theory": 0.375
+   },
+   {
+    "k": 1,
+    "p_success": 0.84375,
+    "p_true": 0.84375,
+    "p_theory": 0.84375
+   },
+   {
+    "k": 2,
+    "p_success": 0.023438,
+    "p_true": 0.023438,
+    "p_theory": 0.023437
+   },
+   {
+    "k": 3,
+    "p_success": 0.990234,
+    "p_true": 0.990234,
+    "p_theory": 0.990234
+   }
+  ],
+  "best": {
+   "k": 3,
+   "p_success": 0.990234,
+   "p_true": 0.990234,
+   "p_theory": 0.990234
+  },
+  "classical_checks_expected": 2.6666666666666665,
+  "grover_calls_expected": 1.282549830161864,
+  "sim_seconds": 8.22,
+  "max_deviation_from_ideal": 1.000000000001e-06
+ },
+ "seconds": 8.6,
+ "caveat": "Measured on a toy circuit: logical qubits and gates, no error correction, naive QROM. Illustrates the partner search of a sieve; it is not an attack and is not extrapolated to ML-KEM."
+}

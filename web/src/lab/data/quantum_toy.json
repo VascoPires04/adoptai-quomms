@@ -1,0 +1,105 @@
+{
+ "error_budget": 0.001,
+ "estimator": "anb-estimator 0.4.0 (Alice & Bob)",
+ "generations": [
+  {
+   "generation": "Helium",
+   "logical_qubits": null,
+   "physical_qubits": 18,
+   "year": 2026
+  },
+  {
+   "generation": "Lithium",
+   "logical_qubits": 4,
+   "physical_qubits": 48,
+   "year": 2027
+  },
+  {
+   "generation": "Beryllium",
+   "logical_qubits": 6,
+   "physical_qubits": 400,
+   "year": 2028
+  },
+  {
+   "generation": "Carbon",
+   "logical_qubits": 200,
+   "physical_qubits": 3600,
+   "year": 2030
+  },
+  {
+   "generation": "Oxygen",
+   "logical_qubits": 1024,
+   "physical_qubits": 40000,
+   "year": 2032
+  },
+  {
+   "generation": "Neon",
+   "logical_qubits": 2048,
+   "physical_qubits": 89600,
+   "year": 2034
+  }
+ ],
+ "memory_model": "naive QROM",
+ "roadmap": {
+  "accessed": "2026-12-02",
+  "source": "https://alice-bob.com/roadmap/"
+ },
+ "roadmap_label": "sourced (alice-bob.com/roadmap, accessed 2026-12-02)",
+ "rows": [
+  {
+   "N": 8,
+   "anb_status": "ok",
+   "b": 5,
+   "code_distance": 9,
+   "counts_label": "estimated (oracle_counts closed forms: Toffoli and qubits exact on M3 circuits, CX within 0.82-1.05 of M3)",
+   "cx_per_iteration": 8832,
+   "d": 8,
+   "first_generation": "Carbon",
+   "grover_iterations": 2,
+   "log2_N": 3,
+   "logical_qubits_prelayout": 74,
+   "physical_label": "estimated (anb-estimator 0.4.0)",
+   "physical_qubits": 3243,
+   "roadmap_label": "sourced (alice-bob.com/roadmap, accessed 2026-12-02)",
+   "runtime_hours": 0.000136,
+   "toffoli_per_iteration": 3457
+  },
+  {
+   "N": 16,
+   "anb_status": "ok",
+   "b": 5,
+   "code_distance": 9,
+   "counts_label": "estimated (oracle_counts closed forms: Toffoli and qubits exact on M3 circuits, CX within 0.82-1.05 of M3)",
+   "cx_per_iteration": 9264,
+   "d": 8,
+   "first_generation": "Carbon",
+   "grover_iterations": 3,
+   "log2_N": 4,
+   "logical_qubits_prelayout": 76,
+   "physical_label": "estimated (anb-estimator 0.4.0)",
+   "physical_qubits": 3597,
+   "roadmap_label": "sourced (alice-bob.com/roadmap, accessed 2026-12-02)",
+   "runtime_hours": 0.000216,
+   "toffoli_per_iteration": 3683
+  },
+  {
+   "N": 32,
+   "anb_status": "ok",
+   "b": 5,
+   "code_distance": 11,
+   "counts_label": "estimated (oracle_counts closed forms: Toffoli and qubits exact on M3 circuits, CX within 0.82-1.05 of M3)",
+   "cx_per_iteration": 10128,
+   "d": 8,
+   "first_generation": "Carbon",
+   "grover_iterations": 4,
+   "log2_N": 5,
+   "logical_qubits_prelayout": 78,
+   "physical_label": "estimated (anb-estimator 0.4.0)",
+   "physical_qubits": 3952,
+   "roadmap_label": "sourced (alice-bob.com/roadmap, accessed 2026-12-02)",
+   "runtime_hours": 0.000399,
+   "toffoli_per_iteration": 4261
+  }
+ ],
+ "source": "results/quantum/m12_anb_searches.csv"
+}
