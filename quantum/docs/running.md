@@ -62,9 +62,9 @@ python3.11 -m venv .venv-anb && .venv-anb/bin/pip install -r quantum/requirement
 
 - **M10**: add `--check-gates` in `qpython` to build a d = 8 circuit and check the gate set and the closed-form
   one-qubit count.
-- **M11** reads a provenance file made just before the run by `scripts/provenance.sh estimated "M11 ..."`, and
-  refuses one with `repo_dirty = true`, so run it from a clean commit. **`scripts/provenance.sh` is not in the
-  repository**, so M11 cannot be rerun from it as it stands. The run checks that the wheel version equals the
+- **M11** reads a provenance JSON made just before the run (the fields are those of any `results/*.meta.json`), and
+  refuses one with `repo_dirty = true`, so run it from a clean commit. The helper that made it is not part of the
+  repository, so M11 cannot be rerun as it stands. The run checks that the wheel version equals the
   pinned submodule (`external/anb-estimator`, tag v0.4.0, commit 6aa0608275b90a70ab197dc13526351d06d6521b) and
   fails on a mismatch; path, tag and commit go into every M11 `.meta.json`.
 - **M12** refuses a dirty tree unless `--allow-dirty` is given. Every `.meta.json` records the commit, the dirty

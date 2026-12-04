@@ -1,6 +1,6 @@
-"""Meta file for the AFS-MLKEM security CSV: provenance.sh JSON plus run fields and a description.
+"""Meta file for the AFS-MLKEM security CSV: provenance JSON plus run fields and a description.
 
-Same structure as estimator/maul_meta.py. scripts/provenance.sh cannot take extra fields, so this
+Same structure as estimator/maul_meta.py. the provenance helper cannot take extra fields, so this
 helper reads its JSON, adds the fields below and sets "description" from the constants in
 afs_params.py. Stdlib only. Refuses to overwrite. Refuses to write without the Core-SVP test commit
 and date (the Core-SVP betas are constants in afs_params.CORE_SVP_BETA; the slow tests in
@@ -10,7 +10,7 @@ Refuses to write if a number quoted in the description (QUOTED) differs from the
 Added fields: sage_run_commit, threads, run_start, run_end, run_seconds, exit_code,
 core_svp_test (list of test ids), core_svp_test_commit, core_svp_test_date.
 
-  scripts/provenance.sh estimated "AFS-MLKEM security estimates, see description" > prov.json
+  the provenance helper estimated "AFS-MLKEM security estimates, see description" > prov.json
   python3 estimator/afs_meta.py prov.json results/afs_security.csv results/afs_security.meta.json \\
       --sage-run-commit 26b0313 --run-start 2026-11-28T12:51:36Z --run-end 2026-11-28T13:03:54Z \\
       --exit-code 0 --threads 1 --core-svp-test-commit <commit> --core-svp-test-date <date>

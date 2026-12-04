@@ -31,7 +31,7 @@ cannot slip in unrounded.
 Phase 2 commands (run from the repo root, from the clean commit):
     python3 link/run.py results/link_model.csv
     PROV=$(mktemp)
-    scripts/provenance.sh estimated "<description below>" > "$PROV"
+    the provenance helper estimated "<description below>" > "$PROV"
     python3 link/meta.py "$PROV" results/link_model.csv results/link_model.meta.json
     rm "$PROV"
 link/meta.py reads the provenance JSON, checks the description, adds csv_file,
@@ -40,7 +40,7 @@ the real paths), and writes the meta file. Optional: --runner "<text>" when the 
 cannot be detected. It refuses to
 overwrite, and it refuses unless the CSV is byte for byte what run.py produces now.
 
-Description (give it in full to provenance.sh; it is the constant DESCRIPTION below,
+Description (give it in full to the provenance helper; it is the constant DESCRIPTION below,
 and link/meta.py refuses a provenance file whose description differs):
     link-model v1 (link/model.py). Packets, airtime and time to key from the handshake
     byte accounting (handshake/messages.py). Sweep axes: R in {2400, 9600} bit/s; t_p in
@@ -81,7 +81,7 @@ if _ROOT not in sys.path:
 from link.model import Profile, link_rows, load_profiles  # noqa: E402
 from handshake.messages import all_protocols  # noqa: E402
 
-# The description given to provenance.sh. Single quotes only: provenance.sh turns every
+# The description given to the provenance helper. Single quotes only: the provenance helper turns every
 # double quote into a single quote, and the meta description must equal this text.
 DESCRIPTION = (
     'link-model v1 (link/model.py). Packets, airtime and time to key from the '

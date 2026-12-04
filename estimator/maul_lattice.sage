@@ -45,11 +45,11 @@ Limit: this is the Heuristic 2-3 lower bound on Hint-MLWE security. The reductio
 tight below the smoothing parameter (Sec. 5.5, p. 20). Not an assessment of Maul.
 
 Run (repo root; phase 2). The raw stdout is kept as a result file, unchanged:
-  (a) scripts/in-docker.sh -d maul_sage sage estimator/maul_lattice.sage
+  (a) sage estimator/maul_lattice.sage
   (b) docker logs maul_sage > results/maul_security.sage_stdout.csv 2> maul_sage.err
       (stdout only goes to the CSV; stderr goes to the .err file, outside results/)
   (c) python3 estimator/maul_merge.py results/maul_security.sage_stdout.csv results/maul_security.csv
-  (d) scripts/provenance.sh estimated x > prov.json
+  (d) the provenance helper estimated x > prov.json
       python3 estimator/maul_meta.py prov.json <sage_run_commit> results/maul_security.meta.json
 Both (c) and (d) refuse to overwrite. See estimator/maul_meta.py for the meta description.
 """

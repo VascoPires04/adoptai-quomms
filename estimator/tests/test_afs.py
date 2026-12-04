@@ -1,9 +1,9 @@
 """Fast tests for estimator/afs_params.py (stdlib only) and the security-estimates Core-SVP run.
 
 Run in the container from the repo root:
-  bash scripts/in-docker.sh python -m pytest estimator/tests/test_afs*.py -q
+  python -m pytest estimator/tests/test_afs*.py -q
 Slow tests run only with AFS_SLOW=1 (they re-run security-estimates, minutes at levels 3 and 5):
-  bash scripts/in-docker.sh env AFS_SLOW=1 python -m pytest estimator/tests/test_afs.py -q
+  env AFS_SLOW=1 python -m pytest estimator/tests/test_afs.py -q
 Published numbers asserted: AFS-KEM 2026/1581 Table 2, p. 25 (sourced): (C, Q) = (112,102),
 (179,162), (243,220); failure 2^-140, 2^-167, 2^-191; parameters k, (eta1, eta2), (du, dv).
 Nothing else is asserted: the distribution behind the printed numbers is not stated in the paper.

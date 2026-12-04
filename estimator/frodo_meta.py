@@ -1,6 +1,6 @@
-"""Meta file for the FrodoKEM security CSV: provenance.sh JSON plus run fields and a description.
+"""Meta file for the FrodoKEM security CSV: provenance JSON plus run fields and a description.
 
-Same structure as estimator/afs_meta.py. scripts/provenance.sh cannot take extra fields, so this
+Same structure as estimator/afs_meta.py. the provenance helper cannot take extra fields, so this
 helper reads its JSON, adds the fields below and sets "description". Stdlib only. Refuses to
 overwrite. Refuses to write when:
   repo_dirty is not false in the provenance JSON,
@@ -19,7 +19,7 @@ Added fields: pqcrypto_lweke_commit, sage_run_commit, threads, run_start, run_en
 exit_code, core_svp_tool, core_svp_test_commit, core_svp_test_date, authors_run_date and
 authors_command (both required when authors rows are present), core_svp_gap_to_table6.
 
-  scripts/provenance.sh estimated "FrodoKEM security estimates, see description" > prov.json
+  the provenance helper estimated "FrodoKEM security estimates, see description" > prov.json
   python3 estimator/frodo_meta.py prov.json results/frodo_security.csv results/frodo_security.meta.json \\
       --sage-run-commit <c> --run-start <t> --run-end <t> --exit-code 0 --threads 1 \\
       --core-svp-test-commit <c> --core-svp-test-date <d> \\

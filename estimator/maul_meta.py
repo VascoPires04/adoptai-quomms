@@ -1,6 +1,6 @@
-"""Meta file for the Maul security CSV: provenance.sh JSON plus run fields and a description.
+"""Meta file for the Maul security CSV: provenance JSON plus run fields and a description.
 
-scripts/provenance.sh cannot take extra fields, so this helper reads its JSON, adds the fields
+the provenance helper cannot take extra fields, so this helper reads its JSON, adds the fields
 below and sets "description" from the constants in maul_params.py. Stdlib only. Refuses to
 overwrite. Refuses to write without the Core-SVP test commit and date (the Core-SVP betas are
 constants; the two slow tests in CORE_SVP_TESTS confirm betas and bits against Maul.py).
@@ -9,7 +9,7 @@ Refuses to write if a number quoted in the description (QUOTED) differs from the
 Added fields: sage_run_commit, threads, run_start, run_end, run_seconds, exit_code,
 core_svp_test (list of test ids), core_svp_test_commit, core_svp_test_date.
 
-  scripts/provenance.sh estimated "Maul security estimates, see description" > prov.json
+  the provenance helper estimated "Maul security estimates, see description" > prov.json
   python3 estimator/maul_meta.py prov.json results/maul_security.csv results/maul_security.meta.json \\
       --sage-run-commit e2f4b5e --run-start 2026-11-27T12:01:31Z --run-end 2026-11-27T12:19:18Z \\
       --exit-code 0 --threads 1 --core-svp-test-commit 99ca023 --core-svp-test-date 2026-11-27

@@ -15,9 +15,9 @@ external/security-estimates (pq-crystals, plain clone, imported here, never copi
 Output: results/core_svp_mlkem.csv, one row per number (level x attack x cost model).
 Label: estimated.
 
-Run from the repo root; scripts/in-docker.sh sets SECURITY_ESTIMATES_COMMIT
+Run from the repo root; sets SECURITY_ESTIMATES_COMMIT
 from `git -C external/security-estimates rev-parse HEAD` on the host:
-  scripts/in-docker.sh python -u estimator/crystals_core_svp.py
+  python -u estimator/crystals_core_svp.py
 """
 import csv, os, re, sys, warnings
 

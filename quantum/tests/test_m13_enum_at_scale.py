@@ -82,7 +82,7 @@ def test_iteration_counts_match_built_circuit_wx10():
 
 # Values printed by lattice-estimator 7d59f866655362ea8eab803dbc833710c2bc362a in the
 # container (2026-12-03):
-#   bash scripts/in-docker.sh sage -c "import sys; sys.path.insert(0,
+#   sage -c "import sys; sys.path.insert(0,
 #     '/work/external/lattice-estimator'); from estimator.reduction import ReductionCost
 #     as RC; from estimator import simulator as S; [print(b, repr(float(RC.delta(b))))
 #     for b in (100,406,626,878)]; r=S.GSA(50,25,3329,40); print(repr(float(r[0])),

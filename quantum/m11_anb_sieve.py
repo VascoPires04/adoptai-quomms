@@ -2,7 +2,7 @@
 
 Run (Python 3.11 venv with anb-estimator 0.4.0, see quantum/requirements-anb.txt):
 
-    scripts/provenance.sh estimated "M11 ..." > <scratch>/prov.json
+    the provenance helper estimated "M11 ..." > <scratch>/prov.json
     .venv-anb/bin/python -m quantum.m11_anb_sieve --provenance <scratch>/prov.json --replace
 
 The run checks that the anb-estimator wheel version equals the version of the
@@ -738,7 +738,7 @@ def priced_qram_summary(rows: List[Dict[str, Any]]) -> str:
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--provenance", required=True,
-                    help="JSON from scripts/provenance.sh, made just before")
+                    help="JSON from the provenance helper, made just before")
     ap.add_argument("--out-dir", default=OUT)
     ap.add_argument("--replace", action="store_true",
                     help="overwrite existing M11 outputs in place")

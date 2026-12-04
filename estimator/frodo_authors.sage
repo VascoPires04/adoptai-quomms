@@ -25,7 +25,7 @@ Phase 2 commands, from the repo root, in this order:
   docker wait frodo_authors
   docker logs frodo_authors > frodo_authors.stdout.csv 2> frodo_authors.err   # outside results/
   docker rm frodo_authors
-(scripts/in-docker.sh cannot add a mount and is not edited, hence plain docker run.)
+(plain docker run, because it needs a mount.)
 Without FRODO_SLOW=1 the script only prints the plan to stderr and exits.
 Stdout is the raw CSV (header first).
 """

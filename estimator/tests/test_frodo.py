@@ -1,11 +1,11 @@
 """Fast tests for estimator/frodo_params.py (stdlib only), plus slow tests behind FRODO_SLOW=1.
 
 Run in the container from the repo root:
-  bash scripts/in-docker.sh python -m pytest -q estimator/tests/test_frodo*.py
+  python -m pytest -q estimator/tests/test_frodo*.py
 Slow tests (phase 2, minutes; they run security-estimates and the authors' scripts):
-  bash scripts/in-docker.sh env FRODO_SLOW=1 python -m pytest -q -s estimator/tests/test_frodo.py
+  env FRODO_SLOW=1 python -m pytest -q -s estimator/tests/test_frodo.py
 The authors' wrapper test also needs FRODO_LE_DIR and `sage` (see estimator/frodo_authors.sage;
-needs a plain `docker run` with a mount, so it is skipped inside in-docker.sh).
+needs a plain `docker run` with a mount, so it is skipped in the default container run).
 Published numbers: FrodoKEM (Glabush et al., 2025-10-07) Tables 1, 3, 4, 6 (docs/context/frodo-sourced.md).
 """
 import os

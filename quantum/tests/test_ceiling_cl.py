@@ -21,7 +21,7 @@ def betas():
 
 
 # Full-precision values printed by lattice-estimator 7d59f86 in Sage:
-#   scripts/in-docker.sh sage -c "import sys; sys.path.insert(0,'external/lattice-estimator'); from estimator.reduction import RC; print([repr(RC.Kyber.d4f(b)) for b in (500,406,626,878,403,620,868)])"
+#   sage -c "import sys; sys.path.insert(0,'external/lattice-estimator'); from estimator.reduction import RC; print([repr(RC.Kyber.d4f(b)) for b in (500,406,626,878,403,620,868)])"
 SAGE_D4F = {
     500: 42.597717988852594,
     406: 36.862806592219755,

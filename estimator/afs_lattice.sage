@@ -23,7 +23,7 @@ Label: estimated. Tool: lattice-estimator 7d59f86 (checked at run time).
 Limit: AFS p. 25 says "Security is evaluated against primal attacks". Not an assessment.
 
 Run (repo root, phase 2 only; slow):
-  scripts/in-docker.sh -d afs_sage env AFS_SLOW=1 sage estimator/afs_lattice.sage
+  env AFS_SLOW=1 sage estimator/afs_lattice.sage
 Without AFS_SLOW=1 the script stops before any estimate and prints the parameter objects only.
 Output: CSV on stdout, header afs_params.CSV_COLUMNS. Stdout is kept raw (see afs_merge.py).
 """

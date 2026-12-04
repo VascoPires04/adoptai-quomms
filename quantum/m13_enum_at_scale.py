@@ -2,7 +2,7 @@
 
 Run (Python 3.11 venv with anb-estimator 0.4.0, see quantum/requirements-anb.txt):
 
-    scripts/provenance.sh estimated "M13 ..." > <scratch>/prov.json
+    the provenance helper estimated "M13 ..." > <scratch>/prov.json
     .venv-anb/bin/python -m quantum.m13_enum_at_scale --provenance <scratch>/prov.json
 
 Writes results/quantum/m13_enum_rows.csv and m13_enum_rows.meta.json (or --out-dir).
@@ -739,7 +739,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--qpython-check-log", default=None,
                     help="JSON written by --qpython-check, copied into the meta")
     ap.add_argument("--provenance", default=None,
-                    help="JSON from scripts/provenance.sh, made just before (required for a run)")
+                    help="JSON from the provenance helper, made just before (required for a run)")
     ap.add_argument("--out-dir", default=OUT)
     ap.add_argument("--replace", action="store_true", help="overwrite existing M13 outputs")
     ap.add_argument("--allow-dirty", action="store_true",

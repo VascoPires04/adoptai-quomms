@@ -2,7 +2,7 @@
 
     python3 link/meta.py <provenance.json> <link_model.csv> <out.meta.json> [--runner TEXT]
 
-Reads the JSON that scripts/provenance.sh printed, then adds csv_file, csv_sha256,
+Reads the JSON that the provenance helper printed, then adds csv_file, csv_sha256,
 row_count, columns, runner, threads and command.
   description  must equal run.DESCRIPTION (else refuse). It is not changed.
   runner       "host python3 3.12.3" on the host. Inside the container (/.dockerenv

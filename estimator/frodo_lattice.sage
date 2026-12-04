@@ -21,7 +21,7 @@ Label: estimated. Tool: lattice-estimator 7d59f86 (checked at run time).
 
 Run (repo root, phase 2 only; slow). Stdout is the raw CSV, so capture it with docker logs, as for
 the AFS run (stderr goes to a file outside results/):
-  scripts/in-docker.sh -d frodo_sage env FRODO_SLOW=1 sage estimator/frodo_lattice.sage
+  env FRODO_SLOW=1 sage estimator/frodo_lattice.sage
   docker wait frodo_sage
   docker logs frodo_sage > results/frodo_security.sage_stdout.csv 2> frodo_sage.err
   docker rm frodo_sage

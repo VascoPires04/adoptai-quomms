@@ -245,7 +245,7 @@ parameter sets of `results/quantum/m11_beta_inputs.csv`. No fit from the toy cir
 - **Coverage of the qubit and CX counts.** Qubits and oracle CX equal the 104 built M8 circuits
   ($w_x = 5$, $d$ = 8 to 56; pytest). Iteration CX, Toffoli and qubits equal 60 built Grover
   iterations under `qpython` (48 at $w_x = 5$, $d$ = 8 to 28; 12 at $w_x = 10$, $d$ = 8 to 12):
-  `scripts/in-docker.sh qpython -m quantum.m13_enum_at_scale --qpython-check`, recorded in the
+  `qpython -m quantum.m13_enum_at_scale --qpython-check`, recorded in the
   meta (`qpython_check`). Nothing is built at $d = \beta$.
 - **Precision (assumed).** `FixedPoint` defaults $F = 10$, $G = 12$, eps_bits $= 8$, Fn_max $= 8$,
   $w_x = 5$, guard from `tags.guard_bits`. Set on $d \le 56$ circuits, not validated at $d = \beta$.

@@ -1,10 +1,10 @@
 """Tests for estimator/maul_params.py and estimator/maul_lattice.sage.
 
 Run in the container from the repo root:
-  scripts/in-docker.sh python -m pytest -q estimator/tests     # fast tests only (seconds)
+  python -m pytest -q estimator/tests     # fast tests only (seconds)
 Slow tests run only if MAUL_SLOW=1: Maul.py Maul512/768/1024, the full maul_lattice.sage
 fixture (about 19.5 min) and every test using it.
-in-docker.sh does not pass env vars, so run them with: scripts/in-docker.sh env MAUL_SLOW=1 python -m pytest -q estimator/tests
+The default container run does not pass env vars, so run them with: env MAUL_SLOW=1 python -m pytest -q estimator/tests
 Published numbers reproduced: DAKE Table 5 (eprint 2025/1755, p. 20): bikz 337 / 557 / 766.
 """
 import csv, io, os, shutil, subprocess, sys

@@ -286,7 +286,7 @@ def test_meta_refuses_other_description():
 
 
 def test_description_no_double_quote_and_matches_docstring():
-    # provenance.sh turns double quotes into single quotes: ours must have none.
+    # the provenance helper turns double quotes into single quotes: ours must have none.
     assert '"' not in run.DESCRIPTION
     norm = lambda s: " ".join(s.split())
     assert norm(run.DESCRIPTION) in norm(run.__doc__)

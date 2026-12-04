@@ -1,6 +1,6 @@
 """Fast tests for estimator/afs_meta.py (stdlib only), on synthetic files in tmp_path.
 
-  bash scripts/in-docker.sh python -m pytest estimator/tests/test_afs_meta.py -q
+  python -m pytest estimator/tests/test_afs_meta.py -q
 """
 import csv
 import json
