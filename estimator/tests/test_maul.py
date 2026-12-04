@@ -7,7 +7,7 @@ fixture (about 19.5 min) and every test using it.
 in-docker.sh does not pass env vars, so run them with: scripts/in-docker.sh env MAUL_SLOW=1 python -m pytest -q estimator/tests
 Published numbers reproduced: DAKE Table 5 (eprint 2025/1755, p. 20): bikz 337 / 557 / 766.
 """
-import csv, io, os, subprocess, sys
+import csv, io, os, shutil, subprocess, sys
 from math import sqrt, log2
 
 import pytest
@@ -19,6 +19,7 @@ import maul_params as MP  # noqa: E402
 
 DAKE_T5 = os.path.join(ROOT, "external", "dake_estimator", "size_security_scripts", "Table_5")
 SLOW = os.environ.get("MAUL_SLOW") == "1"
+NEEDS_SAGE = pytest.mark.skipif(shutil.which("sage") is None, reason="needs SageMath (run in the Docker image)")
 SLOWMARK = pytest.mark.skipif(not SLOW, reason="slow (full maul_lattice.sage, about 19.5 min); set MAUL_SLOW=1")
 
 
@@ -196,6 +197,7 @@ def _fast_usvp_dual():
     return got
 
 
+@NEEDS_SAGE
 def test_fast_maul512_usvp_dual_adps16():
     # Maul512 mapped instance, ADPS16 classical, lattice-estimator 7d59f86 only (seconds).
     # Known values: usvp beta 339, 99.0 bits; dual beta 354, 103.4 bits.
@@ -309,6 +311,7 @@ def test_core_svp_constants_match_table5():
     assert (r["log2_rop"],) == (98,)
 
 
+@NEEDS_SAGE
 def test_noise_shape_irrelevant_for_primal_and_dual():
     # Primal and plain dual read only stddev (lwe_primal.py:98, lwe_dual.py:84), so a
     # centered binomial eta = 2 (variance 1) equals DiscreteGaussian(1). Checked on Maul512, 2 models.

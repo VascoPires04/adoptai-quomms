@@ -1,6 +1,6 @@
 # Dashboard API
 
-FastAPI backend for the dashboard (branch `dashboard`). It reads what the repository
+FastAPI backend for the dashboard. It reads what the repository
 already produced and serves it as JSON with its evidence label (measured, sourced,
 estimated, assumed). It computes nothing new and it never runs Sage, G6K or the
 quantum code in this version.

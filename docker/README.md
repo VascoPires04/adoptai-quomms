@@ -3,7 +3,7 @@
 One container serves the site and the API on port 8000 and runs the Lab tools
 (lattice-estimator in Sage, G6K, Qiskit) on this machine. Visitors' runs happen here.
 
-## 1. Build (WSL, repository root, branch `dashboard`)
+## 1. Build (WSL, repository root)
 
 ```bash
 git submodule update --init --recursive      # external/ tools, once

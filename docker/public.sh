@@ -59,8 +59,10 @@ update() {
   say "Updating the code"
   if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     warn "You have local changes; skipping git pull."
+  elif [ "$(git rev-parse --abbrev-ref HEAD)" != "main" ]; then
+    warn "You are not on main; skipping git pull. Run: git switch main"
   else
-    git pull --ff-only || warn "git pull failed; building what is here."
+    git pull --ff-only origin main || warn "git pull failed; building what is here."
   fi
   if ! docker image inspect adoptai-quomms:latest >/dev/null 2>&1; then
     say "Building the research image (first time only, this takes a while)"

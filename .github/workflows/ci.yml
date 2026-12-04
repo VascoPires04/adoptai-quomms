@@ -1,11 +1,9 @@
-name: dashboard
+name: ci
 
 on:
   push:
-    branches: [dashboard]
-    paths: ["api/**", "web/**", "link/**", "handshake/**", "results/**", ".github/workflows/dashboard.yml"]
+    branches: [main]
   pull_request:
-    paths: ["api/**", "web/**", "link/**", "handshake/**", "results/**", ".github/workflows/dashboard.yml"]
 
 jobs:
   api:
@@ -16,8 +14,20 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r api/requirements.txt
-      # integrate/ is left out: its tests need results/link_model.csv, which is not committed.
-      - run: python -m pytest -q api link handshake
+      # integrate/ tests need results/link_model.csv, which is not committed: rebuild it (its sha256 is in results/link_model.meta.json)
+      - run: python link/run.py results/link_model.csv
+      - run: python -m pytest -q api link handshake integrate
+
+  quantum:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: git submodule update --init external/anb-estimator
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r quantum/requirements.txt pytest
+      - run: python -m pytest -q quantum
 
   web:
     runs-on: ubuntu-24.04

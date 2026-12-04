@@ -34,7 +34,7 @@ docker/public.sh down       # stop the site
 The first run creates `docker/.env` from the example if it is missing. The steps below are
 what the script does.
 
-## 1. Build (WSL, repository root, branch `dashboard`)
+## 1. Build (WSL, repository root)
 
 ```bash
 git pull

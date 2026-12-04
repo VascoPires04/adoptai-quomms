@@ -17,7 +17,7 @@ PPTX, 16:9, 6 slides, for a 5-minute pitch and 4 minutes of Q&A. The speaker not
 - Slides 3 to 5, tag search (M6 to M10): branch `quantum-tag-search-fixes` (PR #11, open), the figures after the oracle fix and the measured re-randomisation cost. `main` still has the older ones (for example Neon fits 3 of 30 instances instead of 2).
 - Slide 5, quantum sieve on cat qubits (M11): `main`, PR #13. NV sieve, QRAM at unit cost; with priced QRAM no physical estimate exists.
 - Slide 4, Core-SVP bits: `results/headline.csv` and `results/frodo_security.csv`; G6K: `results/g6k_kyberlike_summary.csv`; published quantum models: `results/quantum/m5_estimator_quantum.csv`.
-- Slides 2 and 6: the live platform (branch `dashboard`), default link profile: 2.4 kbps, 270 ms one-way delay.
+- Slides 2 and 6: the live platform, default link profile: 2.4 kbps, 270 ms one-way delay.
 
 ## Before submitting
 
