@@ -1,4 +1,6 @@
 fastapi==0.165.0
+# fastapi 0.165 breaks with opentelemetry-api 1.46 (get_logger() TypeError, /api/health returns 500); 1.45.0 works
+opentelemetry-api==1.45.0
 uvicorn==0.55.0
 # tests (starlette's TestClient wants httpx2; plain httpx gives a deprecation warning)
 httpx2==2.16.2
